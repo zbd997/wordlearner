@@ -1,0 +1,235 @@
+/* ==================== 01-base.css ==================== */
+/* 重置样式、主题变量、基础设置 */
+
+/* 重置样式 */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+}
+
+/* 主题变量 */
+:root {
+    --primary-color: #3498db;
+    --success-color: #2ecc71;
+    --warning-color: #f39c12;
+    --danger-color: #e74c3c;
+    --secondary-color: #95a5a6;
+    --bg-color: #f5f7fa;
+    --card-bg: white;
+    --text-color: #2c3e50;
+    --text-secondary: #64748b;
+    --border-color: #e2e8f0;
+    --shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* 暗色主题变量 */
+.dark-theme {
+    --bg-color: #1a1a1a;
+    --card-bg: #2d2d2d;
+    --text-color: #e0e0e0;
+    --text-secondary: #a0a0a0;
+    --border-color: #404040;
+    --shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* 暗色模式下预设单词组区域样式 */
+.dark-theme .preset-groups-section {
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+.dark-theme .preset-groups-section h4 {
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+body {
+    background: var(--bg-color);
+    color: var(--text-color);
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 10px;
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+/* 暗色模式支持 */
+@media (prefers-color-scheme: dark) {
+    body:not(.light-theme) {
+        background: #1a1a1a;
+        color: #e0e0e0;
+    }
+    
+    body:not(.light-theme) .main-container {
+        background: #2d2d2d;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    }
+}
+
+/* 加载动画 */
+.loading-spinner {
+    display: none;
+    width: 40px;
+    height: 40px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 15px auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 优化加载状态 */
+.loading {
+    opacity: 0.7;
+    pointer-events: none;
+    position: relative;
+}
+
+.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    transform: translate(-50%, -50%);
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 防止文本选中 */
+.no-select {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+/* 优化键盘导航 */
+.keyboard-nav:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* 优化输入验证样式 */
+.input-error {
+    border-color: var(--danger-color) !important;
+    box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1) !important;
+}
+
+.input-success {
+    border-color: var(--success-color) !important;
+}
+
+/* 空状态提示 */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-secondary);
+}
+
+.empty-state-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.empty-state-text {
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.empty-state-subtext {
+    font-size: 12px;
+    color: var(--secondary-color);
+}
+
+/* 提示信息样式 */
+.hint-box {
+    background: rgba(52, 152, 219, 0.05);
+    border-left: 3px solid var(--primary-color);
+    padding: 12px 15px;
+    border-radius: 6px;
+    margin-top: 15px;
+    font-size: 13px;
+    color: var(--text-color);
+}
+
+.hint-box h4 {
+    margin-bottom: 5px;
+    color: var(--text-color);
+    font-size: 14px;
+}
+
+.hint-box ul {
+    margin-left: 18px;
+    margin-top: 8px;
+}
+
+.hint-box li {
+    margin-bottom: 4px;
+}
+
+/* 按钮组样式 */
+.controls-group {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 25px;
+    flex-wrap: wrap;
+}
+
+.btn-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.flex-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .flex-buttons {
+        flex-direction: column;
+    }
+    
+    .flex-buttons .btn {
+        width: 100%;
+    }
+}

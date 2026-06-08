@@ -1,0 +1,579 @@
+/* ============================================
+   04-word-list.css
+   单词列表专用样式：列表容器、滚动条、搜索等
+   ============================================ */
+
+/* ==================== 单词列表容器 ==================== */
+
+.word-list-container {
+    max-height: 400px;
+    overflow-y: auto;
+    border-radius: 10px;
+    border: 2px solid var(--border-color);
+    background: rgba(0, 0, 0, 0.03);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+
+.word-list-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.word-list-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.word-list-container::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+.word-list-container::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 暗色主题下的滚动条 */
+.dark-theme .word-list-container::-webkit-scrollbar-track {
+    background: #2d2d2d;
+}
+
+.dark-theme .word-list-container::-webkit-scrollbar-thumb {
+    background: #555;
+}
+
+.dark-theme .word-list-container::-webkit-scrollbar-thumb:hover {
+    background: #666;
+}
+
+/* ==================== 错题本列表容器 ==================== */
+
+.wrong-words-list {
+    max-height: 350px;
+    overflow-y: auto;
+    border-radius: 10px;
+    border: 2px solid var(--border-color);
+    background: rgba(0, 0, 0, 0.03);
+    margin-bottom: 20px;
+    scrollbar-width: thin;
+}
+
+.wrong-words-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.wrong-words-list::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.wrong-words-list::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+.wrong-words-list::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 暗色主题下的错题本滚动条 */
+.dark-theme .wrong-words-list::-webkit-scrollbar-track {
+    background: #2d2d2d;
+}
+
+.dark-theme .wrong-words-list::-webkit-scrollbar-thumb {
+    background: #555;
+}
+
+.dark-theme .wrong-words-list::-webkit-scrollbar-thumb:hover {
+    background: #666;
+}
+
+/* ==================== 分组单词列表容器 ==================== */
+
+.group-words-list {
+    max-height: 300px;
+    overflow-y: auto;
+    margin: 20px 0;
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    scrollbar-width: thin;
+}
+
+.group-words-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.group-words-list::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.group-words-list::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+.group-words-list::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 暗色主题下的分组单词列表滚动条 */
+.dark-theme .group-words-list::-webkit-scrollbar-track {
+    background: #2d2d2d;
+}
+
+.dark-theme .group-words-list::-webkit-scrollbar-thumb {
+    background: #555;
+}
+
+.dark-theme .group-words-list::-webkit-scrollbar-thumb:hover {
+    background: #666;
+}
+
+/* ==================== 搜索框区域 ==================== */
+
+.search-container {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+}
+
+#searchInput {
+    padding: 8px 12px;
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    min-width: 150px;
+    flex: 1;
+    color: var(--text-color);
+    background: rgba(0, 0, 0, 0.03);
+    transition: all 0.3s ease;
+}
+
+#searchInput:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+#searchInput::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.7;
+}
+
+/* 清除搜索按钮 */
+#clearSearchBtn {
+    white-space: nowrap;
+}
+
+/* ==================== 列表标题区域 ==================== */
+
+.list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.list-header h2 {
+    margin-bottom: 0;
+}
+
+.list-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* ==================== 解析结果区域 ==================== */
+
+#parseResult, #fileParseResult {
+    margin-top: 12px;
+    padding: 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.05);
+    display: none;
+    font-size: 14px;
+    color: var(--text-color);
+}
+
+#parseResult span, #fileParseResult span {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+/* ==================== 历史记录列表容器 ==================== */
+
+#historyList {
+    max-height: 180px;
+    overflow-y: auto;
+    border-radius: 8px;
+    padding: 5px;
+    scrollbar-width: thin;
+}
+
+#historyList::-webkit-scrollbar {
+    width: 4px;
+}
+
+#historyList::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 2px;
+}
+
+#historyList::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 2px;
+}
+
+#historyList::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+/* 暗色主题下的历史记录滚动条 */
+.dark-theme #historyList::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.dark-theme #historyList::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* ==================== 结果模态框错误列表 ==================== */
+
+#wrongWordsList {
+    max-height: 120px;
+    overflow-y: auto;
+    margin-top: 8px;
+    padding: 8px;
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 6px;
+    scrollbar-width: thin;
+}
+
+#wrongWordsList::-webkit-scrollbar {
+    width: 4px;
+}
+
+#wrongWordsList::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 2px;
+}
+
+#wrongWordsList::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 2px;
+}
+
+#wrongWordsList::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+/* 暗色主题下的结果列表滚动条 */
+.dark-theme #wrongWordsList::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.dark-theme #wrongWordsList::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* ==================== 练习答案区域 ==================== */
+
+.answer-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* 答案反馈区域的滚动容器 */
+.answer-feedback-container {
+    max-height: 150px;
+    overflow-y: auto;
+    padding: 10px;
+    scrollbar-width: thin;
+}
+
+.answer-feedback-container::-webkit-scrollbar {
+    width: 4px;
+}
+
+.answer-feedback-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.answer-feedback-container::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 2px;
+}
+
+/* ==================== 自定义滚动条通用样式 ==================== */
+
+.custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--primary-color) var(--border-color);
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--primary-color);
+    border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--primary-color);
+    opacity: 0.8;
+}
+
+/* ==================== 列表加载状态 ==================== */
+
+.list-loading {
+    position: relative;
+    min-height: 100px;
+}
+
+.list-loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--border-color);
+    border-top: 3px solid var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    transform: translate(-50%, -50%);
+}
+
+/* ==================== 空列表状态 ==================== */
+
+.empty-list-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.empty-list-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.empty-list-title {
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+.empty-list-description {
+    font-size: 14px;
+    line-height: 1.4;
+    max-width: 300px;
+}
+
+/* ==================== 列表动画效果 ==================== */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.word-item, .wrong-word-item {
+    animation: fadeIn 0.3s ease forwards;
+}
+
+/* 为不同位置的项添加延迟动画 */
+.word-item:nth-child(n) {
+    animation-delay: calc(var(--item-index, 0) * 0.05s);
+}
+
+/* ==================== 列表拖拽样式 ==================== */
+
+.word-item.dragging {
+    opacity: 0.5;
+    background: rgba(52, 152, 219, 0.1);
+    border: 2px dashed var(--primary-color);
+}
+
+.word-item.drag-over {
+    background: rgba(46, 204, 113, 0.1);
+    border-top: 2px solid var(--success-color);
+}
+
+/* ==================== 列表分页样式 ==================== */
+
+.list-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border-color);
+}
+
+.page-info {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.page-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.page-btn:hover:not(:disabled) {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.page-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ==================== 列表过滤标签 ==================== */
+
+.list-filter-tags {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+}
+
+.filter-tag {
+    padding: 4px 12px;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.filter-tag:hover {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.filter-tag.active {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.filter-tag .count {
+    margin-left: 4px;
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+/* ==================== 单词状态徽章 ==================== */
+
+.word-text .word-status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 10px;
+    margin-left: 8px;
+    line-height: 1;
+}
+
+.word-text .word-status-badge.learned {
+    background: rgba(46, 204, 113, 0.15);
+    color: var(--success-color);
+}
+
+.word-text .word-status-badge.reviewed {
+    background: rgba(52, 152, 219, 0.15);
+    color: var(--primary-color);
+}
+
+/* ==================== 最后复习时间 ==================== */
+
+.word-last-reviewed {
+    font-size: 11px;
+    color: var(--text-secondary);
+    opacity: 0.7;
+    margin-top: 2px;
+}
+
+/* ==================== 虚拟列表样式 ==================== */
+
+.virtual-list-phantom {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    z-index: -1;
+}
+
+.virtual-list-content {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+}
+
+.virtual-list-item {
+    width: 100%;
+    overflow: hidden;
+}
+
+.virtual-list-item .word-item,
+.virtual-list-item .wrong-word-item {
+    margin: 0;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+}
+
+.virtual-list-item:first-child .word-item,
+.virtual-list-item:first-child .wrong-word-item {
+    border-top: none;
+}
+
+.virtual-list-item:last-child .word-item,
+.virtual-list-item:last-child .wrong-word-item {
+    border-bottom: none;
+}

@@ -1,0 +1,20 @@
+{
+  "name": "wordlearner",
+  "version": "1.0.0",
+  "description": "智能单词学习系统",
+  "main": "index.html",
+  "scripts": {
+    "build": "echo 'Build completed'",
+    "capacitor:build": "npx cap sync",
+    "android:build": "npx cap run android"
+  },
+  "keywords": ["words", "learning", "education"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "@capacitor/cli": "^6.5.0",
+    "@capacitor/core": "^6.5.0",
+    "@capacitor/android": "^6.5.0"
+  }
+}
