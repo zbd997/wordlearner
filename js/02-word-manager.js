@@ -335,13 +335,19 @@ const WordManager = {
 
         const fragment = document.createDocumentFragment();
         
-        filteredWords.forEach((word, index) => {
-            const originalIndex = AppState.wordList.findIndex(w => w.word === word.word && w.translation === word.translation);
-            const itemIndex = originalIndex >= 0 ? originalIndex : index;
-            
-            const item = this.createWordItem(word, itemIndex);
-            fragment.appendChild(item);
-        });
+        if (filteredWords === AppState.wordList) {
+            filteredWords.forEach((word, index) => {
+                const item = this.createWordItem(word, index);
+                fragment.appendChild(item);
+            });
+        } else {
+            filteredWords.forEach((word, index) => {
+                const originalIndex = word._cacheIndex;
+                const itemIndex = typeof originalIndex === 'number' ? originalIndex : index;
+                const item = this.createWordItem(word, itemIndex);
+                fragment.appendChild(item);
+            });
+        }
         
         DOM.wordListContainer.innerHTML = '';
         DOM.wordListContainer.appendChild(fragment);
@@ -398,17 +404,13 @@ const WordManager = {
 
     // 渲染单词项HTML（用于虚拟列表）
     renderWordItemHtml(word, index) {
-        const originalIndex = AppState.wordList.findIndex(w => 
-            w.word === word.word && w.translation === word.translation
-        );
-        const itemIndex = originalIndex >= 0 ? originalIndex : index;
         const selectedClass = word.selected ? 'selected' : '';
         const checkedAttr = word.selected ? 'checked' : '';
         const phoneticDisplay = word.phonetic ?
             `<div class="word-phonetic">${Utils.escapeHtml(word.phonetic)}</div>` : '';
 
         return `
-            <div class="word-item ${selectedClass}" data-index="${itemIndex}">
+            <div class="word-item ${selectedClass}" data-index="${index}">
                 <input type="checkbox" class="word-checkbox" ${checkedAttr}>
                 <div class="word-content">
                     <div class="word-text">${Utils.escapeHtml(word.word)}</div>
@@ -428,11 +430,6 @@ const WordManager = {
     // 处理虚拟列表项点击
     handleVirtualListItemClick(word, index, e) {
         if (e.target.closest('.word-actions')) {
-            const originalIndex = AppState.wordList.findIndex(w => 
-                w.word === word.word && w.translation === word.translation
-            );
-            const itemIndex = originalIndex >= 0 ? originalIndex : index;
-
             const actionBtn = e.target.closest('.word-action-btn');
             if (actionBtn) {
                 if (actionBtn.classList.contains('speak-btn')) {
@@ -442,24 +439,21 @@ const WordManager = {
                 } else if (actionBtn.classList.contains('dict-btn')) {
                     this.switchToDictionaryAndSearch(word.word);
                 } else if (actionBtn.classList.contains('edit-btn')) {
-                    this.openEditModal(itemIndex);
+                    this.openEditModal(index);
                 } else if (actionBtn.classList.contains('delete-btn')) {
-                    this.deleteWord(itemIndex);
+                    this.deleteWord(index);
                 }
             }
             return;
         }
 
-        const originalIndex = AppState.wordList.findIndex(w => 
-            w.word === word.word && w.translation === word.translation
-        );
-        if (originalIndex >= 0) {
-            AppState.wordList[originalIndex].selected = !AppState.wordList[originalIndex].selected;
+        if (index >= 0 && index < AppState.wordList.length) {
+            AppState.wordList[index].selected = !AppState.wordList[index].selected;
             
             const checkbox = e.target.closest('.virtual-list-item')?.querySelector('.word-checkbox');
             const wordItem = e.target.closest('.word-item');
             if (checkbox) {
-                checkbox.checked = AppState.wordList[originalIndex].selected;
+                checkbox.checked = AppState.wordList[index].selected;
             }
             if (wordItem) {
                 wordItem.classList.toggle('selected');

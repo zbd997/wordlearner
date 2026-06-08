@@ -415,13 +415,53 @@ function initializeApp() {
     if (practiceScope) {
         practiceScope.addEventListener('change', () => {
             const groupSelectionContainer = document.getElementById('groupSelectionContainer');
-            if (groupSelectionContainer) {
-                groupSelectionContainer.style.display = practiceScope.value === 'group' ? 'block' : 'none';
-            }
-            // 隐藏小分组选择器
             const smallGroupSelectionContainer = document.getElementById('smallGroupSelectionContainer');
+
+            if (groupSelectionContainer) {
+                groupSelectionContainer.style.display = (practiceScope.value === 'group' || practiceScope.value === 'small-group') ? 'block' : 'none';
+            }
+
             if (smallGroupSelectionContainer) {
-                smallGroupSelectionContainer.style.display = 'none';
+                if (practiceScope.value === 'small-group') {
+                    const practiceGroupSelect = document.getElementById('practiceGroupSelect');
+                    const groupId = parseInt(practiceGroupSelect?.value);
+
+                    if (groupId) {
+                        const settings = SmallGroupManager.getGroupSettings(groupId);
+                        if (settings && settings.groups && settings.groups.length > 0) {
+                            smallGroupSelectionContainer.style.display = 'block';
+                            const smallGroupSelect = document.getElementById('practiceSmallGroupSelect');
+                            if (smallGroupSelect) {
+                                smallGroupSelect.innerHTML = '<option value="">请选择小分组</option>';
+                                settings.groups.forEach(sg => {
+                                    const progress = SmallGroupManager.calculateProgress(sg);
+                                    smallGroupSelect.innerHTML += `<option value="${sg.id}">${sg.name} (${sg.words.length}词, ${progress.percentage}%掌握)</option>`;
+                                });
+                            }
+                        } else {
+                            smallGroupSelectionContainer.style.display = 'none';
+                            Utils.showNotification('该分组还没有小分组，请先在分组管理中生成小分组', 'warning');
+                        }
+                    } else {
+                        smallGroupSelectionContainer.style.display = 'none';
+                    }
+                } else if (practiceScope.value === 'group') {
+                    const practiceGroupSelect = document.getElementById('practiceGroupSelect');
+                    const groupId = parseInt(practiceGroupSelect?.value);
+
+                    if (groupId) {
+                        const settings = SmallGroupManager.getGroupSettings(groupId);
+                        if (settings && settings.groups && settings.groups.length > 0) {
+                            smallGroupSelectionContainer.style.display = 'block';
+                        } else {
+                            smallGroupSelectionContainer.style.display = 'none';
+                        }
+                    } else {
+                        smallGroupSelectionContainer.style.display = 'none';
+                    }
+                } else {
+                    smallGroupSelectionContainer.style.display = 'none';
+                }
             }
         });
     }

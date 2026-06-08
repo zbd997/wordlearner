@@ -1,22 +1,80 @@
 // ==================== 练习管理器 ====================
 const PracticeManager = {
+    _domCache: null,
+
+    _ensureDomCache() {
+        if (!this._domCache) {
+            this._domCache = {
+                practiceScope: document.getElementById('practiceScope'),
+                practiceGroupSelect: document.getElementById('practiceGroupSelect'),
+                practiceSmallGroupSelect: document.getElementById('practiceSmallGroupSelect'),
+                excludeMastered: document.getElementById('excludeMastered'),
+                practiceCount: document.getElementById('practiceCount'),
+                practiceDirection: document.getElementById('practiceDirection'),
+                practiceMode: document.getElementById('practiceMode'),
+                enableTimer: document.getElementById('enableTimer'),
+                timerDuration: document.getElementById('timerDuration'),
+                timerDisplay: document.getElementById('timerDisplay'),
+                timerContainer: document.getElementById('timerContainer'),
+                currentWord: DOM.currentWord,
+                practiceHint: document.getElementById('practiceHint'),
+                feedback: DOM.feedback,
+                markAsNotMasteredContainer: document.getElementById('markAsNotMasteredContainer'),
+                nextWordBtn: document.getElementById('nextWordBtn'),
+                manualJudgment: document.getElementById('manualJudgment'),
+                inputModeButtons: document.getElementById('inputModeButtons'),
+                choiceModeButtons: document.getElementById('choiceModeButtons'),
+                choiceOptionsContainer: document.getElementById('choiceOptionsContainer'),
+                checkAnswerBtn: document.getElementById('checkAnswerBtn'),
+                showAnswerBtn: document.getElementById('showAnswerBtn'),
+                skipBtn: document.getElementById('skipBtn'),
+                answerInput: DOM.answerInput,
+                enableVoice: document.getElementById('enableVoice'),
+                practiceProgress: document.getElementById('practiceProgress'),
+                practiceCorrect: DOM.practiceCorrect,
+                practiceIncorrect: DOM.practiceIncorrect,
+                practiceRemaining: DOM.practiceRemaining,
+                practiceAccuracy: DOM.practiceAccuracy,
+                practiceModal: DOM.practiceModal,
+                resultModal: DOM.resultModal,
+                finalCorrect: DOM.finalCorrect,
+                finalIncorrect: DOM.finalIncorrect,
+                finalAccuracy: DOM.finalAccuracy,
+                wrongWordsList: document.getElementById('wrongWordsList'),
+                practiceCorrectEl: document.getElementById('practiceCorrect'),
+                practiceIncorrectEl: document.getElementById('practiceIncorrect'),
+                practiceRemainingEl: document.getElementById('practiceRemaining'),
+                practiceAccuracyEl: document.getElementById('practiceAccuracy')
+            };
+        }
+        return this._domCache;
+    },
+
+    _getDom(id) {
+        const cache = this._ensureDomCache();
+        if (cache[id]) return cache[id];
+        
+        const el = document.getElementById(id);
+        if (el) cache[id] = el;
+        return el;
+    },
+
     // 开始练习
     startPractice() {
-        const scope = document.getElementById('practiceScope').value;
+        const cache = this._ensureDomCache();
+        const scope = cache.practiceScope?.value || '';
         let selectedWords = [];
 
         if (scope === 'group') {
-            const groupId = parseInt(document.getElementById('practiceGroupSelect').value);
+            const groupId = parseInt(cache.practiceGroupSelect?.value || '0');
             const group = AppState.groups.find(g => g.id === groupId);
             if (!group || group.wordIndexes.length === 0) {
                 Utils.showNotification('该分组没有单词', 'warning');
                 return;
             }
 
-            // 检查是否选择了小分组
-            const smallGroupId = document.getElementById('practiceSmallGroupSelect')?.value;
+            const smallGroupId = cache.practiceSmallGroupSelect?.value;
             if (smallGroupId) {
-                // 小分组练习
                 const smallGroupWords = SmallGroupManager.getSmallGroupWords(groupId, smallGroupId);
                 if (!smallGroupWords || smallGroupWords.length === 0) {
                     Utils.showNotification('该小分组没有单词', 'warning');
@@ -24,17 +82,49 @@ const PracticeManager = {
                 }
                 selectedWords = [...smallGroupWords];
             } else {
-                // 大分组练习
                 selectedWords = group.wordIndexes.map(i => AppState.wordList[i]).filter(w => w);
             }
 
-            // 检查是否需要排除已掌握的单词
-            const excludeMastered = document.getElementById('excludeMastered')?.checked;
+            const excludeMastered = cache.excludeMastered?.checked;
             if (excludeMastered) {
                 const originalCount = selectedWords.length;
                 selectedWords = selectedWords.filter(w => !w.learned);
                 if (selectedWords.length === 0) {
                     Utils.showNotification('该分组没有未掌握的单词', 'warning');
+                    return;
+                }
+                if (selectedWords.length < originalCount) {
+                    Utils.showNotification(`已排除 ${originalCount - selectedWords.length} 个已掌握单词`, 'info');
+                }
+            }
+        } else if (scope === 'small-group') {
+            const groupId = parseInt(cache.practiceGroupSelect?.value || '0');
+            const smallGroupId = cache.practiceSmallGroupSelect?.value;
+
+            if (!groupId) {
+                Utils.showNotification('请先选择一个分组', 'warning');
+                return;
+            }
+
+            if (!smallGroupId) {
+                Utils.showNotification('请先选择一个小分组', 'warning');
+                return;
+            }
+
+            const smallGroupWords = SmallGroupManager.getSmallGroupWords(groupId, smallGroupId);
+            if (!smallGroupWords || smallGroupWords.length === 0) {
+                Utils.showNotification('该小分组没有单词', 'warning');
+                return;
+            }
+
+            selectedWords = [...smallGroupWords];
+
+            const excludeMastered = cache.excludeMastered?.checked || document.getElementById('excludeMastered')?.checked;
+            if (excludeMastered) {
+                const originalCount = selectedWords.length;
+                selectedWords = selectedWords.filter(w => !w.learned);
+                if (selectedWords.length === 0) {
+                    Utils.showNotification('该小分组没有未掌握的单词', 'warning');
                     return;
                 }
                 if (selectedWords.length < originalCount) {
@@ -59,7 +149,7 @@ const PracticeManager = {
             return;
         }
 
-        const practiceCount = parseInt(document.getElementById('practiceCount').value) || 10;
+        const practiceCount = parseInt(cache.practiceCount?.value || '10') || 10;
         AppState.practiceWords = [...selectedWords];
 
         if (AppState.practiceWords.length > practiceCount) {
@@ -74,7 +164,7 @@ const PracticeManager = {
             wrongWords: []
         };
 
-        AppState.currentPracticeDirection = document.getElementById('practiceDirection').value;
+        AppState.currentPracticeDirection = cache.practiceDirection?.value || 'mixed';
         this.startPracticeSession();
     },
 
@@ -204,13 +294,14 @@ const PracticeManager = {
     
     // 开始练习会话
     startPracticeSession() {
-        DOM.practiceModal.classList.add('active');
+        const cache = this._ensureDomCache();
+        cache.practiceModal.classList.add('active');
         document.body.style.overflow = 'hidden';
         
         this.startTimer();
         this.updatePracticeStats();
         this.showCurrentWord();
-        DOM.answerInput.focus();
+        cache.answerInput.focus();
     },
     
     // 启动计时器
@@ -219,12 +310,13 @@ const PracticeManager = {
             clearInterval(AppState.timerInterval);
         }
         
-        const enableTimer = document.getElementById('enableTimer').checked;
+        const cache = this._ensureDomCache();
+        const enableTimer = cache.enableTimer?.checked;
         if (enableTimer) {
-            const timerDuration = parseInt(document.getElementById('timerDuration').value) || 30;
+            const timerDuration = parseInt(cache.timerDuration?.value || '30') || 30;
             AppState.remainingTime = timerDuration;
-            const timerDisplay = document.getElementById('timerDisplay');
-            const timerContainer = document.getElementById('timerContainer');
+            const timerDisplay = cache.timerDisplay;
+            const timerContainer = cache.timerContainer;
             if (timerDisplay) timerDisplay.textContent = AppState.remainingTime;
             if (timerContainer) timerContainer.style.display = 'block';
             
@@ -247,14 +339,15 @@ const PracticeManager = {
                 }
             }, 1000);
         } else {
-            const timerContainer = document.getElementById('timerContainer');
+            const timerContainer = cache.timerContainer;
             if (timerContainer) timerContainer.style.display = 'none';
         }
     },
     
     // 计时器到期处理
     onTimerExpired() {
-        const userAnswer = DOM.answerInput.value.trim();
+        const cache = this._ensureDomCache();
+        const userAnswer = cache.answerInput.value.trim();
         if (userAnswer) {
             this.checkAnswer();
         } else {
@@ -265,100 +358,89 @@ const PracticeManager = {
     
     // 显示当前单词
     showCurrentWord() {
-        if (AppState.currentWordIndex < AppState.practiceWords.length) {
-            const word = AppState.practiceWords[AppState.currentWordIndex];
-            const practiceMode = document.getElementById('practiceMode')?.value || 'input';
-            
-            if (AppState.currentPracticeDirection === 'en2zh') {
-                DOM.currentWord.textContent = word.word;
-                document.getElementById('practiceHint').textContent = practiceMode === 'choice' ? '请选择正确的中文翻译：' : '请输入中文翻译：';
-            } else if (AppState.currentPracticeDirection === 'zh2en') {
-                DOM.currentWord.textContent = word.translation;
-                document.getElementById('practiceHint').textContent = practiceMode === 'choice' ? '请选择正确的英文单词：' : '请输入英文单词：';
+        if (AppState.currentWordIndex >= AppState.practiceWords.length) {
+            this.endPractice();
+            return;
+        }
+
+        const word = AppState.practiceWords[AppState.currentWordIndex];
+        const cache = this._ensureDomCache();
+        const practiceMode = cache.practiceMode?.value || 'input';
+        
+        let direction = AppState.currentPracticeDirection;
+        if (direction === 'mixed') {
+            const isEnglishToChinese = Math.random() > 0.5;
+            if (isEnglishToChinese) {
+                cache.currentWord.textContent = word.word;
+                cache.practiceHint.textContent = practiceMode === 'choice' ? '请选择正确的中文翻译：' : '请输入中文翻译：';
+                AppState.practiceWords[AppState.currentWordIndex].currentDirection = 'en2zh';
+                direction = 'en2zh';
             } else {
-                const isEnglishToChinese = Math.random() > 0.5;
-                if (isEnglishToChinese) {
-                    DOM.currentWord.textContent = word.word;
-                    document.getElementById('practiceHint').textContent = practiceMode === 'choice' ? '请选择正确的中文翻译：' : '请输入中文翻译：';
-                    AppState.practiceWords[AppState.currentWordIndex].currentDirection = 'en2zh';
-                } else {
-                    DOM.currentWord.textContent = word.translation;
-                    document.getElementById('practiceHint').textContent = practiceMode === 'choice' ? '请选择正确的英文单词：' : '请输入英文单词：';
-                    AppState.practiceWords[AppState.currentWordIndex].currentDirection = 'zh2en';
-                }
+                cache.currentWord.textContent = word.translation;
+                cache.practiceHint.textContent = practiceMode === 'choice' ? '请选择正确的英文单词：' : '请输入英文单词：';
+                AppState.practiceWords[AppState.currentWordIndex].currentDirection = 'zh2en';
+                direction = 'zh2en';
             }
+        } else if (direction === 'en2zh') {
+            cache.currentWord.textContent = word.word;
+            cache.practiceHint.textContent = practiceMode === 'choice' ? '请选择正确的中文翻译：' : '请输入中文翻译：';
+        } else {
+            cache.currentWord.textContent = word.translation;
+            cache.practiceHint.textContent = practiceMode === 'choice' ? '请选择正确的英文单词：' : '请输入英文单词：';
+        }
+        
+        cache.feedback.textContent = '';
+        cache.feedback.className = 'feedback';
+        
+        if (cache.markAsNotMasteredContainer) {
+            cache.markAsNotMasteredContainer.style.display = 'none';
+        }
+        
+        if (cache.nextWordBtn) cache.nextWordBtn.style.display = 'none';
+        if (cache.manualJudgment) cache.manualJudgment.style.display = 'none';
+        if (cache.checkAnswerBtn) cache.checkAnswerBtn.style.display = 'inline-block';
+        if (cache.showAnswerBtn) cache.showAnswerBtn.style.display = 'inline-block';
+        
+        if (practiceMode === 'choice') {
+            cache.answerInput.style.display = 'none';
+            if (cache.inputModeButtons) cache.inputModeButtons.style.display = 'none';
+            if (cache.choiceModeButtons) cache.choiceModeButtons.style.display = 'flex';
+            if (cache.choiceOptionsContainer) cache.choiceOptionsContainer.style.display = 'block';
             
-            DOM.feedback.textContent = '';
-            DOM.feedback.className = 'feedback';
-            
-            // 隐藏"标记为未掌握"按钮
-            const markAsNotMasteredContainer = document.getElementById('markAsNotMasteredContainer');
-            if (markAsNotMasteredContainer) {
-                markAsNotMasteredContainer.style.display = 'none';
-            }
-            
-            const nextWordBtn = document.getElementById('nextWordBtn');
-            const manualJudgment = document.getElementById('manualJudgment');
-            const inputModeButtons = document.getElementById('inputModeButtons');
-            const choiceModeButtons = document.getElementById('choiceModeButtons');
-            const choiceOptionsContainer = document.getElementById('choiceOptionsContainer');
-            const checkAnswerBtn = document.getElementById('checkAnswerBtn');
-            const showAnswerBtn = document.getElementById('showAnswerBtn');
-            
-            if (nextWordBtn) nextWordBtn.style.display = 'none';
-            if (manualJudgment) manualJudgment.style.display = 'none';
-            if (checkAnswerBtn) checkAnswerBtn.style.display = 'inline-block';
-            if (showAnswerBtn) showAnswerBtn.style.display = 'inline-block';
-            
-            if (practiceMode === 'choice') {
-                // 选择题模式
-                DOM.answerInput.style.display = 'none';
-                if (inputModeButtons) inputModeButtons.style.display = 'none';
-                if (choiceModeButtons) choiceModeButtons.style.display = 'flex';
-                if (choiceOptionsContainer) choiceOptionsContainer.style.display = 'block';
-                
-                // 显示选择题选项
-                if (typeof ChoicePracticeManager !== 'undefined') {
-                    const direction = AppState.currentPracticeDirection === 'mixed' ? 
-                        (AppState.practiceWords[AppState.currentWordIndex].currentDirection || 'en2zh') :
-                        AppState.currentPracticeDirection;
-                    ChoicePracticeManager.displayChoiceOptions(word, direction);
-                }
-            } else {
-                // 输入模式
-                DOM.answerInput.style.display = 'block';
-                DOM.answerInput.value = '';
-                if (inputModeButtons) inputModeButtons.style.display = 'flex';
-                if (choiceModeButtons) choiceModeButtons.style.display = 'none';
-                if (choiceOptionsContainer) choiceOptionsContainer.style.display = 'none';
-                
-                const skipBtn = document.getElementById('skipBtn');
-                if (skipBtn) skipBtn.style.display = 'inline-block';
-            }
-            
-            if (AppState.timerInterval) {
-                clearInterval(AppState.timerInterval);
-                this.startTimer();
-            }
-            
-            this.updatePracticeProgress();
-            
-            const enableVoice = document.getElementById('enableVoice').checked;
-            if (enableVoice && AppState.currentPracticeDirection === 'en2zh') {
-                setTimeout(() => {
-                    if (typeof VoiceManager !== 'undefined') {
-                        VoiceManager.speakCurrentWord();
-                    }
-                }, 300);
+            if (typeof ChoicePracticeManager !== 'undefined') {
+                ChoicePracticeManager.displayChoiceOptions(word, direction);
             }
         } else {
-            this.endPractice();
+            cache.answerInput.style.display = 'block';
+            cache.answerInput.value = '';
+            if (cache.inputModeButtons) cache.inputModeButtons.style.display = 'flex';
+            if (cache.choiceModeButtons) cache.choiceModeButtons.style.display = 'none';
+            if (cache.choiceOptionsContainer) cache.choiceOptionsContainer.style.display = 'none';
+            
+            if (cache.skipBtn) cache.skipBtn.style.display = 'inline-block';
+        }
+        
+        if (AppState.timerInterval) {
+            clearInterval(AppState.timerInterval);
+            this.startTimer();
+        }
+        
+        this.updatePracticeProgress();
+        
+        const enableVoice = cache.enableVoice?.checked;
+        if (enableVoice && direction === 'en2zh') {
+            setTimeout(() => {
+                if (typeof VoiceManager !== 'undefined') {
+                    VoiceManager.speakCurrentWord();
+                }
+            }, 300);
         }
     },
     
     // 检查答案
     checkAnswer() {
-        const userAnswer = DOM.answerInput.value.trim();
+        const cache = this._ensureDomCache();
+        const userAnswer = cache.answerInput.value.trim();
         if (!userAnswer) {
             Utils.showNotification('请输入答案', 'warning');
             return;
@@ -378,7 +460,6 @@ const PracticeManager = {
             correctAnswer = userDirection === 'en2zh' ? word.translation : word.word;
         }
         
-        // 简单匹配
         const isCorrect = userAnswer.toLowerCase() === correctAnswer.toLowerCase();
         
         this.recordAnswerResult(isCorrect, userAnswer, correctAnswer, word, userDirection);
@@ -425,28 +506,27 @@ const PracticeManager = {
         word.lastReviewed = new Date().toISOString();
         word.reviewCount = (word.reviewCount || 0) + 1;
         
-        const manualJudgment = document.getElementById('manualJudgment');
+        const cache = this._ensureDomCache();
+        const manualJudgment = cache.manualJudgment || document.getElementById('manualJudgment');
         
         if (isCorrect) {
             AppState.practiceStats.correct++;
-            DOM.feedback.textContent = '✓ 正确！';
-            DOM.feedback.className = 'feedback correct';
+            cache.feedback.textContent = '✓ 正确！';
+            cache.feedback.className = 'feedback correct';
             word.learned = true;
             
-            // 显示"标记为未掌握"按钮
-            const markAsNotMasteredContainer = document.getElementById('markAsNotMasteredContainer');
-            if (markAsNotMasteredContainer) {
-                markAsNotMasteredContainer.style.display = 'block';
+            if (cache.markAsNotMasteredContainer) {
+                cache.markAsNotMasteredContainer.style.display = 'block';
             }
             
             if (manualJudgment) manualJudgment.style.display = 'none';
         } else {
             AppState.practiceStats.incorrect++;
-            DOM.feedback.innerHTML = `
+            cache.feedback.innerHTML = `
                 ✗ 不正确<br>
                 <small>参考答案：${Utils.escapeHtml(correctAnswer)}</small>
             `;
-            DOM.feedback.className = 'feedback incorrect';
+            cache.feedback.className = 'feedback incorrect';
             word.learned = false;
             
             AppState.practiceStats.wrongWords.push({
@@ -464,15 +544,10 @@ const PracticeManager = {
             if (manualJudgment) manualJudgment.style.display = 'flex';
         }
         
-        const nextWordBtn = document.getElementById('nextWordBtn');
-        const checkAnswerBtn = document.getElementById('checkAnswerBtn');
-        const showAnswerBtn = document.getElementById('showAnswerBtn');
-        const skipBtn = document.getElementById('skipBtn');
-        
-        if (nextWordBtn) nextWordBtn.style.display = 'block';
-        if (checkAnswerBtn) checkAnswerBtn.style.display = 'none';
-        if (showAnswerBtn) showAnswerBtn.style.display = 'none';
-        if (skipBtn) skipBtn.style.display = 'none';
+        if (cache.nextWordBtn) cache.nextWordBtn.style.display = 'block';
+        if (cache.checkAnswerBtn) cache.checkAnswerBtn.style.display = 'none';
+        if (cache.showAnswerBtn) cache.showAnswerBtn.style.display = 'none';
+        if (cache.skipBtn) cache.skipBtn.style.display = 'none';
         
         this.updatePracticeStats();
         Utils.saveToLocalStorage();
@@ -492,33 +567,25 @@ const PracticeManager = {
             correctAnswer = userDirection === 'en2zh' ? word.translation : word.word;
         }
         
-        DOM.answerInput.value = correctAnswer;
-        DOM.answerInput.focus();
+        const cache = this._ensureDomCache();
+        cache.answerInput.value = correctAnswer;
+        cache.answerInput.focus();
     },
     
     // 下一个单词
     nextWord() {
-        const currentWord = AppState.practiceWords[AppState.currentWordIndex];
-        const currentWordObj = AppState.wordList.find(w => 
-            w.word === currentWord.word && w.translation === currentWord.translation);
-        
         AppState.currentWordIndex++;
         this.showCurrentWord();
     },
     
     // 跳过单词
     skipWord() {
-        const practiceMode = document.getElementById('practiceMode')?.value || 'input';
+        const cache = this._ensureDomCache();
+        const practiceMode = cache.practiceMode?.value || 'input';
         if (practiceMode === 'choice') {
-            // 在选择题模式下，重置界面
-            const choiceModeButtons = document.getElementById('choiceModeButtons');
-            const inputModeButtons = document.getElementById('inputModeButtons');
-            const nextWordBtn = document.getElementById('nextWordBtn');
-            const optionsContainer = document.getElementById('choiceOptionsContainer');
-            
-            if (choiceModeButtons) choiceModeButtons.style.display = 'flex';
-            if (inputModeButtons) inputModeButtons.style.display = 'none';
-            if (nextWordBtn) nextWordBtn.style.display = 'none';
+            if (cache.choiceModeButtons) cache.choiceModeButtons.style.display = 'flex';
+            if (cache.inputModeButtons) cache.inputModeButtons.style.display = 'none';
+            if (cache.nextWordBtn) cache.nextWordBtn.style.display = 'none';
         }
         
         AppState.currentWordIndex++;
@@ -532,7 +599,8 @@ const PracticeManager = {
             AppState.timerInterval = null;
         }
         
-        DOM.practiceModal.classList.remove('active');
+        const cache = this._ensureDomCache();
+        cache.practiceModal.classList.remove('active');
         document.body.style.overflow = 'auto';
         
         const totalAnswered = AppState.practiceStats.correct + AppState.practiceStats.incorrect;
@@ -630,22 +698,22 @@ const PracticeManager = {
     
     // 开始新的练习
     startNewPractice() {
-        DOM.resultModal.classList.remove('active');
+        const cache = this._ensureDomCache();
+        cache.resultModal.classList.remove('active');
         this.startPractice();
     },
     
     // 标记答案
     markAnswerAs(isCorrect) {
         const word = AppState.practiceWords[AppState.currentWordIndex];
-        const userAnswer = DOM.answerInput.value.trim();
+        const cache = this._ensureDomCache();
+        const userAnswer = cache.answerInput.value.trim();
         const direction = AppState.currentPracticeDirection === 'mixed' ? 
             (word.currentDirection || 'en2zh') : 
             AppState.currentPracticeDirection;
         
         if (isCorrect) {
-            // 确保统计正确
             AppState.practiceStats.incorrect = Math.max(0, AppState.practiceStats.incorrect - 1);
-            // 防止重复增加正确计数
             const existingWrongIndex = AppState.practiceStats.wrongWords.findIndex(w => 
                 w.word === word.word && w.translation === word.translation
             );
@@ -654,11 +722,10 @@ const PracticeManager = {
                 AppState.practiceStats.wrongWords.splice(existingWrongIndex, 1);
             }
             
-            DOM.feedback.textContent = '✓ 手动标记为正确！';
-            DOM.feedback.className = 'feedback correct';
+            cache.feedback.textContent = '✓ 手动标记为正确！';
+            cache.feedback.className = 'feedback correct';
             word.learned = true;
             
-            // 从错题本中移除
             if (typeof WrongBookManager !== 'undefined') {
                 const wrongWordIndex = AppState.wrongWordsBook.findIndex(w =>
                     w.word === word.word && w.translation === word.translation
@@ -670,9 +737,7 @@ const PracticeManager = {
             
             Utils.showNotification('已手动标记为正确', 'success');
         } else {
-            // 确保统计正确
             AppState.practiceStats.correct = Math.max(0, AppState.practiceStats.correct - 1);
-            // 防止重复添加到错误列表
             const existingWrongIndex = AppState.practiceStats.wrongWords.findIndex(w => 
                 w.word === word.word && w.translation === word.translation
             );
@@ -686,11 +751,10 @@ const PracticeManager = {
                 });
             }
             
-            DOM.feedback.textContent = '✗ 手动标记为错误！';
-            DOM.feedback.className = 'feedback incorrect';
+            cache.feedback.textContent = '✗ 手动标记为错误！';
+            cache.feedback.className = 'feedback incorrect';
             word.learned = false;
             
-            // 添加到错题本
             if (typeof WrongBookManager !== 'undefined') {
                 WrongBookManager.recordWrongWord(word, userAnswer || '未作答', direction);
             }
@@ -698,10 +762,8 @@ const PracticeManager = {
             Utils.showNotification('已手动标记为错误', 'warning');
         }
         
-        const nextWordBtn = document.getElementById('nextWordBtn');
-        const skipBtn = document.getElementById('skipBtn');
-        if (nextWordBtn) nextWordBtn.style.display = 'block';
-        if (skipBtn) skipBtn.style.display = 'none';
+        if (cache.nextWordBtn) cache.nextWordBtn.style.display = 'block';
+        if (cache.skipBtn) cache.skipBtn.style.display = 'none';
         
         this.updatePracticeStats();
         Utils.saveToLocalStorage();
@@ -709,40 +771,39 @@ const PracticeManager = {
     
     // 更新练习统计
     updatePracticeStats() {
-        DOM.practiceCorrect.textContent = AppState.practiceStats.correct;
-        DOM.practiceIncorrect.textContent = AppState.practiceStats.incorrect;
-        DOM.practiceRemaining.textContent = AppState.practiceWords.length - AppState.currentWordIndex - 1;
+        const cache = this._ensureDomCache();
+        cache.practiceCorrect.textContent = AppState.practiceStats.correct;
+        cache.practiceIncorrect.textContent = AppState.practiceStats.incorrect;
+        cache.practiceRemaining.textContent = AppState.practiceWords.length - AppState.currentWordIndex - 1;
         
         const totalAnswered = AppState.practiceStats.correct + AppState.practiceStats.incorrect;
         const accuracy = totalAnswered > 0 ?
             Math.round((AppState.practiceStats.correct / totalAnswered) * 100) : 0;
-        DOM.practiceAccuracy.textContent = `${accuracy}%`;
+        cache.practiceAccuracy.textContent = `${accuracy}%`;
     },
     
     // 更新练习进度
     updatePracticeProgress() {
         const progress = ((AppState.currentWordIndex) / AppState.practiceWords.length) * 100;
-        const progressBar = document.getElementById('practiceProgress');
-        if (progressBar) {
-            progressBar.style.width = `${progress}%`;
+        const cache = this._ensureDomCache();
+        if (cache.practiceProgress) {
+            cache.practiceProgress.style.width = `${progress}%`;
         }
     },
     
     // 标记当前单词为未掌握
     markAsNotMastered() {
         const word = AppState.practiceWords[AppState.currentWordIndex];
+        const cache = this._ensureDomCache();
         const direction = AppState.currentPracticeDirection === 'mixed' ? 
             (word.currentDirection || 'en2zh') : 
             AppState.currentPracticeDirection;
         
-        // 将单词标记为未掌握
         word.learned = false;
         
-        // 更新统计
         AppState.practiceStats.correct = Math.max(0, AppState.practiceStats.correct - 1);
         AppState.practiceStats.incorrect++;
         
-        // 添加到错误列表
         const existingWrongIndex = AppState.practiceStats.wrongWords.findIndex(w => 
             w.word === word.word && w.translation === word.translation
         );
@@ -750,25 +811,21 @@ const PracticeManager = {
             AppState.practiceStats.wrongWords.push({
                 word: word.word,
                 translation: word.translation,
-                userAnswer: DOM.answerInput.value.trim() || '未作答',
+                userAnswer: cache.answerInput.value.trim() || '未作答',
                 direction: direction,
                 autoJudgedWrong: false
             });
         }
         
-        // 更新反馈显示
-        DOM.feedback.innerHTML = '✗ 已标记为未掌握！';
-        DOM.feedback.className = 'feedback incorrect';
+        cache.feedback.innerHTML = '✗ 已标记为未掌握！';
+        cache.feedback.className = 'feedback incorrect';
         
-        // 隐藏"标记为未掌握"按钮
-        const markAsNotMasteredContainer = document.getElementById('markAsNotMasteredContainer');
-        if (markAsNotMasteredContainer) {
-            markAsNotMasteredContainer.style.display = 'none';
+        if (cache.markAsNotMasteredContainer) {
+            cache.markAsNotMasteredContainer.style.display = 'none';
         }
         
-        // 添加到错题本
         if (typeof WrongBookManager !== 'undefined') {
-            WrongBookManager.recordWrongWord(word, DOM.answerInput.value.trim() || '未作答', direction);
+            WrongBookManager.recordWrongWord(word, cache.answerInput.value.trim() || '未作答', direction);
         }
         
         this.updatePracticeStats();

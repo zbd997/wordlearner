@@ -2,7 +2,6 @@
 // 用于高效渲染大量数据的虚拟滚动列表
 
 const VirtualList = {
-    // 配置
     config: {
         itemHeight: 60,
         visibleItems: 10,
@@ -10,15 +9,12 @@ const VirtualList = {
         useVirtualList: true
     },
 
-    // 虚拟列表状态
     virtualLists: {},
 
-    // 初始化虚拟列表配置
     init() {
         this.detectPerformance();
     },
 
-    // 检测设备性能，决定是否启用虚拟列表
     detectPerformance() {
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
         const memory = navigator.deviceMemory || 4;
@@ -30,7 +26,6 @@ const VirtualList = {
         }
     },
 
-    // 创建虚拟列表
     create(containerId, options = {}) {
         const container = document.getElementById(containerId);
         if (!container) {
@@ -51,14 +46,14 @@ const VirtualList = {
             endIndex: 0,
             renderItem: options.renderItem || null,
             onItemClick: options.onItemClick || null,
-            scrollListener: null
+            scrollListener: null,
+            itemCache: new Map()
         };
 
         this.setupVirtualContainer(listId);
         return listId;
     },
 
-    // 设置虚拟滚动容器
     setupVirtualContainer(listId) {
         const list = this.virtualLists[listId];
         if (!list) return;
@@ -90,25 +85,42 @@ const VirtualList = {
         list.phantom = phantom;
         list.content = content;
 
+        if (list.onItemClick) {
+            list.content.addEventListener('click', (e) => {
+                const itemEl = e.target.closest('.virtual-list-item');
+                if (itemEl) {
+                    const index = parseInt(itemEl.dataset.index, 10);
+                    if (!isNaN(index) && list.filteredItems[index]) {
+                        list.onItemClick(list.filteredItems[index], index, e, list.items);
+                    }
+                }
+            });
+        }
+
+        let scrollTimeout = null;
         list.scrollListener = (e) => {
-            this.onScroll(listId, e);
+            if (scrollTimeout) {
+                cancelAnimationFrame(scrollTimeout);
+            }
+            scrollTimeout = requestAnimationFrame(() => {
+                this.onScroll(listId, e);
+            });
         };
         list.container.addEventListener('scroll', list.scrollListener, { passive: true });
     },
 
-    // 设置列表数据
     setItems(listId, items, filteredItems = null) {
         const list = this.virtualLists[listId];
         if (!list) return;
 
         list.items = items;
         list.filteredItems = filteredItems || items;
+        list.itemCache.clear();
 
         this.updatePhantomHeight(listId);
         this.render(listId);
     },
 
-    // 更新占位高度
     updatePhantomHeight(listId) {
         const list = this.virtualLists[listId];
         if (!list || !list.phantom) return;
@@ -117,7 +129,6 @@ const VirtualList = {
         list.phantom.style.height = `${totalHeight}px`;
     },
 
-    // 滚动事件处理
     onScroll(listId, e) {
         const list = this.virtualLists[listId];
         if (!list) return;
@@ -137,7 +148,6 @@ const VirtualList = {
         }
     },
 
-    // 渲染可见项
     render(listId) {
         const list = this.virtualLists[listId];
         if (!list || !list.content) return;
@@ -149,6 +159,14 @@ const VirtualList = {
         list.content.style.transform = `translateY(${offsetY}px)`;
 
         const fragment = document.createDocumentFragment();
+        const cacheKey = `${startIndex}-${endIndex}`;
+
+        if (list.itemCache.has(cacheKey)) {
+            const cachedFragment = list.itemCache.get(cacheKey);
+            list.content.innerHTML = '';
+            list.content.appendChild(cachedFragment.cloneNode(true));
+            return;
+        }
 
         for (let i = startIndex; i < endIndex && i < list.filteredItems.length; i++) {
             const item = list.filteredItems[i];
@@ -169,29 +187,32 @@ const VirtualList = {
                 }
             }
 
-            if (list.onItemClick) {
-                itemEl.addEventListener('click', (e) => {
-                    list.onItemClick(item, itemIndex, e, list.items);
-                });
-            }
-
             fragment.appendChild(itemEl);
+        }
+
+        list.itemCache.set(cacheKey, fragment.cloneNode(true));
+
+        if (list.itemCache.size > 10) {
+            const keys = list.itemCache.keys();
+            for (let i = 0; i < 3; i++) {
+                const key = keys.next().value;
+                if (key) list.itemCache.delete(key);
+            }
         }
 
         list.content.innerHTML = '';
         list.content.appendChild(fragment);
     },
 
-    // 刷新列表
     refresh(listId) {
         const list = this.virtualLists[listId];
         if (!list) return;
 
+        list.itemCache.clear();
         this.updatePhantomHeight(listId);
         this.render(listId);
     },
 
-    // 滚动到指定索引
     scrollToIndex(listId, index) {
         const list = this.virtualLists[listId];
         if (!list) return;
@@ -200,7 +221,6 @@ const VirtualList = {
         list.container.scrollTop = scrollTop;
     },
 
-    // 获取当前可见项的索引范围
     getVisibleRange(listId) {
         const list = this.virtualLists[listId];
         if (!list) return null;
@@ -211,7 +231,6 @@ const VirtualList = {
         };
     },
 
-    // 销毁虚拟列表
     destroy(listId) {
         const list = this.virtualLists[listId];
         if (!list) return;
@@ -220,12 +239,15 @@ const VirtualList = {
             list.container.removeEventListener('scroll', list.scrollListener);
         }
 
+        if (list.itemCache) {
+            list.itemCache.clear();
+        }
+
         delete this.virtualLists[listId];
     },
 
-    // 判断是否应该使用虚拟列表
     shouldUseVirtualList(itemCount) {
         if (!this.config.useVirtualList) return false;
-        return itemCount > 100;
+        return itemCount > 50;
     }
 };

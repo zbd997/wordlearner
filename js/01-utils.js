@@ -1,6 +1,8 @@
 // ==================== 工具函数 ====================
 const Utils = {
-    // 显示通知
+    saveTimeout: null,
+    SAVE_DELAY: 500,
+
     showNotification(message, type = 'info') {
         const container = document.getElementById('notificationContainer');
         if (!container) return;
@@ -25,7 +27,6 @@ const Utils = {
         return notification;
     },
     
-    // 下载文件
     downloadFile(filename, content, type = 'text/plain') {
         try {
             const blob = new Blob(['\ufeff' + content], { type: `${type};charset=utf-8` });
@@ -45,9 +46,48 @@ const Utils = {
         }
     },
     
-    // 保存到本地存储
-    saveToLocalStorage() {
-        try {
+    saveToLocalStorage(immediate = false) {
+        if (this.saveTimeout) {
+            clearTimeout(this.saveTimeout);
+            this.saveTimeout = null;
+        }
+
+        const doSave = () => {
+            try {
+                const data = {
+                    wordList: AppState.wordList,
+                    groups: AppState.groups,
+                    wrongWordsBook: AppState.wrongWordsBook,
+                    learningHistory: AppState.learningHistory.slice(0, 10),
+                    voiceSettings: AppState.voiceSettings,
+                    currentVoiceEngine: AppState.currentVoiceEngine,
+                    currentGroupId: AppState.currentGroupId,
+                    currentTheme: AppState.currentTheme
+                };
+                
+                localStorage.setItem('wordLearnerData', JSON.stringify(data));
+                return true;
+            } catch (error) {
+                console.error('保存数据失败:', error);
+                if (error.name === 'QuotaExceededError') {
+                    this.showNotification('存储空间不足，建议导出数据后清理', 'error');
+                }
+                return false;
+            }
+        };
+
+        if (immediate) {
+            return doSave();
+        }
+
+        this.saveTimeout = setTimeout(doSave, this.SAVE_DELAY);
+        return true;
+    },
+
+    flushSave() {
+        if (this.saveTimeout) {
+            clearTimeout(this.saveTimeout);
+            this.saveTimeout = null;
             const data = {
                 wordList: AppState.wordList,
                 groups: AppState.groups,
@@ -58,19 +98,10 @@ const Utils = {
                 currentGroupId: AppState.currentGroupId,
                 currentTheme: AppState.currentTheme
             };
-            
             localStorage.setItem('wordLearnerData', JSON.stringify(data));
-            return true;
-        } catch (error) {
-            console.error('保存数据失败:', error);
-            if (error.name === 'QuotaExceededError') {
-                this.showNotification('存储空间不足，建议导出数据后清理', 'error');
-            }
-            return false;
         }
     },
     
-    // 从本地存储加载
     loadFromLocalStorage() {
         try {
             const savedData = localStorage.getItem('wordLearnerData');
@@ -86,10 +117,8 @@ const Utils = {
                 AppState.currentGroupId = data.currentGroupId || 1;
                 AppState.currentTheme = data.currentTheme || 'light';
                 
-                // 应用主题
                 this.applyTheme(AppState.currentTheme);
                 
-                // 更新UI
                 if (typeof WordManager !== 'undefined') {
                     WordManager.renderWordList();
                 }
@@ -105,7 +134,6 @@ const Utils = {
                     HistoryManager.renderHistory();
                 }
                 
-                // 更新统计
                 if (typeof updateStatistics !== 'undefined') {
                     updateStatistics();
                 }
@@ -120,13 +148,11 @@ const Utils = {
         return false;
     },
     
-    // 验证输入
     validateInput(text, type = 'word') {
         if (!text || text.trim() === '') {
             return { valid: false, message: '输入不能为空' };
         }
         
-        // 防止XSS攻击
         const cleanText = text.replace(/[<>]/g, '');
         
         if (type === 'filename') {
@@ -139,7 +165,6 @@ const Utils = {
         return { valid: true, data: cleanText };
     },
     
-    // 防抖函数
     debounce(func, wait) {
         let timeout;
         return function executedFunction(...args) {
@@ -152,7 +177,6 @@ const Utils = {
         };
     },
     
-    // 节流函数
     throttle(func, limit) {
         let inThrottle;
         return function() {
@@ -166,7 +190,6 @@ const Utils = {
         };
     },
     
-    // 生成默认文件名
     generateDefaultFilename(source = 'words', groupName = '') {
         const now = new Date();
         const dateStr = `${now.getFullYear()}${(now.getMonth()+1).toString().padStart(2,'0')}${now.getDate().toString().padStart(2,'0')}`;
@@ -183,7 +206,6 @@ const Utils = {
         }
     },
     
-    // 切换主题
     toggleTheme() {
         if (AppState.currentTheme === 'light') {
             AppState.currentTheme = 'dark';
@@ -200,7 +222,6 @@ const Utils = {
         this.saveToLocalStorage();
     },
     
-    // 应用主题
     applyTheme(theme) {
         if (theme === 'dark') {
             document.body.classList.add('dark-theme');
@@ -211,7 +232,6 @@ const Utils = {
         }
     },
     
-    // HTML转义（辅助函数）
     escapeHtml(text) {
         const div = document.createElement('div');
         div.textContent = text;
