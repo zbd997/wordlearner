@@ -319,7 +319,8 @@ function initializeApp() {
                     if (confirmed) {
                         PracticeManager.endPractice();
                     }
-                });
+                })
+                .catch(() => {});
         });
 
         if (DOM.markCorrectBtn) DOM.markCorrectBtn.addEventListener('click', () => PracticeManager.markAnswerAs(true));
