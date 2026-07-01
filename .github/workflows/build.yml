@@ -21,9 +21,18 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: 8.6
+        cache-disabled: true
+
+    - name: Generate Gradle Wrapper
+      working-directory: android
+      run: gradle wrapper --gradle-version 8.6
+
     - name: Sync web files to Android assets
       run: |
-        echo "Syncing project files to android/app/src/main/assets/www/"
         mkdir -p android/app/src/main/assets/www/css
         mkdir -p android/app/src/main/assets/www/js
         mkdir -p android/app/src/main/assets/www/data
@@ -35,15 +44,9 @@ jobs:
         cp data/*.json android/app/src/main/assets/www/data/
         echo "Sync complete: $(find android/app/src/main/assets/www -type f | wc -l) files"
 
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v4
-      with:
-        gradle-version: 8.6
-        cache-disabled: true
-
     - name: Build Android APK
       working-directory: android
-      run: gradle assembleDebug --no-daemon --console=plain
+      run: ./gradlew assembleDebug --no-daemon --console=plain
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
@@ -60,4 +63,4 @@ jobs:
         generate_release_notes: false
         make_latest: false
       env:
-        GITHUB_TOKEN: *** secrets.GITHUB_TOKEN }}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
