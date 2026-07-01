@@ -21,11 +21,25 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
+    - name: Sync web files to Android assets
+      run: |
+        echo "Syncing project files to android/app/src/main/assets/www/"
+        mkdir -p android/app/src/main/assets/www/css
+        mkdir -p android/app/src/main/assets/www/js
+        mkdir -p android/app/src/main/assets/www/data
+        cp index.html android/app/src/main/assets/www/
+        cp manifest.json android/app/src/main/assets/www/
+        cp service-worker.js android/app/src/main/assets/www/
+        cp css/*.css android/app/src/main/assets/www/css/
+        cp js/*.js android/app/src/main/assets/www/js/
+        cp data/*.json android/app/src/main/assets/www/data/
+        echo "Sync complete: $(find android/app/src/main/assets/www -type f | wc -l) files"
+
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
       with:
         gradle-version: 8.6
-        cache-disabled: true  # 避免缓存服务故障导致构建失败
+        cache-disabled: true
 
     - name: Build Android APK
       working-directory: android
@@ -46,4 +60,4 @@ jobs:
         generate_release_notes: false
         make_latest: false
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GITHUB_TOKEN: *** secrets.GITHUB_TOKEN }}

@@ -28,7 +28,8 @@ android/captures/
 *.apk
 *.aab
 
-# Android mirror (copied from project root, not tracked separately)
+# Android mirror (synced by workflow during build, not tracked in git)
+android/app/src/main/assets/www/
 
 # Python
 __pycache__/
