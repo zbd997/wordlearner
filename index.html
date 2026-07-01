@@ -24,6 +24,13 @@
     <link rel="stylesheet" href="css/08-wrongbook.css">
     <link rel="stylesheet" href="css/09-voice.css">
     <link rel="stylesheet" href="css/10-responsive.css">
+
+    <!-- 尽早注册 Service Worker，确保通知通道就绪 -->
+    <script>
+      if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+        navigator.serviceWorker.register('/service-worker.js').catch(function(){});
+      }
+    </script>
 </head>
 <body>
     <!-- 启动加载动画 -->
@@ -1111,33 +1118,21 @@ at hand,在手边"></textarea>
     
     <!-- Service Worker 注册 -->
     <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          const swUrl = window.location.protocol === 'file:' ? 'service-worker.js' : '/service-worker.js';
-          navigator.serviceWorker.register(swUrl)
-            .then(registration => {
-              // 检测 SW 更新
-              registration.addEventListener('updatefound', () => {
-                const newWorker = registration.installing;
-                newWorker.addEventListener('statechange', () => {
-                  if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    // 新版本已缓存，下次打开自动生效
-                    console.log('新版本已就绪，下次加载生效');
-                  }
-                });
-              });
-              
-              // 定期检查 SW 更新（每30分钟）
-              setInterval(() => registration.update(), 30 * 60 * 1000);
-            })
-            .catch(err => {
-              // file:// 协议不支持 SW（Android 本地页面），静默忽略
-              if (window.location.protocol !== 'file:') {
-                console.warn('Service Worker 注册失败:', err.message);
+    <!-- Service Worker 更新监听（注册已在 <head> 中提前完成） -->
+    <script>
+      if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+        navigator.serviceWorker.ready.then(registration => {
+          registration.addEventListener('updatefound', () => {
+            registration.installing.addEventListener('statechange', () => {
+              if (registration.installing.state === 'installed' && navigator.serviceWorker.controller) {
+                // 新版本已缓存，下次打开自动生效
               }
             });
-        });
+          });
+          setInterval(() => registration.update(), 30 * 60 * 1000);
+        }).catch(() => {});
       }
+    </script>
     </script>
 </body>
 </html>

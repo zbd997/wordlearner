@@ -31,30 +31,65 @@ const NotificationManager = {
         localStorage.setItem(this.KEY, JSON.stringify(settings));
     },
 
+    // 检测是否为 APK WebView 环境（file:// 协议 + AndroidNotification 桥）
+    _isAPK() {
+        return window.location.protocol === 'file:' &&
+               typeof AndroidNotification !== 'undefined' &&
+               AndroidNotification !== null;
+    },
+
+    // 检查当前环境通知是否可用
+    _isNotificationAvailable() {
+        if (this._isAPK()) {
+            return AndroidNotification.isSupported();
+        }
+        return 'Notification' in window;
+    },
+
+    // 检查通知权限状态
+    _checkPermission() {
+        if (this._isAPK()) {
+            return AndroidNotification.hasPermission();
+        }
+        return Notification.permission === 'granted';
+    },
+
     // 初始化（请求权限 + 恢复定时器）
     async init() {
         const settings = this.load();
         if (!settings.enabled) return false;
 
-        // 请求通知权限
-        if (!('Notification' in window)) {
-            console.log('此浏览器不支持通知');
-            return false;
-        }
+        if (!this._isNotificationAvailable()) return false;
 
-        if (Notification.permission === 'granted') {
+        if (this._checkPermission()) {
+            if (!this._isAPK()) this._ensureSWRegistration();
             this._restoreTimers(settings);
             return true;
+        }
+
+        if (this._isAPK()) {
+            AndroidNotification.requestPermission();
+            return false;
         }
 
         if (Notification.permission === 'default') {
             const result = await Notification.requestPermission();
             if (result === 'granted') {
+                this._ensureSWRegistration();
                 this._restoreTimers(settings);
                 return true;
             }
         }
         return false;
+    },
+
+    // 原生权限授权后的回调（从 Java 端调用）
+    _onPermissionGranted() {
+        const settings = this.load();
+        if (settings.enabled) {
+            this._restoreTimers(settings);
+            AppState.showToast('通知权限已授予，提醒功能可用', 'success');
+        }
     },
 
     // 启用/禁用
@@ -64,7 +99,21 @@ const NotificationManager = {
         this.save(settings);
 
         if (enabled) {
-            // 请求权限
+            // APK 环境走原生权限
+            if (this._isAPK()) {
+                if (!AndroidNotification.hasPermission()) {
+                    AndroidNotification.requestPermission();
+                    AppState.showToast('请在通知弹窗中允许', 'info');
+                    settings.enabled = false;
+                    this.save(settings);
+                    return false;
+                }
+                await this.init();
+                AppState.showToast('学习提醒已开启', 'success');
+                return true;
+            }
+
+            // 浏览器权限
             if (!('Notification' in window)) {
                 AppState.showToast('此浏览器不支持通知功能', 'error');
                 settings.enabled = false;
@@ -221,31 +270,58 @@ const NotificationManager = {
 
     // ---- 内部方法 ----
     _showNotification(title, body) {
+        // APK 环境：走原生通知桥（最可靠，后台/锁屏都能弹）
+        if (this._isAPK()) {
+            if (AndroidNotification.hasPermission()) {
+                AndroidNotification.showNotification(title, body);
+            }
+            return;
+        }
+
+        // 浏览器 PWA 环境
         if (!('Notification' in window) || Notification.permission !== 'granted') return;
 
-        // 尝试通过 SW 显示通知（更可靠）
-        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-            navigator.serviceWorker.controller.postMessage({
-                type: 'SHOW_NOTIFICATION',
-                title: title,
+        // 通过 ServiceWorkerRegistration.showNotification() 弹出通知
+        if (navigator.serviceWorker) {
+            navigator.serviceWorker.ready.then(registration => {
+                registration.showNotification(title, {
+                    body: body,
+                    icon: '/icons/icon.svg',
+                    badge: '/icons/icon.svg',
+                    tag: 'word-learning-' + Date.now(),
+                    requireInteraction: true,
+                    vibrate: [200, 100, 200],
+                    data: { url: '/index.html' }
+                });
+            }, () => {
+                // SW ready 超时/失败，降级
+                this._fallbackNotification(title, body);
+            });
+        } else {
+            this._fallbackNotification(title, body);
+        }
+    },
+
+    // 兜底：页面级通知（仅在页面前台时有效）
+    _fallbackNotification(title, body) {
+        try {
+            new Notification(title, {
                 body: body,
                 icon: '/icons/icon.svg',
-                badge: '/icons/icon.svg',
                 tag: 'word-learning-' + Date.now(),
                 requireInteraction: true
             });
-        } else {
-            // 降级：直接显示
-            try {
-                new Notification(title, {
-                    body: body,
-                    icon: '/icons/icon.svg',
-                    tag: 'word-learning-' + Date.now(),
-                    requireInteraction: true
-                });
-            } catch (e) {
-                console.warn('Notification failed:', e);
-            }
+        } catch (e) {}
+    },
+
+    // 确保 SW 已注册（注册过就跳过，不等待激活）
+    _ensureSWRegistration() {
+        if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+            navigator.serviceWorker.getRegistration().then(reg => {
+                if (!reg) {
+                    navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+                }
+            }).catch(() => {});
         }
     },
 

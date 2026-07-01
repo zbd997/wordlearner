@@ -1,5 +1,5 @@
 // ==================== 单词学习 PWA - Service Worker ====================
-const CACHE_NAME = 'wordlearner-v1.20';
+const CACHE_NAME = 'wordlearner-v1.21';
 const STATIC_ASSETS = [
   '/index.html',
   '/manifest.json',
@@ -37,25 +37,35 @@ const STATIC_ASSETS = [
   '/js/12-smart-importer.js',
   '/js/main.js',
   '/icons/icon.svg',
+  '/js/13-notification-manager.js'
+];
+
+// 大词表（安装时不缓存，首次访问时按需缓存）
+const LAZY_ASSETS = [
   '/data/gaokao-words.json',
   '/data/cet4-words.json',
   '/data/cet6-words.json',
   '/data/kaoyan-words.json',
   '/data/toefl-words.json',
-  '/data/sat-words.json',
-  '/js/13-notification-manager.js'
+  '/data/sat-words.json'
 ];
 
-// 安装：缓存所有静态资�?
+// 安装：逐条缓存核心静态资源，失败不影响其他资源
+// 大词表排除在外，避免单文件失败阻塞整个 SW 激活
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(STATIC_ASSETS))
-      .then(() => self.skipWaiting()) // 立即激活新版本
+      .then(cache => {
+        const promises = STATIC_ASSETS.map(url =>
+          cache.add(url).catch(() => {})
+        );
+        return Promise.all(promises);
+      })
+      .then(() => self.skipWaiting())
   );
 });
 
-// 激活：清理旧缓�?
+// 激活：清理旧缓存 + 接管所有客户端
 self.addEventListener('activate', event => {
   event.waitUntil(
     Promise.all([
@@ -65,7 +75,7 @@ self.addEventListener('activate', event => {
           .map(name => caches.delete(name))
         )
       ),
-      self.clients.claim() // 接管所有客户端
+      self.clients.claim()
     ])
   );
 });
@@ -73,45 +83,43 @@ self.addEventListener('activate', event => {
 // 请求策略
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-  
-  // API 和外部请�?- 直接放行
-  if (url.origin !== self.location.origin) {
-    return;
-  }
-  
-  // API 端点 - 网络优先（如词典查询�?
+
+  // 非本站请求直接放行
+  if (url.origin !== self.location.origin) return;
+
+  // API 查询 - 网络优先
   if (url.pathname.includes('/api/')) {
     event.respondWith(networkFirst(event.request));
     return;
   }
-  
-  // SVG 图标 - 缓存优先
-  if (url.pathname.endsWith('.svg') || 
-      url.pathname.endsWith('.jpg') || 
+
+  // 图片/SVG 图标 - 缓存优先
+  if (url.pathname.endsWith('.svg') ||
+      url.pathname.endsWith('.jpg') ||
       url.pathname.endsWith('.png') ||
       url.pathname.endsWith('.ico')) {
     event.respondWith(cacheFirst(event.request));
     return;
   }
-  
-  // JSON 数据文件 - 缓存优先（高考词等）
+
+  // JSON 数据文件 - 缓存优先（首次访问时懒缓存）
   if (url.pathname.endsWith('.json')) {
-    event.respondWith(cacheFirst(event.request));
+    event.respondWith(lazyCacheFirst(event.request));
     return;
   }
-  
-  // HTML 主页�?- 网络优先（确保最新内容）
+
+  // HTML 主页 - 网络优先
   if (url.pathname === '/' || url.pathname === '/index.html') {
     event.respondWith(networkFirst(event.request));
     return;
   }
-  
-  // JS/CSS 静态资�?- 缓存优先
+
+  // JS/CSS 静态资源 - 缓存优先
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
     event.respondWith(cacheFirst(event.request));
     return;
   }
-  
+
   // Manifest - 网络优先
   if (url.pathname.endsWith('manifest.json')) {
     event.respondWith(networkFirst(event.request));
@@ -123,7 +131,7 @@ self.addEventListener('fetch', event => {
 async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
-  
+
   try {
     const response = await fetch(request);
     if (response && response.status === 200) {
@@ -136,7 +144,7 @@ async function cacheFirst(request) {
   }
 }
 
-// 网络优先策略（离线时降级缓存�?
+// 网络优先策略（离线时降级到缓存）
 async function networkFirst(request) {
   try {
     const response = await fetch(request);
@@ -152,13 +160,29 @@ async function networkFirst(request) {
   }
 }
 
-// 监听消息：主动更�?+ 显示通知
+// 懒缓存优先：首次访问时缓存，不阻塞
+async function lazyCacheFirst(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+
+  try {
+    const response = await fetch(request);
+    if (response && response.status === 200) {
+      const cache = await caches.open(CACHE_NAME);
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch (e) {
+    return new Response('Offline', { status: 503 });
+  }
+}
+
+// 监听消息：显示通知
 self.addEventListener('message', event => {
   if (event.data === 'SKIP_WAITING') {
     self.skipWaiting();
   }
-  
-  // 通过 SW 显示通知
+
   if (event.data && event.data.type === 'SHOW_NOTIFICATION') {
     const { title, body, icon, badge, tag, requireInteraction } = event.data;
     self.registration.showNotification(title, {
@@ -168,18 +192,15 @@ self.addEventListener('message', event => {
       tag: tag || 'word-learning',
       requireInteraction: requireInteraction !== false,
       vibrate: [200, 100, 200],
-      data: {
-        url: '/index.html'
-      }
+      data: { url: '/index.html' }
     });
   }
 });
 
-// 通知点击事件
+// 通知点击：打开或聚焦到应用
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  
-  // 打开或聚焦到应用
+
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
       for (const client of clientList) {
