@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea"/>
+      <stop offset="100%" style="stop-color:#764ba2"/>
+    </linearGradient>
+  </defs>
+  <!-- 背景圆角矩形 -->
+  <rect width="512" height="512" rx="100" fill="url(#bg)"/>
+  <!-- 书本轮廓 -->
+  <path d="M120 140 L256 110 L392 140 L392 380 L256 350 L120 380 Z" 
+        fill="none" stroke="white" stroke-width="18" stroke-linejoin="round"/>
+  <!-- 书脊 -->
+  <line x1="256" y1="110" x2="256" y2="350" stroke="white" stroke-width="14" stroke-linecap="round"/>
+  <!-- 文字 A -->
+  <text x="256" y="280" text-anchor="middle" fill="white" font-family="Arial,sans-serif" 
+        font-weight="bold" font-size="140" dominant-baseline="central">记</text>
+</svg>

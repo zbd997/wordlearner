@@ -51,7 +51,7 @@ test-cdp*.js
 *.ps1
 
 # Artifacts
-icons/
+icons/generate-icons.html
 MEMORY.md
 NUL2
 
