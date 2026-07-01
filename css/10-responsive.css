@@ -1,0 +1,792 @@
+/* ============================================
+   10-responsive.css
+   响应式样式：移动端适配、横屏、小屏幕优化
+   ============================================ */
+
+/* ==================== 通用移动端优化 ==================== */
+
+@media (max-width: 768px) {
+    /* 基础布局调整 */
+    body {
+        padding: 8px;
+    }
+    
+    .main-container {
+        border-radius: 12px;
+    }
+    
+    header {
+        padding: 20px 15px;
+    }
+    
+    h1 {
+        font-size: 1.5rem;
+        margin-bottom: 6px;
+    }
+    
+    .subtitle {
+        font-size: 0.85rem;
+    }
+    
+    .header-controls {
+        top: 10px;
+        right: 10px;
+    }
+    
+    .theme-toggle {
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
+    }
+    
+    /* 内容区域调整 */
+    .content-wrapper {
+        flex-direction: column;
+        padding: 15px;
+        gap: 12px;
+    }
+    
+    .left-column, .right-column {
+        min-width: 100%;
+    }
+    
+    /* 面板调整 */
+    .panel {
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+    
+    .panel h2 {
+        font-size: 1.2rem;
+        margin-bottom: 15px;
+    }
+    
+    .panel h2::before {
+        height: 18px;
+    }
+    
+    /* 统计卡片调整 */
+    .stats-container {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+    
+    .stat-card {
+        padding: 15px;
+    }
+    
+    .stat-number {
+        font-size: 1.8rem;
+    }
+    
+    /* 单词列表调整 */
+    .word-item {
+        padding: 12px 15px;
+    }
+    
+    .word-text {
+        font-size: 14px;
+    }
+    
+    .word-translation {
+        font-size: 12px;
+    }
+    
+    /* 标签页调整 */
+    .tabs {
+        gap: 6px;
+    }
+    
+    .tab-link {
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+    
+    /* 文本区域调整 */
+    textarea {
+        height: 150px;
+        font-size: 15px;
+        padding: 12px;
+    }
+    
+    /* 按钮调整 */
+    .btn {
+        padding: 10px 18px;
+        font-size: 14px;
+        min-height: 42px;
+    }
+    
+    .btn-small {
+        padding: 7px 14px;
+        font-size: 13px;
+        min-height: 34px;
+    }
+    
+    /* 模态框调整 */
+    .modal-content {
+        padding: 20px;
+        margin: 10px;
+    }
+    
+    .modal-title {
+        font-size: 1.3rem;
+    }
+    
+    /* 练习内容调整 */
+    .practice-content {
+        padding: 20px;
+    }
+    
+    .current-word {
+        font-size: 1.8rem;
+        min-height: 60px;
+        margin: 15px 0;
+    }
+    
+    .practice-controls {
+        grid-template-columns: 1fr;
+    }
+    
+    .practice-stats {
+        gap: 8px;
+    }
+    
+    .practice-stat {
+        min-width: 60px;
+        padding: 6px 8px;
+    }
+    
+    .practice-stat .stat-number {
+        font-size: 1.2rem;
+    }
+    
+    /* 通知调整 */
+    .notification {
+        top: 10px;
+        right: 10px;
+        left: 10px;
+        max-width: none;
+        transform: translateY(-100%);
+    }
+    
+    .notification.show {
+        transform: translateY(0);
+    }
+    
+    /* 分组网格调整 */
+    .groups-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    /* 错题本统计卡片调整 */
+    .wrong-words-stats-cards {
+        grid-template-columns: 1fr;
+    }
+    
+    /* 创建分组表单调整 */
+    .create-group-form {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .create-group-input {
+        width: 100%;
+    }
+    
+    /* 分组选择器调整 */
+    .group-select {
+        font-size: 16px;
+    }
+    
+    /* 错题操作按钮调整 */
+    .wrong-word-actions {
+        opacity: 1;
+    }
+    
+    /* 按钮组调整 */
+    .flex-buttons {
+        flex-direction: column;
+    }
+    
+    .flex-buttons .btn {
+        width: 100%;
+    }
+    
+    .controls-group {
+        gap: 8px;
+    }
+    
+    /* 语音引擎网格调整 */
+    .voice-engine-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    /* 语音测试输入组调整 */
+    .voice-test-input-group {
+        flex-direction: column;
+    }
+    
+    /* 语音测试预设调整 */
+    .voice-test-presets {
+        justify-content: center;
+    }
+    
+    /* 语音可视化控件调整 */
+    .voice-visualization-controls {
+        flex-direction: column;
+    }
+    
+    /* 语音库列表调整 */
+    .voice-library-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==================== 小屏幕手机优化 (≤480px) ==================== */
+
+@media (max-width: 480px) {
+    body {
+        padding: 6px;
+    }
+    
+    .main-container {
+        border-radius: 10px;
+    }
+    
+    header {
+        padding: 18px 12px;
+    }
+    
+    h1 {
+        font-size: 1.3rem;
+    }
+    
+    .subtitle {
+        font-size: 0.8rem;
+    }
+    
+    .content-wrapper {
+        padding: 12px;
+        gap: 10px;
+    }
+    
+    .panel {
+        padding: 12px;
+    }
+    
+    .panel h2 {
+        font-size: 1.1rem;
+        margin-bottom: 12px;
+    }
+    
+    .stats-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .stat-number {
+        font-size: 1.6rem;
+    }
+    
+    .word-item {
+        padding: 12px 12px;
+        min-height: 44px;
+    }
+    
+    .wrong-word-item,
+    .group-word-item,
+    .wrongbook-item {
+        padding: 12px 12px;
+        min-height: 44px;
+    }
+    
+    .tabs {
+        gap: 4px;
+    }
+    
+    .tab-link {
+        padding: 7px 12px;
+        font-size: 12px;
+    }
+    
+    textarea {
+        height: 130px;
+        font-size: 14px;
+    }
+    
+    .btn {
+        padding: 9px 16px;
+        font-size: 13px;
+        min-height: 40px;
+    }
+    
+    .btn-small {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    
+    .modal-content {
+        padding: 15px;
+        margin: 5px;
+    }
+    
+    .current-word {
+        font-size: 1.5rem;
+        min-height: 50px;
+    }
+    
+    .practice-header h2 {
+        font-size: 1.2rem;
+    }
+    
+    .feedback {
+        font-size: 1rem;
+        padding: 12px;
+    }
+    
+    .answer-input {
+        padding: 15px;
+        font-size: 15px;
+    }
+    
+    .timer {
+        font-size: 1rem;
+        padding: 5px 10px;
+    }
+    
+    /* 搜索框调整 */
+    #searchInput {
+        min-width: 100%;
+    }
+    
+    /* 统计卡片调整 */
+    .wrongbook-stats-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .wrongbook-stat-card {
+        padding: 15px;
+    }
+    
+    .wrongbook-stat-value {
+        font-size: 1.8rem;
+    }
+    
+    /* 操作按钮组调整 */
+    .wrongbook-action-buttons,
+    .voice-settings-actions,
+    .groups-actions {
+        flex-direction: column;
+    }
+    
+    .wrongbook-action-buttons .btn,
+    .voice-settings-actions .btn,
+    .groups-actions .btn {
+        width: 100%;
+    }
+    
+    /* 语音引擎卡片调整 */
+    .voice-engine-card {
+        padding: 15px;
+    }
+    
+    .voice-engine-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+    }
+    
+    .voice-engine-name {
+        font-size: 15px;
+    }
+    
+    /* 语音参数部分调整 */
+    .voice-parameters-section {
+        padding: 15px;
+    }
+    
+    /* 语音测试控件调整 */
+    .voice-test-controls .btn {
+        width: 100%;
+    }
+    
+    /* 练习控制按钮调整 */
+    .manual-judgment {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==================== 极小屏优化 (≤375px) ==================== */
+
+@media (max-width: 375px) {
+    body {
+        padding: 4px;
+    }
+    .content-wrapper {
+        padding: 8px;
+        gap: 8px;
+    }
+    .panel {
+        padding: 10px;
+        margin-bottom: 10px;
+    }
+    .panel h2 {
+        font-size: 1rem;
+    }
+    .tabs {
+        flex-wrap: wrap;
+        gap: 3px;
+    }
+    .tab-link {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 6px 8px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+    .btn {
+        padding: 8px 12px;
+        font-size: 12px;
+        min-height: 36px;
+    }
+    .word-item {
+        padding: 8px 10px;
+    }
+    .word-text {
+        font-size: 14px;
+    }
+    .stats-container {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+    .stat-card {
+        padding: 10px;
+    }
+    .stat-number {
+        font-size: 1.3rem;
+    }
+    .current-word {
+        font-size: 1.3rem;
+    }
+    .answer-input {
+        font-size: 14px;
+        padding: 12px;
+    }
+    .spelling-hint-text {
+        font-size: 20px !important;
+    }
+}
+
+/* ==================== 横屏模式优化 (高度≤500px且横向) ==================== */
+
+@media (max-height: 500px) and (orientation: landscape) {
+    .content-wrapper {
+        flex-direction: row;
+    }
+    
+    .left-column, .right-column {
+        min-width: 50%;
+    }
+    
+    .word-list-container {
+        max-height: 200px;
+    }
+    
+    .wrong-words-list {
+        max-height: 180px;
+    }
+    
+    textarea {
+        height: 120px;
+    }
+    
+    .practice-content {
+        padding: 15px;
+    }
+    
+    .current-word {
+        font-size: 1.6rem;
+        margin: 10px 0;
+        min-height: 50px;
+    }
+    
+    .answer-section {
+        gap: 15px;
+    }
+    
+    .feedback {
+        font-size: 1rem;
+        padding: 12px;
+    }
+    
+    .practice-controls {
+        margin-top: 15px;
+    }
+    
+    /* 分组单词列表调整 */
+    .group-words-list {
+        max-height: 200px;
+    }
+    
+    /* 错题本列表调整 */
+    .wrongbook-list-container {
+        max-height: 250px;
+    }
+    
+    /* 语音参数部分调整 */
+    .voice-parameters-section {
+        padding: 15px;
+    }
+}
+
+/* ==================== 平板设备优化 (768px-1024px) ==================== */
+
+@media (min-width: 769px) and (max-width: 1024px) {
+    .main-container {
+        max-width: 95%;
+    }
+    
+    .content-wrapper {
+        gap: 20px;
+        padding: 25px;
+    }
+    
+    .left-column, .right-column {
+        min-width: 100%;
+    }
+    
+    .groups-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .voice-engine-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .voice-library-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* ==================== 大屏幕优化 (≥1400px) ==================== */
+
+@media (min-width: 1400px) {
+    .main-container {
+        max-width: 1400px;
+    }
+    
+    .content-wrapper {
+        gap: 25px;
+        padding: 30px;
+    }
+    
+    .left-column, .right-column {
+        min-width: 0;
+    }
+    
+    .groups-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .voice-engine-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .voice-library-list {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .practice-container {
+        max-width: 900px;
+    }
+}
+
+/* ==================== 高DPI屏幕优化 ==================== */
+
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .theme-toggle,
+    .group-action-btn,
+    .delete-history-btn,
+    .voice-test-preset,
+    .wrongbook-tag,
+    .filter-tag,
+    .page-btn {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+    
+    .btn {
+        font-weight: 600;
+    }
+    
+    .word-text,
+    .wrong-word-text,
+    .group-name,
+    .voice-engine-name {
+        font-weight: 600;
+    }
+}
+
+/* ==================== 触摸设备优化 ==================== */
+
+@media (hover: none) and (pointer: coarse) {
+    .btn:active {
+        transform: scale(0.96);
+    }
+    
+    .word-item:active,
+    .group-card:active,
+    .voice-engine-card:active {
+        transform: scale(0.98);
+    }
+    
+    .panel:hover {
+        transform: none;
+    }
+    
+    .group-card:hover .group-actions,
+    .wrong-word-item:hover .wrong-word-actions,
+    .voice-engine-option:hover,
+    .group-io-option:hover,
+    .voice-library-item:hover {
+        transform: none;
+    }
+    
+    .group-actions,
+    .wrong-word-actions,
+    .voice-engine-option:hover,
+    .group-io-option:hover,
+    .voice-library-item:hover {
+        opacity: 1;
+    }
+    
+    /* 增加触摸目标大小 */
+    .tab-link,
+    .word-checkbox,
+    .wrong-word-checkbox,
+    .group-word-checkbox,
+    .voice-engine-option input[type="radio"],
+    .parse-option input[type="radio"],
+    .practice-option input[type="checkbox"] {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    
+    .tab-link {
+        padding: 12px 18px;
+    }
+    
+    .group-action-btn,
+    .delete-history-btn {
+        width: 36px;
+        height: 36px;
+    }
+}
+
+/* ==================== 打印样式优化 ==================== */
+
+@media print {
+    .header-controls,
+    .theme-toggle,
+    .btn,
+    .tab-link:not(.active),
+    .practice-modal,
+    .modal,
+    .notification,
+    .voice-test-controls,
+    .wrongbook-action-buttons,
+    .groups-actions,
+    .voice-settings-actions,
+    .create-group-button,
+    .group-actions,
+    .wrong-word-actions,
+    .delete-history-btn,
+    .manual-judgment,
+    .voice-btn,
+    #searchInput,
+    #clearSearchBtn {
+        display: none !important;
+    }
+    
+    body {
+        background: white !important;
+        color: black !important;
+        padding: 0;
+    }
+    
+    .main-container {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        max-width: 100% !important;
+    }
+    
+    header {
+        background: white !important;
+        color: black !important;
+        padding: 20px 0 !important;
+        border-bottom: 2px solid #000 !important;
+    }
+    
+    .panel {
+        break-inside: avoid;
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+    }
+    
+    .word-list-container,
+    .wrong-words-list,
+    .group-words-list {
+        max-height: none !important;
+        height: auto !important;
+        overflow: visible !important;
+        border: 1px solid #ddd !important;
+    }
+    
+    .word-item,
+    .wrong-word-item,
+    .group-word-item {
+        border-bottom: 1px solid #eee !important;
+    }
+    
+    .current-word {
+        color: black !important;
+    }
+    
+    a[href]::after {
+        content: " (" attr(href) ")";
+    }
+}
+
+/* ==================== 减少动画优化 ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    
+    .btn:active,
+    .word-item:active,
+    .group-card:active,
+    .voice-engine-card:active {
+        transform: none !important;
+    }
+    
+    .btn::after {
+        display: none !important;
+    }
+    
+    .voice-waveform-bar {
+        animation: none !important;
+    }
+    
+    .voice-status-indicator.busy {
+        animation: none !important;
+    }
+    
+    .practice-completed-icon {
+        animation: none !important;
+    }
+}

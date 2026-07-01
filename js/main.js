@@ -1,0 +1,778 @@
+// ==================== 辅助函数 ====================
+// 更新统计
+function updateStatistics() {
+    const totalWords = AppState.wordList.length;
+    const selectedWords = AppState.wordList.filter(w => w.selected).length;
+
+    if (DOM.totalWords) DOM.totalWords.textContent = totalWords;
+    if (DOM.selectedWords) DOM.selectedWords.textContent = selectedWords;
+    if (DOM.practiceWords) DOM.practiceWords.textContent = selectedWords;
+
+    const selectionProgress = totalWords > 0 ? (selectedWords / totalWords) * 100 : 0;
+    const selectionProgressBar = DOM.selectionProgress;
+    if (selectionProgressBar) selectionProgressBar.style.width = `${selectionProgress}%`;
+
+    // 更新SM-2统计
+    if (typeof SpacedRepetition !== 'undefined') {
+        const srStats = SpacedRepetition.getStats(AppState.wordList);
+        if (DOM.srDueCount) DOM.srDueCount.textContent = srStats.dueToday || 0;
+        if (DOM.srLearningCount) DOM.srLearningCount.textContent = (srStats.learning || 0) + (srStats.reviewed || 0);
+        if (DOM.srLearnedCount) DOM.srLearnedCount.textContent = srStats.mastered || 0;
+    }
+}
+
+// 更新练习数量最大值
+function updatePracticeCountMax() {
+    const selectedCount = AppState.wordList.filter(w => w.selected).length;
+    const practiceCountInput = DOM.practiceCount;
+
+    if (practiceCountInput) {
+        if (selectedCount > 0) {
+            practiceCountInput.max = selectedCount;
+        } else {
+            practiceCountInput.max = AppState.wordList.length;
+        }
+    }
+}
+
+// 绘制学习趋势图
+function drawTrendChart() {
+    const canvas = DOM.trendChart;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const padding = { top: 10, bottom: 20, left: 30, right: 10 };
+    const chartW = w - padding.left - padding.right;
+    const chartH = h - padding.top - padding.bottom;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 背景
+    ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--bg-secondary') || '#f9f9f9';
+    ctx.fillRect(0, 0, w, h);
+
+    const history = AppState.learningHistory || [];
+    if (history.length === 0) {
+        ctx.fillStyle = '#999';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('暂无学习记录,开始练习吧!', w / 2, h / 2 + 4);
+        return;
+    }
+
+    // 取最近10次
+    const data = history.slice(0, 10).reverse();
+    const maxVal = Math.max(...data.map(d => d.total), 1);
+
+    // 画网格
+    ctx.strokeStyle = '#e0e0e0';
+    ctx.lineWidth = 0.5;
+    for (let y = 0; y <= chartH; y += chartH / 4) {
+        ctx.beginPath();
+        ctx.moveTo(padding.left, padding.top + y);
+        ctx.lineTo(w - padding.right, padding.top + y);
+        ctx.stroke();
+    }
+
+    // 画正确率折线
+    ctx.beginPath();
+    ctx.strokeStyle = '#4caf50';
+    ctx.lineWidth = 2;
+    data.forEach((d, i) => {
+        const x = padding.left + (i / Math.max(data.length - 1, 1)) * chartW;
+        const y = padding.top + chartH - (d.accuracy / 100) * chartH;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // 画点
+    data.forEach((d, i) => {
+        const x = padding.left + (i / Math.max(data.length - 1, 1)) * chartW;
+        const y = padding.top + chartH - (d.accuracy / 100) * chartH;
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = d.accuracy >= 70 ? '#4caf50' : '#ff9800';
+        ctx.fill();
+    });
+
+    // 标签
+    ctx.fillStyle = '#666';
+    ctx.font = '9px sans-serif';
+    ctx.textAlign = 'center';
+    data.forEach((d, i) => {
+        const x = padding.left + (i / Math.max(data.length - 1, 1)) * chartW;
+        const date = new Date(d.date);
+        ctx.fillText(`${date.getMonth()+1}/${date.getDate()}`, x, h - 4);
+    });
+
+    // 当前正确率
+    const last = data[data.length - 1];
+    const statsEl = DOM.trendStats;
+    if (statsEl) {
+        const totalAll = history.reduce((s, d) => s + d.total, 0);
+        const correctAll = history.reduce((s, d) => s + d.correct, 0);
+        const avgAcc = totalAll > 0 ? Math.round((correctAll / totalAll) * 100) : 0;
+        statsEl.textContent = `最近${history.length}次练习 · 总题数: ${totalAll} · 总正确率: ${avgAcc}%`;
+    }
+}
+
+// 设置练习所有选中单词
+function setPracticeAll() {
+    const selectedCount = AppState.wordList.filter(w => w.selected).length;
+    const practiceCountInput = DOM.practiceCount;
+    if (practiceCountInput) {
+        if (selectedCount > 0) {
+            practiceCountInput.value = selectedCount;
+            Utils.showNotification(`已设置为练习全部 ${selectedCount} 个选中单词`, 'success');
+        } else {
+            Utils.showNotification('请先选择要练习的单词', 'warning');
+        }
+    }
+}
+
+// 标签页切换
+function switchTab(tabId) {
+    // 切换所有标签页按钮状态
+    document.querySelectorAll('.tab-link').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+    });
+
+    // 切换左侧标签页内容 (格式: ${tabId}-tab)
+    document.querySelectorAll('.left-column .tab-content').forEach(content => {
+        if (content.id === `${tabId}-tab`) {
+            content.classList.add('active');
+            content.style.display = '';
+        } else {
+            content.classList.remove('active');
+            content.style.display = 'none';
+        }
+    });
+
+    // 切换右侧标签页内容 (格式: tab-${tabId})
+    document.querySelectorAll('.right-column .tab-content').forEach(content => {
+        if (content.id === `tab-${tabId}`) {
+            content.classList.add('active');
+            content.style.display = '';
+        } else {
+            content.classList.remove('active');
+            content.style.display = 'none';
+        }
+    });
+
+    // 通知标签页:渲染设置
+    if (tabId === 'notification' && typeof NotificationManager !== 'undefined') {
+        NotificationManager.renderSettings();
+    }
+}
+
+/**
+ * 自定义确认弹窗，替代浏览器原生 confirm()
+ * @param {string} text 确认提示文本
+ * @returns {Promise<boolean>} true=确定, false=取消
+ */
+function showConfirm(text) {
+    return new Promise(resolve => {
+        if (!DOM.confirmModal || !DOM.confirmModalText || !DOM.confirmModalCancel || !DOM.confirmModalOk) {
+            // fallback: 如果DOM元素不存在就用原生confirm
+            resolve(confirm(text));
+            return;
+        }
+
+        DOM.confirmModalText.textContent = text;
+        DOM.confirmModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        const cleanup = () => {
+            DOM.confirmModal.classList.remove('active');
+            document.body.style.overflow = '';
+            DOM.confirmModalCancel.removeEventListener('click', onCancel);
+            DOM.confirmModalOk.removeEventListener('click', onOk);
+            DOM.confirmModal.removeEventListener('click', onBackdrop);
+        };
+
+        const onCancel = () => { cleanup(); resolve(false); };
+        const onOk = () => { cleanup(); resolve(true); };
+        const onBackdrop = (e) => {
+            if (e.target === DOM.confirmModal) {
+                cleanup();
+                resolve(false);
+            }
+        };
+
+        DOM.confirmModalCancel.addEventListener('click', onCancel);
+        DOM.confirmModalOk.addEventListener('click', onOk);
+        DOM.confirmModal.addEventListener('click', onBackdrop);
+
+        // 快捷键: Enter=确定, Escape=取消
+        const onKeydown = (e) => {
+            if (e.key === 'Enter') { cleanup(); resolve(true); }
+            if (e.key === 'Escape') { cleanup(); resolve(false); }
+            document.removeEventListener('keydown', onKeydown);
+        };
+        document.addEventListener('keydown', onKeydown);
+    });
+}
+
+// ==================== 初始化应用 ====================
+function initializeApp() {
+    // 先初始化 DOM 引用
+    if (typeof initDOM === 'function') {
+        initDOM();
+    }
+
+    // 初始化单词管理器(虚拟列表)
+    if (typeof WordManager !== 'undefined' && typeof WordManager.init === 'function') {
+        WordManager.init();
+    }
+
+    // 初始化错题本管理器(虚拟列表)
+    if (typeof WrongBookManager !== 'undefined' && typeof WrongBookManager.init === 'function') {
+        WrongBookManager.init();
+    }
+
+    // 加载数据
+    Utils.loadFromLocalStorage();
+
+    // 初始化语音系统
+    if (typeof VoiceManager !== 'undefined') {
+        VoiceManager.init();
+    }
+
+    // 初始化间隔重复数据
+    if (typeof SpacedRepetition !== 'undefined' && AppState.wordList.length > 0) {
+        SpacedRepetition.initReviewData(AppState.wordList);
+    }
+    if (typeof WordManager !== 'undefined' && typeof WordManager.updateSRStats === 'function') {
+        WordManager.updateSRStats();
+    }
+
+    // 初始化小分组管理器
+    if (typeof SmallGroupManager !== 'undefined' && typeof SmallGroupManager.init === 'function') {
+        SmallGroupManager.init();
+    }
+
+    // 初始化增强功能
+    if (typeof initEnhancedFeatures === 'function') {
+        initEnhancedFeatures();
+    }
+
+    // 绑定标签页点击事件
+    document.querySelectorAll('.tab-link').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabId = btn.getAttribute('data-tab');
+            if (tabId) {
+                switchTab(tabId);
+            }
+        });
+    });
+
+    // 绑定主题切换事件
+        if (DOM.themeToggle) {
+        DOM.themeToggle.addEventListener('click', () => Utils.toggleTheme());
+    }
+
+    // 绑定按钮事件
+        if (DOM.parseBtn) DOM.parseBtn.addEventListener('click', () => WordManager.parseWords());
+
+        if (DOM.clearBtn) DOM.clearBtn.addEventListener('click', () => WordManager.clearInput());
+
+        if (DOM.loadGaokaoBtn) DOM.loadGaokaoBtn.addEventListener('click', () => PresetManager.loadGaokaoWords());
+        if (DOM.loadCET4Btn) DOM.loadCET4Btn.addEventListener('click', () => PresetManager.loadCET4Words());
+        if (DOM.loadCET6Btn) DOM.loadCET6Btn.addEventListener('click', () => PresetManager.loadCET6Words());
+        if (DOM.loadKaoyanBtn) DOM.loadKaoyanBtn.addEventListener('click', () => PresetManager.loadKaoyanWords());
+        if (DOM.loadToeflBtn) DOM.loadToeflBtn.addEventListener('click', () => PresetManager.loadToeflWords());
+        if (DOM.loadSatBtn) DOM.loadSatBtn.addEventListener('click', () => PresetManager.loadSatWords());
+
+        if (DOM.fileInput) DOM.fileInput.addEventListener('change', (e) => {
+        if (typeof FileManager !== 'undefined') {
+            FileManager.handleFileImport(e);
+        }
+    });
+
+        if (DOM.startPracticeBtn) DOM.startPracticeBtn.addEventListener('click', () => PracticeManager.startPractice());
+
+        // 听写模式自动隐藏练习方向选项
+        if (DOM.practiceMode) {
+            DOM.practiceMode.addEventListener('change', function() {
+                const dirOption = document.getElementById('practiceDirectionOption');
+                if (dirOption) {
+                    const isDictation = this.value === 'dictation';
+                    dirOption.style.display = isDictation ? 'none' : '';
+                }
+            });
+        }
+
+        if (DOM.practiceAllBtn) DOM.practiceAllBtn.addEventListener('click', setPracticeAll);
+
+        if (DOM.checkAnswerBtn) DOM.checkAnswerBtn.addEventListener('click', () => PracticeManager.checkAnswer());
+
+        if (DOM.showAnswerBtn) DOM.showAnswerBtn.addEventListener('click', () => PracticeManager.showAnswer());
+
+        if (DOM.nextWordBtn) DOM.nextWordBtn.addEventListener('click', () => PracticeManager.nextWord());
+
+        if (DOM.endPracticeBtn) DOM.endPracticeBtn.addEventListener('click', () => {
+            showConfirm('确定要结束本次练习吗？')
+                .then(confirmed => {
+                    if (confirmed) {
+                        PracticeManager.endPractice();
+                    }
+                });
+        });
+
+        if (DOM.markCorrectBtn) DOM.markCorrectBtn.addEventListener('click', () => PracticeManager.markAnswerAs(true));
+
+        if (DOM.markIncorrectBtn) DOM.markIncorrectBtn.addEventListener('click', () => PracticeManager.markAnswerAs(false));
+
+    // 标记为未掌握按钮
+        if (DOM.markAsNotMasteredBtn) DOM.markAsNotMasteredBtn.addEventListener('click', () => PracticeManager.markAsNotMastered());
+
+    // 选择题模式按钮
+        if (DOM.choiceVoiceBtn) DOM.choiceVoiceBtn.addEventListener('click', () => {
+        if (typeof VoiceManager !== 'undefined') {
+            VoiceManager.speakCurrentWord();
+        }
+    });
+
+        if (DOM.choiceSkipBtn) DOM.choiceSkipBtn.addEventListener('click', () => PracticeManager.skipWord());
+
+        if (DOM.skipBtn) DOM.skipBtn.addEventListener('click', () => PracticeManager.skipWord());
+
+        if (DOM.voiceBtn) DOM.voiceBtn.addEventListener('click', () => {
+        if (typeof VoiceManager !== 'undefined') {
+            VoiceManager.speakCurrentWord();
+        }
+    });
+
+    // 词典查询
+        if (DOM.dictSearchBtn) DOM.dictSearchBtn.addEventListener('click', () => {
+                if (DOM.dictInput && typeof DictionaryManager !== 'undefined') {
+            DictionaryManager.searchWord(DOM.dictInput.value);
+        }
+    });
+
+        if (DOM.dictInput) {
+        DOM.dictInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && typeof DictionaryManager !== 'undefined') {
+                DictionaryManager.searchWord(DOM.dictInput.value);
+            }
+        });
+    }
+
+    // 搜索功能
+        if (DOM.searchInput) {
+        DOM.searchInput.addEventListener('input', Utils.debounce(() => {
+            WordManager.renderWordList(DOM.searchInput.value);
+        }, 300));
+    }
+
+    // 结果弹窗按钮
+        if (DOM.reviewWrongBtn) DOM.reviewWrongBtn.addEventListener('click', () => PracticeManager.reviewWrongWords());
+
+        if (DOM.newPracticeBtn) DOM.newPracticeBtn.addEventListener('click', () => PracticeManager.startNewPractice());
+
+        if (DOM.closeModalBtn) DOM.closeModalBtn.addEventListener('click', () => {
+                if (DOM.resultModal) DOM.resultModal.classList.remove('active');
+    });
+
+    // 编辑单词按钮
+        if (DOM.editCancelBtn) DOM.editCancelBtn.addEventListener('click', () => {
+                if (DOM.editWordModal) DOM.editWordModal.classList.remove('active');
+    });
+
+        if (DOM.editWordForm) {
+        DOM.editWordForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (typeof WordEditor !== 'undefined') {
+                WordEditor.saveEdit();
+            }
+        });
+    }
+
+    // ==================== 批量操作按钮 ====================
+        if (DOM.selectAllBtn) DOM.selectAllBtn.addEventListener('click', () => {
+        AppState.wordList.forEach(w => w.selected = true);
+        WordManager.renderWordList();
+        Utils.saveToLocalStorage();
+        updateStatistics();
+        updatePracticeCountMax();
+    });
+
+        if (DOM.deselectAllBtn) DOM.deselectAllBtn.addEventListener('click', () => {
+        AppState.wordList.forEach(w => w.selected = false);
+        WordManager.renderWordList();
+        Utils.saveToLocalStorage();
+        updateStatistics();
+        updatePracticeCountMax();
+    });
+
+    // ==================== 导出按钮 ====================
+        if (DOM.exportSelectedBtn) DOM.exportSelectedBtn.addEventListener('click', () => {
+        if (typeof ExportManager !== 'undefined') {
+            ExportManager.exportSelectedWords();
+        }
+    });
+
+        if (DOM.exportAllBtn) DOM.exportAllBtn.addEventListener('click', () => {
+        if (typeof ExportManager !== 'undefined') {
+            ExportManager.exportAllWords();
+        }
+    });
+
+        if (DOM.exportWrongBtn) DOM.exportWrongBtn.addEventListener('click', () => {
+        if (typeof ExportManager !== 'undefined') {
+            ExportManager.exportWrongWords();
+        }
+    });
+
+    // ==================== 错题本按钮 ====================
+        if (DOM.practiceWrongBtn) DOM.practiceWrongBtn.addEventListener('click', () => {
+        if (typeof PracticeManager !== 'undefined') {
+            PracticeManager.practiceWrongWords();
+        }
+    });
+
+        if (DOM.clearMasteredBtn) DOM.clearMasteredBtn.addEventListener('click', () => {
+        if (typeof WrongBookManager !== 'undefined') {
+            WrongBookManager.clearMasteredWrongWords();
+        }
+    });
+
+    // ==================== 分组管理按钮 ====================
+        if (DOM.createGroupBtn) DOM.createGroupBtn.addEventListener('click', () => {
+        if (typeof GroupManager !== 'undefined') {
+            GroupManager.createNewGroup();
+        }
+    });
+
+        if (DOM.addSelectedToGroupBtn) DOM.addSelectedToGroupBtn.addEventListener('click', () => {
+        if (typeof GroupManager !== 'undefined') {
+            GroupManager.addSelectedWordsToGroup();
+        }
+    });
+
+        if (DOM.closeGroupManageBtn) DOM.closeGroupManageBtn.addEventListener('click', () => {
+                if (DOM.groupManageModal) DOM.groupManageModal.classList.remove('active');
+    });
+
+        if (DOM.removeSelectedWordsBtn) DOM.removeSelectedWordsBtn.addEventListener('click', () => {
+        if (typeof GroupManager !== 'undefined') {
+            GroupManager.removeSelectedWordsFromGroup();
+        }
+    });
+
+    // ==================== 练习设置按钮 ====================
+    if (DOM.randomPracticeBtn) DOM.randomPracticeBtn.addEventListener('click', () => {
+        if (typeof PracticeManager !== 'undefined') {
+            PracticeManager.randomPractice();
+        }
+    });
+
+    if (DOM.practiceWrongOnlyBtn) DOM.practiceWrongOnlyBtn.addEventListener('click', () => {
+        if (typeof PracticeManager !== 'undefined') {
+            PracticeManager.practiceWrongOnly();
+        }
+    });
+
+    if (DOM.practiceScope) {
+        DOM.practiceScope.addEventListener('change', () => {
+            const val = DOM.practiceScope.value;
+            const isGroup = val === 'group';
+            const isSmallGroup = val === 'small-group';
+
+            if (DOM.groupSelectionContainer) {
+                DOM.groupSelectionContainer.style.display = (isGroup || isSmallGroup) ? 'block' : 'none';
+            }
+            if (isSmallGroup && DOM.practiceGroupSelect?.value) {
+                const event = new Event('change');
+                DOM.practiceGroupSelect.dispatchEvent(event);
+            } else {
+                if (DOM.smallGroupSelectionContainer) {
+                    DOM.smallGroupSelectionContainer.style.display = 'none';
+                }
+            }
+        });
+    }
+
+    // 分组选择变化时检查小分组
+    if (DOM.practiceGroupSelect) {
+        DOM.practiceGroupSelect.addEventListener('change', () => {
+            const groupId = parseInt(DOM.practiceGroupSelect.value);
+            const smallGroupSelect = DOM.practiceSmallGroupSelect;
+
+            if (DOM.practiceScope?.value !== 'small-group') return;
+            if (!groupId || !DOM.smallGroupSelectionContainer) {
+                if (DOM.smallGroupSelectionContainer) DOM.smallGroupSelectionContainer.style.display = 'none';
+                return;
+            }
+
+            const settings = SmallGroupManager.getGroupSettings(groupId);
+            if (settings && settings.groups && settings.groups.length > 0) {
+                if (DOM.smallGroupSelectionContainer) DOM.smallGroupSelectionContainer.style.display = 'block';
+                smallGroupSelect.innerHTML = '<option value="">整个分组</option>';
+                settings.groups.forEach(sg => {
+                    smallGroupSelect.innerHTML += `<option value="${sg.id}">${sg.name} (${sg.words.length}词)</option>`;
+                });
+            } else {
+                if (DOM.smallGroupSelectionContainer) DOM.smallGroupSelectionContainer.style.display = 'none';
+                smallGroupSelect.innerHTML = '<option value="">整个分组</option>';
+            }
+        });
+    }
+
+    // ==================== 导出模态框按钮 ====================
+    if (DOM.exportCancelBtn) DOM.exportCancelBtn.addEventListener('click', () => {
+        if (DOM.exportModal) DOM.exportModal.classList.remove('active');
+    });
+
+    if (DOM.exportConfirmBtn) DOM.exportConfirmBtn.addEventListener('click', () => {
+        if (typeof ExportManager !== 'undefined') {
+            ExportManager.confirmExport();
+        }
+    });
+
+    // ==================== 重命名模态框按钮 ====================
+    if (DOM.renameCancelBtn) DOM.renameCancelBtn.addEventListener('click', () => {
+        if (DOM.renameGroupModal) DOM.renameGroupModal.classList.remove('active');
+    });
+
+    if (DOM.renameConfirmBtn) DOM.renameConfirmBtn.addEventListener('click', () => {
+        if (typeof GroupManager !== 'undefined') {
+            GroupManager.confirmRenameGroup();
+        }
+    });
+
+    // ==================== 其他按钮 ====================
+    if (DOM.testVoiceBtn) DOM.testVoiceBtn.addEventListener('click', () => {
+        if (typeof VoiceManager !== 'undefined') {
+            VoiceManager.testVoice();
+        }
+    });
+
+        if (DOM.clearSearchBtn) DOM.clearSearchBtn.addEventListener('click', () => {
+                if (DOM.searchInput) {
+            DOM.searchInput.value = '';
+            WordManager.renderWordList();
+        }
+    });
+
+    // ==================== 间隔重复按钮 ====================
+        if (DOM.srFilterDueBtn) DOM.srFilterDueBtn.addEventListener('click', () => {
+        if (typeof SpacedRepetition !== 'undefined') {
+            const dueWords = SpacedRepetition.getDueWords(AppState.wordList);
+            WordManager.renderWordList();
+            Utils.showNotification(`今天有 ${dueWords.length} 个单词待复习`, 'info');
+        }
+    });
+
+        if (DOM.srResetBtn) DOM.srResetBtn.addEventListener('click', () => {
+        if (confirm('确定要重置所有单词的复习数据吗?')) {
+            if (typeof SpacedRepetition !== 'undefined') {
+                AppState.wordList.forEach(w => { w.reviewData = SpacedRepetition.initReviewData([w])[0]?.reviewData; });
+                Utils.saveToLocalStorage();
+                if (typeof WordManager !== 'undefined' && WordManager.updateSRStats) {
+                    WordManager.updateSRStats();
+                }
+                Utils.showNotification('所有单词复习数据已重置', 'info');
+            }
+        }
+    });
+
+    // ==================== 智能导入/文件导入按钮 ====================
+
+    // 拼写提示按钮
+        if (DOM.helpLetterBtn) DOM.helpLetterBtn.addEventListener('click', () => {
+        if (typeof PracticeManager !== 'undefined' && PracticeManager.helpNextLetter) {
+            PracticeManager.helpNextLetter();
+        }
+    });
+
+    // ==================== 数据管理按钮 ====================
+        if (DOM.exportBackupBtn) DOM.exportBackupBtn.addEventListener('click', () => {
+        if (typeof Utils !== 'undefined' && Utils.exportBackup) {
+            Utils.exportBackup();
+        }
+    });
+
+        if (DOM.importBackupBtn) DOM.importBackupBtn.addEventListener('click', () => {
+        if (DOM.backupFileInput) DOM.backupFileInput.click();
+    });
+
+        if (DOM.backupFileInput) DOM.backupFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (typeof Utils !== 'undefined' && Utils.importBackup) {
+            Utils.importBackup(file, (success) => {
+                DOM.backupFileInput.value = '';
+            });
+        }
+    });
+
+        if (DOM.clearAllDataBtn) DOM.clearAllDataBtn.addEventListener('click', () => {
+        if (confirm('⚠️ 确定要清除所有数据吗?\n\n此操作会删除所有单词、分组和练习记录!\n建议先导出备份。')) {
+            if (confirm('二次确认:真的要清除全部数据吗?')) {
+                if (typeof Utils !== 'undefined') {
+                    try {
+                        localStorage.clear();
+                        Utils.showNotification('所有数据已清除,页面即将刷新', 'warning');
+                        setTimeout(() => location.reload(), 1500);
+                    } catch (e) {
+                        Utils.showNotification('清除失败', 'error');
+                    }
+                }
+            }
+        }
+    });
+
+    // ==================== 闪卡模式按钮 ====================
+    if (DOM.flashcard) {
+        // 卡片点击由 renderFlashcard 内部处理，此处不绑定
+    }
+
+    if (DOM.flashcardKnowBtn) DOM.flashcardKnowBtn.addEventListener('click', () => {
+        if (typeof PracticeManager !== 'undefined' && PracticeManager.flashcardResult) {
+            PracticeManager.flashcardResult('know');
+        }
+    });
+
+    if (DOM.flashcardDontKnowBtn) DOM.flashcardDontKnowBtn.addEventListener('click', () => {
+        if (typeof PracticeManager !== 'undefined' && PracticeManager.flashcardResult) {
+            PracticeManager.flashcardResult('dontknow');
+        }
+    });
+
+    if (DOM.flashcardHalfBtn) DOM.flashcardHalfBtn.addEventListener('click', () => {
+        if (typeof PracticeManager !== 'undefined' && PracticeManager.flashcardResult) {
+            PracticeManager.flashcardResult('half');
+        }
+    });
+
+    // ==================== 听写模式按钮 ====================
+    if (DOM.dictationReplayBtn) {
+        DOM.dictationReplayBtn.addEventListener('click', () => {
+            if (typeof VoiceManager !== 'undefined') {
+                VoiceManager.speakCurrentWord();
+            }
+        });
+    }
+
+    // 渲染初始单词列表
+    WordManager.renderWordList();
+
+    // 渲染历史记录
+    if (typeof HistoryManager !== 'undefined') {
+        HistoryManager.renderHistory();
+    }
+
+    // 更新初始统计
+    updateStatistics();
+    updatePracticeCountMax();
+
+    // 初始化间隔重复进度
+    if (typeof WordManager !== 'undefined' && WordManager.updateSRStats) {
+        WordManager.updateSRStats();
+    }
+
+    // 绘制学习趋势
+    if (typeof drawTrendChart !== 'undefined') {
+        drawTrendChart();
+    }
+
+    // 初始化通知提醒
+    if (typeof NotificationManager !== 'undefined') {
+        NotificationManager.init();
+        NotificationManager.renderSettings();
+    }
+
+    // 显示欢迎信息
+    const version = '0.04';
+    if (window.GaokaoWordsData) {
+        Utils.showNotification('我的记词 - 间隔重复 + 智能导入就绪 🦞', 'success');
+    }
+
+    // 隐藏启动加载屏幕
+    const splash = document.getElementById('app-splash');
+    if (splash) {
+        splash.classList.add('fade-out');
+        setTimeout(() => splash.classList.add('hidden'), 500);
+    }
+    // 显示主界面
+    const mainContainer = document.querySelector('.main-container');
+    if (mainContainer) mainContainer.style.display = '';
+
+    // 初始化时检查听写模式是否已选中，隐藏练习方向
+    if (DOM.practiceMode) {
+        DOM.practiceMode.dispatchEvent(new Event('change'));
+    }
+}
+
+// 学习打卡(连续学习天数)
+function updateStreakDisplay() {
+    const container = DOM.streakContainer;
+    if (!container) return;
+
+    let streakData;
+    try {
+        streakData = JSON.parse(localStorage.getItem('learningStreak') || '{}');
+    } catch (e) {
+        streakData = {};
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+
+    // 检查今天是否已打卡(学习历史不为空且最后一条在今天)
+    const history = AppState.learningHistory || [];
+    const todayHasStudy = history.some(s => s.date && s.date.startsWith(today));
+
+    if (todayHasStudy) {
+        streakData[today] = true;
+        try { localStorage.setItem('learningStreak', JSON.stringify(streakData)); } catch (e) {}
+    }
+
+    // 计算连续天数
+    let streak = 0;
+    const d = new Date();
+    while (true) {
+        const key = d.toISOString().split('T')[0];
+        if (streakData[key]) {
+            streak++;
+            d.setDate(d.getDate() - 1);
+        } else {
+            break;
+        }
+    }
+
+    // 显示连续7天打卡日历
+    let calHtml = '';
+    const today2 = new Date();
+    for (let i = 6; i >= 0; i--) {
+        const d2 = new Date(today2);
+        d2.setDate(d2.getDate() - i);
+        const key = d2.toISOString().split('T')[0];
+        const checked = streakData[key];
+        const isToday = i === 0;
+        const dayName = ['日', '一', '二', '三', '四', '五', '六'][d2.getDay()];
+        calHtml += `<span style="display: inline-flex; flex-direction: column; align-items: center; margin: 0 3px; opacity: ${isToday ? 1 : 0.7};">
+            <span style="font-size: 18px;">${checked ? '✅' : (isToday ? '⏳' : '⬜')}</span>
+            <span style="font-size: 9px; color: var(--text-secondary);">${dayName}</span>
+        </span>`;
+    }
+
+    const fireEmoji = streak >= 3 ? '🔥' : (streak >= 1 ? '💪' : '😴');
+    container.innerHTML = `
+        <div style="margin-bottom: 8px;">
+            ${calHtml}
+        </div>
+        <div style="font-size: 20px; font-weight: bold;">
+            ${fireEmoji} 连续学习 <span style="color: var(--primary-color);">${streak}</span> 天
+        </div>
+        <div style="font-size: 11px; margin-top: 4px;">
+            ${todayHasStudy ? '✅ 今日已打卡' : '开始练习即可完成今日打卡'}
+        </div>
+    `;
+}
+
+// ==================== 启动应用 ====================
+document.addEventListener('DOMContentLoaded', initializeApp);

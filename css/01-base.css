@@ -1,0 +1,356 @@
+/* ==================== 01-base.css ==================== */
+/* 重置样式、主题变量、基础设置 */
+
+/* 重置样式 */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+}
+
+/* 主题变量 */
+:root {
+    --primary-color: #3498db;
+    --success-color: #2ecc71;
+    --warning-color: #f39c12;
+    --danger-color: #e74c3c;
+    --secondary-color: #95a5a6;
+    --bg-color: #f5f7fa;
+    --card-bg: white;
+    --text-color: #2c3e50;
+    --text-secondary: #64748b;
+    --border-color: #e2e8f0;
+    --shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* 暗色主题变量 */
+.dark-theme {
+    --bg-color: #1a1a1a;
+    --card-bg: #2d2d2d;
+    --text-color: #e0e0e0;
+    --text-secondary: #a0a0a0;
+    --border-color: #404040;
+    --shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* 暗色模式下预设单词组区域样式 */
+.dark-theme .preset-groups-section {
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+.dark-theme .preset-groups-section h4 {
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+/* 暗色模式覆盖：修復其他 CSS 文件的硬编码顏色 */
+.dark-theme .group-item {
+    background: var(--card-bg) !important;
+}
+
+.dark-theme .group-item .word-count-badge,
+.dark-theme .wrong-word-badge {
+    background: rgba(255,255,255,0.15) !important;
+    color: var(--text-color) !important;
+}
+
+.dark-theme .group-stats span {
+    color: var(--text-secondary) !important;
+}
+
+.dark-theme .wrong-word-item {
+    background: var(--card-bg) !important;
+}
+
+.dark-theme .wrong-word-item .word-text {
+    color: var(--text-color) !important;
+}
+
+.dark-theme .wrong-word-item .word-actions button {
+    background: var(--card-bg) !important;
+    border-color: var(--border-color) !important;
+}
+
+body {
+    background: var(--bg-color);
+    color: var(--text-color);
+    line-height: 1.6;
+    min-height: 100vh;
+    min-height: 100dvh; /* iOS Safari 地址栏适配 */
+    padding: 10px;
+    padding: 10px env(safe-area-inset-right, 10px) 10px env(safe-area-inset-left, 10px);
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+/* 主题切换时临时禁用所有 transition 防卡顿 */
+.no-transitions,
+.no-transitions * {
+    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+}
+
+/* iOS Safari: 防止输入框自动放大 */
+input, textarea, select {
+    font-size: 16px;
+}
+
+/* 暗色模式支持 */
+@media (prefers-color-scheme: dark) {
+    body:not(.light-theme) {
+        --bg-color: #1a1a1a;
+        --card-bg: #2d2d2d;
+        --text-color: #e0e0e0;
+        --text-secondary: #a0a0a0;
+        --border-color: #3a3a3a;
+        --shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        background: var(--bg-color);
+        color: var(--text-color);
+    }
+    
+    body:not(.light-theme) .main-container {
+        background: var(--card-bg);
+        box-shadow: var(--shadow);
+    }
+}
+
+/* 加载动画 */
+.loading-spinner {
+    display: none;
+    width: 40px;
+    height: 40px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 15px auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 优化加载状态 */
+.loading {
+    opacity: 0.7;
+    pointer-events: none;
+    position: relative;
+}
+
+.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    transform: translate(-50%, -50%);
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 防止文本选中 */
+.no-select {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+/* 优化键盘导航 */
+.keyboard-nav:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* 优化输入验证样式 */
+.input-error {
+    border-color: var(--danger-color) !important;
+    box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1) !important;
+}
+
+.input-success {
+    border-color: var(--success-color) !important;
+}
+
+/* 空状态提示 */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-secondary);
+}
+
+.empty-state-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.empty-state-text {
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.empty-state-subtext {
+    font-size: 12px;
+    color: var(--secondary-color);
+}
+
+/* 提示信息样式 */
+.hint-box {
+    background: rgba(52, 152, 219, 0.05);
+    border-left: 3px solid var(--primary-color);
+    padding: 12px 15px;
+    border-radius: 6px;
+    margin-top: 15px;
+    font-size: 13px;
+    color: var(--text-color);
+}
+
+.hint-box h4 {
+    margin-bottom: 5px;
+    color: var(--text-color);
+    font-size: 14px;
+}
+
+.hint-box ul {
+    margin-left: 18px;
+    margin-top: 8px;
+}
+
+.hint-box li {
+    margin-bottom: 4px;
+}
+
+/* 按钮组样式 */
+.controls-group {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 25px;
+    flex-wrap: wrap;
+}
+
+.btn-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.flex-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .flex-buttons {
+        flex-direction: column;
+    }
+    
+    .flex-buttons .btn {
+    }
+}
+
+/* ==================== 搜索高亮 ==================== */
+mark.search-highlight {
+    background: #ffdd57;
+    color: #333;
+    padding: 0 2px;
+    border-radius: 2px;
+}
+.dark-theme mark.search-highlight {
+    background: #b8860b;
+    color: #fff;
+}
+
+/* ===== 启动加载屏 ===== */
+#app-splash {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    transition: opacity 0.4s ease;
+}
+#app-splash.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
+#app-splash.hidden {
+    display: none;
+}
+.splash-spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: splash-spin 0.8s linear infinite;
+}
+@keyframes splash-spin {
+    to { transform: rotate(360deg); }
+}
+.splash-text {
+    margin-top: 20px;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: 2px;
+}
+
+/* 暗色模式 - 启动加载屏（还原，不应用暗色，撒播为渐变背景有fixed） */
+.dark-theme .main-container {
+    background: var(--card-bg);
+    box-shadow: var(--shadow);
+}
+
+.dark-theme .history-item {
+    border-bottom-color: var(--border-color);
+}
+
+.dark-theme .dict-result {
+    background: rgba(52, 152, 219, 0.15);
+    border-color: rgba(52, 152, 219, 0.3);
+}
+
+.dark-theme .dict-result li {
+    color: var(--text-color);
+}

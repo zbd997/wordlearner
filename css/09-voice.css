@@ -1,0 +1,962 @@
+/* ============================================
+   09-voice.css
+   语音设置专用样式：语音引擎、参数设置、测试等
+   ============================================ */
+
+/* ==================== 语音设置面板 ==================== */
+
+.voice-settings-panel {
+    margin-top: 20px;
+}
+
+.voice-settings-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.voice-settings-header h3 {
+    margin: 0;
+    color: var(--text-color);
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.voice-settings-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* ==================== 语音引擎选择 ==================== */
+
+.voice-engine-selection {
+    margin-bottom: 25px;
+}
+
+.voice-engine-title {
+    font-size: 1.1rem;
+    margin-bottom: 15px;
+    color: var(--text-color);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.voice-engine-title::before {
+    content: '🔊';
+    font-size: 1.2rem;
+}
+
+.voice-engine-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.voice-engine-card {
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.voice-engine-card:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.voice-engine-card.selected {
+    border-color: var(--primary-color);
+    background: rgba(52, 152, 219, 0.05);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+.voice-engine-card.recommended::after {
+    content: '推荐';
+    position: absolute;
+    top: 10px;
+    right: -25px;
+    background: var(--success-color);
+    color: var(--card-bg);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 30px;
+    transform: rotate(45deg);
+    transform-origin: center;
+}
+
+.voice-engine-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.voice-engine-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.voice-engine-card.browser .voice-engine-icon {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    color: var(--card-bg);
+}
+
+.voice-engine-card.youdao .voice-engine-icon {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    color: var(--card-bg);
+}
+
+.voice-engine-card.google .voice-engine-icon {
+    background: linear-gradient(135deg, #4285f4, #34a853);
+    color: var(--card-bg);
+}
+
+.voice-engine-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.voice-engine-name {
+    font-weight: 700;
+    color: var(--text-color);
+    font-size: 16px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.voice-engine-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.voice-engine-status.online {
+    background: rgba(46, 204, 113, 0.15);
+    color: #27ae60;
+}
+
+.voice-engine-status.offline {
+    background: rgba(231, 76, 60, 0.15);
+    color: #c0392b;
+}
+
+.voice-engine-status.loading {
+    background: rgba(52, 152, 219, 0.15);
+    color: var(--primary-color);
+}
+
+.voice-engine-description {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.voice-engine-features {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+    flex-wrap: wrap;
+}
+
+.voice-engine-feature {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.voice-engine-feature.available {
+    color: var(--success-color);
+}
+
+.voice-engine-feature.unavailable {
+    color: var(--text-secondary);
+    opacity: 0.6;
+}
+
+/* ==================== 语音参数设置 ==================== */
+
+.voice-parameters-section {
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 25px;
+    border: 1px solid var(--border-color);
+}
+
+.voice-parameters-title {
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+    color: var(--text-color);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.voice-parameters-title::before {
+    content: '⚙️';
+    font-size: 1.2rem;
+}
+
+.voice-parameter-group {
+    margin-bottom: 25px;
+}
+
+.voice-parameter-group:last-child {
+    margin-bottom: 0;
+}
+
+.voice-parameter-group-title {
+    font-size: 1rem;
+    margin-bottom: 15px;
+    color: var(--text-color);
+    font-weight: 600;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.voice-parameter {
+    margin-bottom: 20px;
+}
+
+.voice-parameter:last-child {
+    margin-bottom: 0;
+}
+
+.voice-parameter-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.voice-parameter-name {
+    font-weight: 600;
+    color: var(--text-color);
+    font-size: 14px;
+}
+
+.voice-parameter-value {
+    font-weight: 600;
+    color: var(--primary-color);
+    font-size: 14px;
+    min-width: 40px;
+    text-align: right;
+}
+
+.voice-parameter-slider {
+    width: 100%;
+    height: 6px;
+    -webkit-appearance: none;
+    background: var(--border-color);
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.voice-parameter-slider:hover {
+    background: #ddd;
+}
+
+.dark-theme .voice-parameter-slider:hover {
+    background: #555;
+}
+
+.voice-parameter-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    cursor: pointer;
+    border: 3px solid var(--card-bg);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    transition: all 0.2s ease;
+}
+
+.dark-theme .voice-parameter-slider::-webkit-slider-thumb {
+    border: 3px solid var(--card-bg);
+}
+
+.voice-parameter-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.voice-parameter-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    cursor: pointer;
+    border: 3px solid var(--card-bg);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.voice-parameter-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 8px;
+}
+
+.voice-parameter-select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 14px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.voice-parameter-select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+/* ==================== 语音测试区域 ==================== */
+
+.voice-test-section {
+    background: linear-gradient(135deg, rgba(52, 152, 219, 0.05), rgba(46, 204, 113, 0.05));
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 25px;
+    border: 1px solid rgba(52, 152, 219, 0.3);
+}
+
+.voice-test-title {
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+    color: var(--text-color);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.voice-test-title::before {
+    content: '🎤';
+    font-size: 1.2rem;
+}
+
+.voice-test-input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.voice-test-input {
+    flex: 1;
+    padding: 12px 15px;
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 15px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    transition: all 0.3s ease;
+}
+
+.voice-test-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+.voice-test-presets {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.voice-test-preset {
+    padding: 6px 12px;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 20px;
+    font-size: 13px;
+    color: var(--text-color);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.voice-test-preset:hover {
+    background: rgba(0, 0, 0, 0.1);
+    border-color: var(--border-color);
+}
+
+.voice-test-preset.active {
+    background: var(--primary-color);
+    color: var(--card-bg);
+    border-color: var(--primary-color);
+}
+
+.voice-test-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.voice-test-controls .btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 140px;
+    justify-content: center;
+}
+
+.voice-test-result {
+    margin-top: 20px;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 8px;
+    border-left: 3px solid var(--primary-color);
+}
+
+.voice-test-result-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-color);
+    font-size: 14px;
+}
+
+.voice-test-result-details {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.voice-test-result-details strong {
+    color: var(--text-color);
+}
+
+/* ==================== 语音可视化 ==================== */
+
+.voice-visualization {
+    margin-top: 25px;
+    padding-top: 25px;
+    border-top: 1px solid var(--border-color);
+}
+
+.voice-visualization-title {
+    font-size: 1rem;
+    margin-bottom: 15px;
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+.voice-visualization-container {
+    height: 100px;
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+
+.voice-waveform {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 10px;
+}
+
+.voice-waveform-bar {
+    background: var(--primary-color);
+    width: 4px;
+    border-radius: 2px;
+    animation: voiceWave 1.5s ease-in-out infinite;
+    animation-play-state: paused;
+}
+
+.voice-waveform.active .voice-waveform-bar {
+    animation-play-state: running;
+}
+
+@keyframes voiceWave {
+    0%, 100% {
+        height: 20%;
+        opacity: 0.5;
+    }
+    50% {
+        height: 80%;
+        opacity: 1;
+    }
+}
+
+.voice-waveform-bar:nth-child(2n) {
+    animation-delay: 0.1s;
+}
+
+.voice-waveform-bar:nth-child(3n) {
+    animation-delay: 0.2s;
+}
+
+.voice-waveform-bar:nth-child(4n) {
+    animation-delay: 0.3s;
+}
+
+.voice-waveform-bar:nth-child(5n) {
+    animation-delay: 0.4s;
+}
+
+.voice-visualization-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+/* ==================== 语音库管理 ==================== */
+
+.voice-library-section {
+    margin-top: 25px;
+    padding-top: 25px;
+    border-top: 1px solid var(--border-color);
+}
+
+.voice-library-title {
+    font-size: 1rem;
+    margin-bottom: 15px;
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+.voice-library-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.voice-library-item {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.voice-library-item:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+}
+
+.voice-library-item.selected {
+    border-color: var(--primary-color);
+    background: rgba(52, 152, 219, 0.05);
+}
+
+.voice-library-item-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.voice-library-item-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: var(--card-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.voice-library-item-name {
+    font-weight: 600;
+    color: var(--text-color);
+    font-size: 14px;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.voice-library-item-details {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.voice-library-item-language {
+    display: inline-block;
+    padding: 2px 6px;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+    margin-top: 5px;
+    font-size: 11px;
+}
+
+/* ==================== 语音设置提示 ==================== */
+
+.voice-settings-hints {
+    background: rgba(52, 152, 219, 0.05);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 25px;
+    border-left: 3px solid var(--primary-color);
+}
+
+.voice-hints-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text-color);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.voice-hints-title::before {
+    content: '💡';
+    font-size: 16px;
+}
+
+.voice-hints-list {
+    margin-left: 24px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.voice-hints-list li {
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+/* ==================== 语音状态指示器 ==================== */
+
+.voice-status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 10px;
+}
+
+.voice-status-indicator.ready {
+    background: rgba(46, 204, 113, 0.15);
+    color: #27ae60;
+}
+
+.voice-status-indicator.busy {
+    background: rgba(243, 156, 18, 0.15);
+    color: #d68910;
+    animation: pulse 1.5s infinite;
+}
+
+.voice-status-indicator.error {
+    background: rgba(231, 76, 60, 0.15);
+    color: #c0392b;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.7;
+    }
+}
+
+.voice-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.voice-status-indicator.ready .voice-status-dot {
+    background: #27ae60;
+}
+
+.voice-status-indicator.busy .voice-status-dot {
+    background: #d68910;
+}
+
+.voice-status-indicator.error .voice-status-dot {
+    background: #c0392b;
+}
+
+/* ==================== 语音音量指示器 ==================== */
+
+.voice-volume-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.voice-volume-icon {
+    font-size: 20px;
+    color: var(--text-secondary);
+    width: 30px;
+    text-align: center;
+}
+
+.voice-volume-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--border-color);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.voice-volume-level {
+    height: 100%;
+    background: var(--primary-color);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.voice-volume-value {
+    width: 40px;
+    text-align: right;
+    font-size: 14px;
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+/* ==================== 语音设置响应式设计 ==================== */
+
+@media (max-width: 768px) {
+    .voice-engine-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .voice-engine-card {
+        padding: 15px;
+    }
+    
+    .voice-engine-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 20px;
+    }
+    
+    .voice-parameters-section {
+        padding: 20px;
+    }
+    
+    .voice-test-input-group {
+        flex-direction: column;
+    }
+    
+    .voice-test-controls {
+        flex-direction: column;
+    }
+    
+    .voice-test-controls .btn {
+        width: 100%;
+    }
+    
+    .voice-library-list {
+        grid-template-columns: 1fr;
+    }
+    
+    .voice-visualization-controls {
+        flex-direction: column;
+    }
+    
+    .voice-visualization-controls .btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .voice-settings-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .voice-settings-actions {
+        width: 100%;
+    }
+    
+    .voice-settings-actions .btn {
+        width: 100%;
+    }
+    
+    .voice-engine-features {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .voice-parameter-labels {
+        flex-direction: column;
+        gap: 5px;
+    }
+    
+    .voice-test-presets {
+        justify-content: center;
+    }
+}
+
+/* ==================== 通知设置样式 ==================== */
+.notification-settings-panel .notification-option {
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border-color);
+}
+.notification-settings-panel .notification-option:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+.notification-settings-panel .switch-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-color);
+}
+.notification-settings-panel .option-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 4px 0 0 0;
+}
+
+/* ==================== 暗色模式 - 语音覆盖 ==================== */
+.dark-theme .voice-engine-card {
+    background: var(--card-bg);
+}
+
+.dark-theme .voice-engine-card:hover {
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+}
+
+.dark-theme .voice-engine-card.selected {
+    background: rgba(52, 152, 219, 0.15);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.25);
+}
+
+.dark-theme .voice-engine-feature.unavailable {
+    opacity: 0.4;
+}
+
+.dark-theme .voice-parameters-section {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dark-theme .voice-parameter-slider {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.dark-theme .voice-parameter-slider:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.dark-theme .voice-parameter-slider::-webkit-slider-thumb {
+    border: 3px solid var(--card-bg);
+}
+
+.dark-theme .voice-parameter-select {
+    background: var(--card-bg);
+    border-color: var(--border-color);
+}
+
+.dark-theme .voice-test-section {
+    background: linear-gradient(135deg, rgba(52, 152, 219, 0.12), rgba(46, 204, 113, 0.12));
+}
+
+.dark-theme .voice-test-input {
+    background: var(--card-bg);
+    border-color: var(--border-color);
+}
+
+.dark-theme .voice-test-preset {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-color);
+}
+
+.dark-theme .voice-test-preset:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.dark-theme .voice-test-result {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.dark-theme .voice-visualization-container {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dark-theme .voice-volume-bar {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.dark-theme .voice-language-item {
+    border-bottom-color: var(--border-color);
+}
+
+.dark-theme .voice-language-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.dark-theme .voice-language-option {
+    border-color: var(--border-color);
+}
+
+.dark-theme .voice-library-item {
+    background: var(--card-bg);
+}
+
+.dark-theme .voice-library-item:hover {
+    border-color: var(--primary-color);
+}
+
+.dark-theme .voice-shortcut {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.dark-theme .notification-settings-panel .notification-option {
+    border-bottom-color: var(--border-color);
+}
