@@ -95,56 +95,73 @@ python -m http.server 5500
 │   ├── 09-voice.css        # 语音设置
 │   └── 10-responsive.css   # 响应式
 ├── js/
-│   ├── 00-app-state.js     # 应用状态 + DOM 缓存
-│   ├── 01-utils.js         # 工具函数 + 本地存储
-│   ├── 02-word-manager.js  # 词表管理
-│   ├── 03-group-manager.js # 分组管理
-│   ├── 04-practice-manager.js # 练习核心
-│   ├── 05-voice-manager.js # 语音引擎
-│   ├── 06-spaced-repetition.js # SM-2 算法 [注]
-│   ├── 07-wrong-book.js    # 错题本
-│   ├── 08-file-manager.js  # 文件导入
-│   ├── 09-export-manager.js # 导出
-│   ├── 10-settings.js      # 设置
-│   ├── 11-spaced-repetition.js # SM-2 算法 [注]
-│   ├── 12-group-practice.js # 分组练习
-│   ├── 13-notification-manager.js # 通知
-│   ├── choice-practice.js   # 选择题模式
-│   ├── enhanced-features.js # 增强功能
-│   ├── keyboard-shortcuts.js # 键盘快捷键
-│   ├── small-group-manager.js # 小分组
+│   ├── 00-app-state.js         # 应用状态 + DOM 缓存
+│   ├── 01-utils.js             # 工具函数 + 本地存储
+│   ├── 02-word-manager.js      # 词表管理
+│   ├── 03-group-manager.js     # 分组管理
+│   ├── 04-practice-manager.js  # 练习核心
+│   ├── 05-voice-manager.js     # 语音引擎（有道API）
+│   ├── 06-wrongbook-manager.js # 错题本
+│   ├── 07-history-manager.js   # 学习历史
+│   ├── 08-file-manager.js      # 文件导入
+│   ├── 09-export-manager.js    # 导出
+│   ├── 10-word-editor.js       # 单词编辑
+│   ├── 11-spaced-repetition.js # SM-2 间隔重复算法
+│   ├── 12-smart-importer.js    # 智能导入
+│   ├── 13-notification-manager.js  # 通知
+│   ├── choice-practice.js      # 选择题模式
+│   ├── enhanced-features.js    # 增强功能（词典查询）
+│   ├── keyboard-shortcuts.js   # 键盘快捷键
+│   ├── module-registry.js      # 模块注册系统
+│   ├── preset-manager-full.js  # 预设词表加载
+│   ├── small-group-manager.js  # 小分组
+│   ├── virtual-list.js         # 虚拟列表
+│   ├── types.d.js              # JSDoc 类型定义
+│   └── main.js                 # 入口 + 初始化
 │   ├── main.js             # 入口
 │   └── ...
 ├── data/                   # 预设词表 JSON
-│   ├── gaokao.json (3743词)
-│   ├── cet4.json   (3208词)
-│   ├── cet6.json   (2663词)
-│   ├── kaoyan.json (2509词)
-│   ├── toefl.json  (7663词)
-│   └── sat.json    (3996词)
+│   ├── gaokao-words.json (3743词)
+│   ├── cet4-words.json   (3208词)
+│   ├── cet6-words.json   (2663词)
+│   ├── kaoyan-words.json (2509词)
+│   ├── toefl-words.json  (7663词)
+│   └── sat-words.json    (3996词)
 ├── android/                # Android 源码
-│   └── app/src/main/java/.../MainActivity.java
-└── tests/                  # 测试
+│   └── ...
+└── .github/workflows/      # CI 配置
+    ├── build.yml           # APK 构建
+    └── pages.yml           # GitHub Pages 部署
 ```
-
-> [注] `06-spaced-repetition.js` 和 `11-spaced-repetition.js` 中只有一个是正式实现
 
 ## 🧪 本地开发
 
-所有的 JS 文件通过了 `node --check` 语法验证：
+```bash
+# 启动 HTTP 服务器
+python -m http.server 5500
+# 或
+npx serve .
+```
+
+## ✅ 代码质量
+
+所有 JS 文件已通过语义检查：
+
 ```bash
 node --check js/*.js
 ```
 
 CSS 花括号平衡验证：
+
 ```bash
-# 用任意编辑器做括号匹配，或
-# grep -o '{' | wc -l 应该等于 grep -o '}' | wc -l
+# Bash
+grep -o '{' css/*.css | wc -l  # 应等于 grep -o '}' 的数量
 ```
 
 ## 📜 更新日志
 
-- **v0.04** — 听写模式重做、UI 美化、结果弹窗 SVG 动画、SM-2 算法修复、暗色模式全覆盖、localStorage 5MB 降级、错误处理优化
+- **v0.04.1 (2026-07-02)** — GitHub Actions 自动构建 APK + Release，GitHub Pages 部署，确认弹窗美化，"操作失败"错误修复，Android SW 注册兼容，workflow 优化
+- **v0.04 (2026-06-30)** — 听写模式重做、UI 美化、结果弹窗 SVG 动画、SM-2 算法修复、暗色模式全覆盖、localStorage 5MB 降级、错误处理优化
 - 更早版本见 GitHub 提交历史
 
 ## 👤 作者
