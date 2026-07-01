@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="一款高效的单词学习应用，支持多种练习模式和智能错题本">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="单词学习">
+    <title>智能单词学习系统 v1.00</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon.svg">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="mask-icon" href="icons/icon.svg" color="#667eea">
+    <!-- 引入外部 CSS 文件（按模块顺序） -->
+    <link rel="stylesheet" href="css/01-base.css">
+    <link rel="stylesheet" href="css/02-layout.css">
+    <link rel="stylesheet" href="css/03-components.css">
+    <link rel="stylesheet" href="css/04-word-list.css">
+    <link rel="stylesheet" href="css/05-practice.css">
+    <link rel="stylesheet" href="css/06-modal.css">
+    <link rel="stylesheet" href="css/07-groups.css">
+    <link rel="stylesheet" href="css/08-wrongbook.css">
+    <link rel="stylesheet" href="css/09-voice.css">
+    <link rel="stylesheet" href="css/10-responsive.css">
+</head>
+<body>
+    <!-- 启动加载动画 -->
+    <div id="app-splash">
+        <div class="splash-spinner"></div>
+        <div class="splash-text">加载词库中...</div>
+    </div>
+
+    <div class="main-container" style="display:none">
+        <!-- 头部 -->
+        <header>
+            <div class="header-controls">
+                <button class="theme-toggle" id="themeToggle" title="切换主题">🌙</button>
+            </div>
+            <h1>智能单词学习系统 v1.00</h1>
+            <p class="subtitle"></p>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <div class="content-wrapper">
+            <!-- 左侧列 -->
+            <div class="left-column">
+                <!-- 输入面板 -->
+                <div class="panel">
+                    <h2>单词管理</h2>
+                    <div class="tabs">
+                        <button type="button" class="tab-link active" data-tab="input">📝 输入单词</button>
+                        <button type="button" class="tab-link" data-tab="file">📁 文件导入</button>
+                        <button type="button" class="tab-link groups-tab" data-tab="groups">📚 单词分组</button>
+                        <button type="button" class="tab-link wrong-book-tab" data-tab="wrong-book">📖 错题本</button>
+                        <button type="button" class="tab-link" data-tab="voice">🔊 语音设置</button>
+                        <button type="button" class="tab-link" data-tab="notification">🔔 提醒</button>
+                    </div>
+
+                    <!-- 输入单词标签页 -->
+                    <div class="tab-content active" id="input-tab">
+                        <div class="parse-options">
+                            <div class="parse-option">
+                                <input type="radio" id="format-auto" name="parse-format" value="auto" checked>
+                                <label for="format-auto">自动检测</label>
+                            </div>
+                            <div class="parse-option">
+                                <input type="radio" id="format-column" name="parse-format" value="column">
+                                <label for="format-column">多列对齐</label>
+                            </div>
+                            <div class="parse-option">
+                                <input type="radio" id="format-line" name="parse-format" value="line">
+                                <label for="format-line">每行一个</label>
+                            </div>
+                            <div class="parse-option">
+                                <input type="radio" id="format-csv" name="parse-format" value="csv">
+                                <label for="format-csv">逗号分隔</label>
+                            </div>
+                        </div>
+
+                        <textarea id="wordInput" class="word-input-area" placeholder="请输入单词/短语和翻译，支持多种格式：
+
+示例1（多列对齐格式）：
+deliver 递送                    thrive 茁壮成长                polish 润色
+undertake 承担                 available 可获得的             latter 后者
+
+示例2（每行一个单词对）：
+deliver 递送
+undertake 承担
+at hand 在手边
+
+示例3（复杂短语）：
+(be) fond of 喜欢
+it's no use doing sth. 做某事没有用
+make a point of doing sth. 特意做某事
+
+示例4（逗号分隔）：
+deliver,递送
+undertake,承担
+at hand,在手边"></textarea>
+
+                        <div class="btn-group" style="margin-top: 15px;">
+                            <button id="parseBtn" class="btn btn-primary">
+                                <span>🔍</span>智能解析
+                            </button>
+                            <button id="clearBtn" class="btn btn-secondary">
+                                <span>🗑️</span>清空
+                            </button>
+                        </div>
+
+                        <!-- 预设单词组区域 -->
+                        <div class="panel-section preset-groups-section" style="margin-top: 15px; padding: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 10px; color: white;">
+                            <h4 style="margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 20px;">📚</span> 预设单词组
+                            </h4>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <button id="loadGaokaoBtn" class="btn btn-warning" style="flex: 1; min-width: 200px; padding: 12px;">
+                                    <span style="font-size: 18px;">🎓</span> 高考3500词
+                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">包含3491个高考核心词汇</span>
+                                </button>
+                                <button id="loadCET4Btn" class="btn btn-info" style="flex: 1; min-width: 200px; padding: 12px;">
+                                    <span style="font-size: 18px;">📘</span> CET4四级词
+                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高中词 · 3208个四级核心词汇</span>
+                                </button>
+                                <button id="loadCET6Btn" class="btn btn-primary" style="flex: 1; min-width: 200px; padding: 12px;">
+                                    <span style="font-size: 18px;">📕</span> CET6六级词
+                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高中/四级词 · 2663个六级核心词汇</span>
+                                </button>
+                                <button id="loadKaoyanBtn" class="btn btn-warning" style="flex: 1; min-width: 200px; padding: 12px;">
+                                    <span style="font-size: 18px;">📖</span> 考研词
+                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高考词 · 2509个考研核心词汇</span>
+                                </button>
+                                <button id="loadToeflBtn" class="btn btn-info" style="flex: 1; min-width: 200px; padding: 12px;">
+                                    <span style="font-size: 18px;">🌎</span> 托福词
+                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高考词 · 7663个托福核心词汇</span>
+                                </button>
+                                <button id="loadSatBtn" class="btn btn-secondary" style="flex: 1; min-width: 200px; padding: 12px;">
+                                    <span style="font-size: 18px;">🚀</span> SAT词
+                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高考词 · 3996个SAT核心词汇</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="format-hint" style="margin-top: 10px;">
+                            <strong>提示：</strong>选择"多列对齐"可以正确解析您提供的多列对齐文本。
+                            智能解析也支持 <strong>Markdown (###)</strong> 和英文段落自动提取。
+                        </div>
+
+                        <div class="loading-spinner" id="loadingSpinner"></div>
+
+                        <div id="parseResult" style="margin-top: 12px; padding: 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.05); display: none;">
+                            解析完成，共找到 <span id="wordCount">0</span> 个单词
+                        </div>
+                    </div>
+
+                    <!-- 文件导入标签页 -->
+                    <div class="tab-content" id="file-tab" style="display: none;">
+                        <div class="file-upload" style="margin-bottom: 15px;">
+                            <button class="btn btn-primary" style="width: 100%; padding: 15px;">
+                                <span>📁</span>选择文件 (支持 .txt, .csv, .md, .json)
+                            </button>
+                            <input type="file" id="fileInput" accept=".txt,.csv,.md,.markdown,.json">
+                        </div>
+
+                        <div class="format-hint">
+                            <strong>支持的文件格式：</strong>
+                            <ul style="margin-left: 18px; margin-top: 8px;">
+                                <li><strong>TXT/CSV</strong>：每行一个单词对，或逗号/制表符分隔</li>
+                                <li><strong>Markdown (.md)</strong>：使用 ### 标题标记单词，支持释义和例句</li>
+                                <li><strong>JSON (.json)</strong>：[{word, translation}, ...] 格式的词表</li>
+                            </ul>
+                            <p style="margin-top: 8px;"><strong>注意：</strong>Word文档需要先转换为纯文本格式。</p>
+                        </div>
+
+                        <div id="fileParseResult" style="margin-top: 12px; padding: 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.05); display: none;">
+                            文件解析完成，共找到 <span id="fileWordCount">0</span> 个单词
+                        </div>
+                    </div>
+
+                    <!-- 单词分组标签页 -->
+                    <div class="tab-content" id="groups-tab" style="display: none;">
+                        <div class="groups-panel">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                                <h3 style="margin: 0;">单词分组</h3>
+                                <div class="btn-group">
+                                    <button id="addSelectedToGroupBtn" class="btn btn-primary btn-small">
+                                        <span>➕</span>添加选中单词
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div style="margin-bottom: 15px;">
+                                <label style="display: block; margin-bottom: 8px; color: var(--text-color); font-weight: 500;">
+                                    选择分组：
+                                </label>
+                                <select id="groupSelect" class="group-select">
+                                    <option value="">选择分组...</option>
+                                </select>
+                            </div>
+
+                            <div class="groups-grid" id="groupsGrid">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">📚</div>
+                                    <div class="empty-state-text">暂无分组</div>
+                                    <div class="empty-state-subtext">创建分组来组织你的单词</div>
+                                </div>
+                            </div>
+
+                            <div class="create-group-form">
+                                <input type="text" id="newGroupName" class="create-group-input"
+                                       placeholder="输入分组名称，如：考研核心词汇、日常用语...">
+                                <button id="createGroupBtn" class="btn btn-primary">
+                                    <span>➕</span>创建
+                                </button>
+                            </div>
+
+                            <div class="hint-box">
+                                <h4>使用说明</h4>
+                                <ul>
+                                    <li>创建分组后，可以将单词添加到不同分组中</li>
+                                    <li>点击分组卡片可以查看和管理分组中的单词</li>
+                                    <li>在练习设置中可以选择按分组进行针对性练习</li>
+                                    <li>点击分组卡片的"✏️"按钮可以重命名分组</li>
+                                    <li>在分组单词列表中，可以点击"✏️"按钮编辑单词</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 错题本标签页 -->
+                    <div class="tab-content" id="wrong-book-tab" style="display: none;">
+                        <div class="wrong-words-panel">
+                            <h3>错题本</h3>
+
+                            <div class="wrong-words-stats-cards">
+                                <div class="wrong-stat-card total">
+                                    <div class="wrong-stat-number" id="wrongWordsTotal">0</div>
+                                    <div class="wrong-stat-label">总错题数</div>
+                                </div>
+                                <div class="wrong-stat-card review">
+                                    <div class="wrong-stat-number" id="wrongWordsReview">0</div>
+                                    <div class="wrong-stat-label">待复习</div>
+                                </div>
+                                <div class="wrong-stat-card mastered">
+                                    <div class="wrong-stat-number" id="wrongWordsMastered">0</div>
+                                    <div class="wrong-stat-label">已掌握</div>
+                                </div>
+                            </div>
+
+                            <div class="flex-buttons">
+                                <button id="practiceWrongBtn" class="btn btn-warning">
+                                    <span>📖</span>练习错题
+                                </button>
+                                <button id="exportWrongBtn" class="btn btn-success">
+                                    <span>📥</span>导出错题
+                                </button>
+                                <button id="clearMasteredBtn" class="btn btn-secondary">
+                                    <span>🗑️</span>清除已掌握
+                                </button>
+                            </div>
+
+                            <div class="wrong-words-list" id="wrongWordsList">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">📖</div>
+                                    <div class="empty-state-text">暂无错题记录</div>
+                                    <div class="empty-state-subtext">开始练习单词，错题会自动记录在这里</div>
+                                </div>
+                            </div>
+
+                            <div class="practice-option" style="margin-top: 20px;">
+                                <label style="display: flex; align-items: center; cursor: pointer;">
+                                    <input type="checkbox" id="autoRemoveMastered" checked style="margin-right: 8px;">
+                                    <span>练习答对后自动移出错题本</span>
+                                </label>
+                            </div>
+
+                            <div class="hint-box">
+                                <h4>错题本说明</h4>
+                                <ul>
+                                    <li>系统会自动记录练习中的错题</li>
+                                    <li>标记为"已掌握"的错题不会在练习中出现</li>
+                                    <li>可以手动移除错题或清除已掌握的错题</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="panel" style="margin-top: 15px;">
+                            <h4>📊 错题分析</h4>
+                            <div id="wrongAnalysisContainer" style="font-size: 13px; color: var(--text-color);">
+                                <div style="text-align: center; padding: 15px; color: var(--text-secondary);">暂无数据</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 语音设置标签页 -->
+                    <div class="tab-content" id="voice-tab" style="display: none;">
+                        <div class="voice-settings-tab">
+                            <div class="voice-settings">
+                                <h3>语音引擎设置</h3>
+
+                                <div class="voice-engine-options">
+                                    <div class="voice-engine-option" data-engine="browser">
+                                        <input type="radio" name="voice-engine" id="engine-browser" checked>
+                                        <div class="voice-engine-info">
+                                            <div class="voice-engine-name">
+                                                浏览器TTS
+                                                <span class="voice-status online" id="browser-status">✓ 可用</span>
+                                            </div>
+                                            <div class="voice-engine-desc">使用浏览器内置语音合成，离线可用，质量一般</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="voice-engine-option" data-engine="youdao">
+                                        <input type="radio" name="voice-engine" id="engine-youdao">
+                                        <div class="voice-engine-info">
+                                            <div class="voice-engine-name">
+                                                有道词典API
+                                                <span class="voice-status" id="youdao-status">检测中...</span>
+                                            </div>
+                                            <div class="voice-engine-desc">使用有道词典在线发音，美式/英式可选，需要网络</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="voice-engine-option" data-engine="google">
+                                        <input type="radio" name="voice-engine" id="engine-google">
+                                        <div class="voice-engine-info">
+                                            <div class="voice-engine-name">
+                                                Google TTS
+                                                <span class="voice-status" id="google-status">检测中...</span>
+                                            </div>
+                                            <div class="voice-engine-desc">使用Google翻译发音，质量较好，需要网络</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="voice-params" id="youdao-params" style="display: none;">
+                                    <h4>有道词典设置</h4>
+                                    <div class="voice-param">
+                                        <label>发音类型：</label>
+                                        <select id="youdao-accent">
+                                            <option value="2">美式发音</option>
+                                            <option value="1">英式发音</option>
+                                        </select>
+                                    </div>
+                                    <div class="voice-param">
+                                        <label>发音速度：</label>
+                                        <input type="range" id="youdao-speed" min="1" max="10" value="5">
+                                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
+                                            <span>慢</span>
+                                            <span>正常</span>
+                                            <span>快</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="voice-params" id="google-params" style="display: none;">
+                                    <h4>Google TTS设置</h4>
+                                    <div class="voice-param">
+                                        <label>语言：</label>
+                                        <select id="google-lang">
+                                            <option value="en-US">美式英语</option>
+                                            <option value="en-GB">英式英语</option>
+                                            <option value="en-AU">澳大利亚英语</option>
+                                        </select>
+                                    </div>
+                                    <div class="voice-param">
+                                        <label>语速：</label>
+                                        <input type="range" id="google-speed" min="0.5" max="2" step="0.1" value="1">
+                                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
+                                            <span>慢</span>
+                                            <span>正常</span>
+                                            <span>快</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="voice-params" id="browser-params">
+                                    <h4>浏览器TTS设置</h4>
+                                    <div class="voice-param">
+                                        <label>语速：</label>
+                                        <input type="range" id="browser-rate" min="0.5" max="2" step="0.1" value="1">
+                                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
+                                            <span>0.5x</span>
+                                            <span>正常</span>
+                                            <span>2x</span>
+                                        </div>
+                                    </div>
+                                    <div class="voice-param">
+                                        <label>音调：</label>
+                                        <input type="range" id="browser-pitch" min="0.5" max="2" step="0.1" value="1">
+                                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
+                                            <span>低</span>
+                                            <span>正常</span>
+                                            <span>高</span>
+                                        </div>
+                                    </div>
+                                    <div class="voice-param">
+                                        <label>音量：</label>
+                                        <input type="range" id="browser-volume" min="0" max="1" step="0.1" value="1">
+                                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
+                                            <span>静音</span>
+                                            <span>正常</span>
+                                            <span>最大</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="voice-param" id="browser-voices-container" style="display: none;">
+                                        <label>语音选择：</label>
+                                        <select id="browser-voices">
+                                            <option value="">默认语音</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <button id="testVoiceBtn" class="btn btn-primary voice-test-btn">
+                                    🔊 测试语音
+                                </button>
+
+                                <div class="format-hint" style="margin-top: 15px;">
+                                    <strong>提示：</strong>
+                                    <ul style="margin-left: 18px; margin-top: 8px;">
+                                        <li>浏览器TTS：离线可用，质量一般，但兼容性好</li>
+                                        <li>有道词典API：在线发音，美式/英式可选，推荐使用</li>
+                                        <li>Google TTS：在线发音，质量较好，但可能需要特殊网络环境</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 提醒设置标签页 -->
+                <div class="tab-content" id="notification-tab" style="display: none;">
+                    <div id="notificationSettings"></div>
+                </div>
+
+                <!-- 单词列表面板 -->
+                <div class="panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                        <h2 style="margin-bottom: 0;">单词列表</h2>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <input type="text" id="searchInput" placeholder="🔍 搜索..."
+                                   style="padding: 8px 12px; border: 2px solid var(--border-color); border-radius: 6px; min-width: 150px; flex: 1; color: var(--text-color); background: rgba(0, 0, 0, 0.03);">
+                            <button id="clearSearchBtn" class="btn btn-secondary btn-small">清除</button>
+                        </div>
+                    </div>
+
+                    <div class="word-list-container" id="wordListContainer">
+                        <div style="text-align: center; padding: 30px; color: var(--text-secondary);">
+                            <div style="font-size: 36px; margin-bottom: 15px;">📚</div>
+                            <p>暂无单词，请先输入或导入单词</p>
+                        </div>
+                    </div>
+
+                    <div class="controls-group" style="margin-top: 15px;">
+                        <button id="selectAllBtn" class="btn btn-secondary btn-small">全选</button>
+                        <button id="deselectAllBtn" class="btn btn-secondary btn-small">取消全选</button>
+                        <button id="exportSelectedBtn" class="btn btn-success btn-small">导出选中</button>
+                        <button id="exportAllBtn" class="btn btn-warning btn-small">导出全部</button>
+                        <button id="srFilterDueBtn" class="btn btn-secondary btn-small" title="筛选今天到期的复习单词">待复习</button>
+                        <button id="srResetBtn" class="btn btn-danger btn-small" title="重置所有单词的复习数据">重置SR</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧列 -->
+            <div class="right-column">
+                <!-- 标签页导航 -->
+                <div class="tab-nav" style="display: flex; margin-bottom: 0; border-bottom: 2px solid var(--border-color);">
+                    <button class="tab-link active" data-tab="stats" style="flex: 1; padding: 12px; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: 600;">
+                        📊 统计
+                    </button>
+                    <button class="tab-link" data-tab="practice" style="flex: 1; padding: 12px; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: 600;">
+                        ⚡ 练习
+                    </button>
+                    <button class="tab-link" data-tab="dictionary" style="flex: 1; padding: 12px; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: 600;">
+                        📖 词典
+                    </button>
+                    <button class="tab-link" data-tab="history" style="flex: 1; padding: 12px; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: 600;">
+                        📝 记录
+                    </button>
+                </div>
+                
+                <!-- 统计标签页 -->
+                <div class="tab-content active" id="tab-stats" style="padding: 15px; background: var(--bg-color);">
+                    <div class="panel" style="margin-top: 0;">
+                        <h2>学习统计</h2>
+                        <div class="stats-container">
+                            <div class="stat-card total">
+                                <div class="stat-number" id="totalWords">0</div>
+                                <div class="stat-label">总单词数</div>
+                            </div>
+                            <div class="stat-card correct">
+                                <div class="stat-number" id="selectedWords">0</div>
+                                <div class="stat-label">已选中</div>
+                            </div>
+                            <div class="stat-card remaining">
+                                <div class="stat-number" id="practiceWords">0</div>
+                                <div class="stat-label">可练习</div>
+                            </div>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-bar" id="selectionProgress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <!-- v0.04 间隔重复统计 -->
+                    <div class="panel" style="margin-top: 15px;">
+                        <h2>间隔重复复习 (SM-2)</h2>
+                        <div class="stats-container" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                            <div class="stat-card remaining" style="flex: 1; min-width: 60px; padding: 8px;">
+                                <div class="stat-number" id="srDueCount" style="font-size: 20px;">0</div>
+                                <div class="stat-label" style="font-size: 12px;">待复习</div>
+                            </div>
+                            <div class="stat-card total" style="flex: 1; min-width: 60px; padding: 8px;">
+                                <div class="stat-number" id="srLearningCount" style="font-size: 20px;">0</div>
+                                <div class="stat-label" style="font-size: 12px;">学习中</div>
+                            </div>
+                            <div class="stat-card correct" style="flex: 1; min-width: 60px; padding: 8px;">
+                                <div class="stat-number" id="srLearnedCount" style="font-size: 20px;">0</div>
+                                <div class="stat-label" style="font-size: 12px;">已牢记</div>
+                            </div>
+                        </div>
+                        <div class="progress-container" style="margin-bottom: 10px;">
+                            <div class="progress-bar" id="srProgressBar" style="width: 0%; background: linear-gradient(90deg, #667eea, #764ba2);"></div>
+                        </div>
+                        <div id="srStats" style="font-size: 13px; color: var(--text-secondary); text-align: center;">
+                            📝 等待初始化...
+                        </div>
+                        <div id="srScheduleChart" style="margin-top: 6px;"></div>
+                    </div>
+                    <!-- 学习趋势图 -->
+                    <div class="panel" style="margin-top: 15px;">
+                        <h2>📈 学习趋势</h2>
+                        <div id="chartContainer" style="width: 100%; max-width: 400px; margin: 0 auto;">
+                            <canvas id="trendChart" width="360" height="160" style="width: 100%; height: auto; background: var(--bg-secondary, #f9f9f9); border-radius: 8px;"></canvas>
+                        </div>
+                        <div id="trendStats" style="text-align: center; font-size: 12px; color: var(--text-secondary); margin-top: 6px;"></div>
+                    </div>
+                    <!-- 学习打卡 -->
+                    <div class="panel" style="margin-top: 15px;">
+                        <h2>🔥 学习打卡</h2>
+                        <div id="streakContainer" style="text-align: center; font-size: 13px; color: var(--text-secondary);">
+                            计算中...
+                        </div>
+                    </div>
+                    <!-- 数据管理 -->
+                    <div class="panel" style="margin-top: 15px;">
+                        <h2>💾 数据管理</h2>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button id="exportBackupBtn" class="btn btn-primary" style="flex: 1; min-width: 130px; padding: 12px;">
+                                <span>📤</span> 导出备份
+                            </button>
+                            <button id="importBackupBtn" class="btn btn-success" style="flex: 1; min-width: 130px; padding: 12px;">
+                                <span>📥</span> 导入备份
+                            </button>
+                            <button id="clearAllDataBtn" class="btn btn-danger" style="flex: 1; min-width: 130px; padding: 12px;">
+                                <span>⚠️</span> 清除数据
+                            </button>
+                        </div>
+                        <input type="file" id="backupFileInput" accept=".json" style="display: none;">
+                        <div class="format-hint" style="margin-top: 10px; font-size: 12px;">
+                            <strong>💡 建议：</strong>定期导出备份，换设备或清浏览器后可通过导入恢复所有数据。
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 练习标签页 -->
+                <div class="tab-content" id="tab-practice" style="padding: 15px; background: var(--bg-color); display: none;">
+                    <div class="panel" style="margin-top: 0;">
+                        <h2>练习设置</h2>
+                        <div class="practice-settings-grid">
+                            <div class="practice-card-option">
+                                <label>练习模式：</label>
+                                <select id="practiceMode">
+                                    <option value="input">✏️ 输入模式</option>
+                                    <option value="choice">📝 选择模式</option>
+                                    <option value="spelling">🔤 拼写模式</option>
+                                    <option value="flashcard">🃏 闪卡模式</option>
+                                    <option value="dictation">🎧 听写模式</option>
+                                </select>
+                            </div>
+                            
+                            <div class="practice-card-option">
+                                <label>
+                                    <input type="checkbox" id="enableTimer">
+                                    启用计时器
+                                </label>
+                                <div class="timer-row">
+                                    <input type="number" id="timerDuration" value="30" min="5" max="300" placeholder="秒数">
+                                    <span>秒</span>
+                                </div>
+                            </div>
+
+                            <!-- enableFlexible checkbox 已移除（无JS逻辑支撑） -->
+
+                            <div class="practice-card-option">
+                                <label>
+                                    <input type="checkbox" id="enableAutoAdvance">
+                                    自动下一词（答对后自动进入下一题）
+                                </label>
+                                <div class="delay-row">
+                                    <input type="number" id="autoAdvanceDelay" value="1.5" min="0.5" max="10" step="0.5" placeholder="秒">
+                                    <span>秒后自动</span>
+                                </div>
+                            </div>
+
+                            <div class="practice-card-option">
+                                <label>
+                                    <input type="checkbox" id="enableVoice" checked>
+                                    启用语音朗读
+                                </label>
+                            </div>
+
+                            <div class="practice-card-option" id="practiceDirectionOption">
+                                <label>练习方向：</label>
+                                <div class="flex-inline">
+                                    <select id="practiceDirection">
+                                        <option value="en2zh">英文 → 中文</option>
+                                        <option value="zh2en">中文 → 英文</option>
+                                        <option value="mixed">混合练习</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="practice-card-option">
+                                <label>练习范围：</label>
+                                <select id="practiceScope">
+                                    <option value="selected">选中的单词</option>
+                                    <option value="all">所有单词</option>
+                                    <option value="group">按分组练习</option>
+                                    <option value="small-group">小分组练习</option>
+                                    <option value="wrong">错题本练习</option>
+                                    <option value="sr-due">间隔重复复习</option>
+                                </select>
+                                <input type="hidden" id="smallGroupPracticeId" value="">
+                            </div>
+
+                            <div id="groupSelectionContainer" class="practice-group-section" style="display: none;">
+                                <label>选择分组：</label>
+                                <select id="practiceGroupSelect" class="group-select">
+                                    <option value="">请先创建分组</option>
+                                </select>
+                                <div id="smallGroupSelectionContainer" class="practice-subgroup-section" style="display: none;">
+                                    <label>选择小分组（可选）：</label>
+                                    <select id="practiceSmallGroupSelect" class="group-select">
+                                        <option value="">整个分组</option>
+                                    </select>
+                                </div>
+                                <div class="practice-card-option" style="margin-top: 10px;">
+                                    <label>
+                                        <input type="checkbox" id="excludeMastered">
+                                        排除已掌握的单词
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="practice-card-option">
+                                <label>练习数量：</label>
+                                <div class="flex-inline">
+                                    <input type="number" id="practiceCount" value="10" min="1" max="100">
+                                    <button id="practiceAllBtn" class="btn btn-secondary btn-small practice-all-btn">全部</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="practice-actions">
+                            <button id="startPracticeBtn" class="btn btn-primary"><span>🚀</span>开始练习</button>
+                            <button id="randomPracticeBtn" class="btn btn-warning"><span>🎲</span>随机练习</button>
+                            <button id="practiceWrongOnlyBtn" class="btn btn-danger" style="display: none;">
+                                <span>📖</span>错题练习</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 词典标签页 -->
+                <div class="tab-content" id="tab-dictionary" style="padding: 15px; background: var(--bg-color); display: none;">
+                    <div class="panel" style="margin-top: 0;">
+                        <h2>在线词典</h2>
+                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                            <input type="text" id="dictInput" class="word-input" placeholder="输入要查询的单词..."
+                                   style="flex: 1;">
+                            <button id="dictSearchBtn" class="btn btn-primary">
+                                🔍 查询
+                            </button>
+                        </div>
+                        <div id="dictionaryResult" style="max-height: 400px; overflow-y: auto;">
+                            <div style="text-align: center; padding: 20px; color: var(--text-secondary);">
+                                请输入要查询的单词
+                            </div>
+                        </div>
+                        <div id="dictSearchHistory" style="margin-top: 12px;"></div>
+                    </div>
+                </div>
+                
+                <!-- 记录标签页 -->
+                <div class="tab-content" id="tab-history" style="padding: 15px; background: var(--bg-color); display: none;">
+                    <div class="panel" style="margin-top: 0;">
+                        <h2>最近练习</h2>
+                        <div id="historyList" style="max-height: 300px; overflow-y: auto;">
+                            <div style="text-align: center; padding: 15px; color: var(--text-secondary);">
+                                暂无练习记录
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 练习弹窗 -->
+    <div class="practice-modal" id="practiceModal">
+        <div class="practice-container">
+            <div class="practice-header">
+                <h2>单词练习</h2>
+                <div class="practice-stats-row">
+                    <div class="practice-stat-chip correct">
+                        <span>✓</span>
+                        <span class="stat-number" id="practiceCorrect">0</span>
+                    </div>
+                    <div class="practice-stat-chip incorrect">
+                        <span>✗</span>
+                        <span class="stat-number" id="practiceIncorrect">0</span>
+                    </div>
+                    <div class="practice-stat-chip remaining">
+                        <span>◉</span>
+                        <span class="stat-number" id="practiceRemaining">0</span>
+                    </div>
+                    <div class="practice-stat-chip accuracy">
+                        <span>%</span>
+                        <span class="stat-number" id="practiceAccuracy">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="practice-content">
+                <div class="practice-timer-row" id="timerContainer">
+                    <div class="timer" id="timerDisplay">30</div>
+                </div>
+
+                <div class="practice-progress-wrap">
+                    <div class="practice-progress-bar" id="practiceProgress"></div>
+                </div>
+
+                <div class="current-word-container">
+                    <div class="current-word-display" id="currentWord">准备开始...</div>
+                    <div id="practiceHint">
+                        请输入翻译：
+                    </div>
+                    
+                    <!-- 选择题选项区域 -->
+                    <div id="choiceOptionsContainer" style="display: none; width: 100%;">
+                        <div id="choiceOptions"></div>
+                    </div>
+                    <!-- 拼写模式提示 -->
+                    <div id="spellingHint" style="display: none;"></div>
+
+                    <!-- 听写模式专属控件 -->
+                    <div id="dictationArea" style="display: none; text-align: center;">
+                        <div id="dictationWordDisplay">🎧 听写中...</div>
+                        <div id="dictationReplayBtn" class="btn btn-small btn-primary">🔊 再读一遍</div>
+                        <div style="font-size: 13px; color: var(--text-secondary); margin-top: 6px;">按下 🔔 听英文，输入你听到的单词</div>
+                    </div>
+                </div>
+
+                <div class="answer-section">
+                    <input type="text" class="answer-input" id="answerInput" placeholder="按下Enter键快速提交答案..." autocomplete="off">
+
+                    <div class="feedback" id="feedback"></div>
+                    <button id="helpLetterBtn" class="btn btn-small" style="display: none; margin-top: 8px; width: 100%;">🔤 提示下一个字母</button>
+
+                    <div class="manual-judgment" id="manualJudgment" style="display: none;">
+                        <button id="markCorrectBtn" class="btn btn-success btn-small">
+                            <span>✓</span>标记为正确
+                        </button>
+                        <button id="markIncorrectBtn" class="btn btn-danger btn-small">
+                            <span>✗</span>标记为错误
+                        </button>
+                    </div>
+
+                    <!-- 标记为未掌握按钮 -->
+                    <div id="markAsNotMasteredContainer" style="display: none; margin-top: 10px;">
+                        <button id="markAsNotMasteredBtn" class="btn btn-warning btn-small">
+                            <span>⚠️</span>标记为未掌握
+                        </button>
+                    </div>
+
+                    <!-- 所有练习控制按钮 -->
+                    <div class="practice-controls">
+                        <!-- 输入模式按钮 -->
+                        <div id="inputModeButtons">
+                            <button id="checkAnswerBtn" class="btn btn-primary">✓ 检查答案</button>
+                            <button id="showAnswerBtn" class="btn btn-secondary">👁️ 显示答案</button>
+                            <button id="voiceBtn" class="btn btn-secondary voice-btn">🔊 朗读单词</button>
+                        </div>
+                        
+                        <!-- 选择题模式按钮 -->
+                        <div id="choiceModeButtons" style="display: none;">
+                            <button id="choiceVoiceBtn" class="btn btn-secondary btn-small">🔊 朗读</button>
+                            <button id="choiceSkipBtn" class="btn btn-secondary btn-small">⏭️ 跳过</button>
+                        </div>
+                        
+                        <!-- 共同的按钮 -->
+                        <button id="nextWordBtn" class="btn btn-success" style="display: none;">→ 下一个</button>
+                        <button id="skipBtn" class="btn btn-secondary" style="display: none;">⏭️ 跳过</button>
+                        <button id="endPracticeBtn" class="btn btn-danger btn-small">⏹️ 结束</button>
+                    </div>
+
+                    <!-- 闪卡模式 -->
+                    <div id="flashcardContainer" style="display: none; text-align: center;">
+                        <div id="flashcardProgress" style="margin-bottom: 10px; font-size: 13px; color: var(--text-secondary);"></div>
+                        <div class="word-flashcard" id="flashcard">
+                            <div class="flashcard-inner">
+                                <div class="flashcard-front" id="flashcardFront">
+                                    <div class="flashcard-word" id="flashcardWord"></div>
+                                    <div class="flashcard-hint" style="font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 20px;">单击翻转 · 空格翻卡</div>
+                                </div>
+                                <div class="flashcard-back" id="flashcardBack">
+                                    <div class="flashcard-translation" id="flashcardTranslation"></div>
+                                    <div class="flashcard-hint" style="font-size: 12px; color: var(--text-secondary); margin-top: 20px;">单击翻回 · 空格翻卡</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="flashcardButtons" style="display: none; margin-top: 20px;">
+                            <div style="display: flex; justify-content: center; gap: 10px;">
+                                <button id="flashcardKnowBtn" class="btn btn-success" style="min-width: 80px;">✓ 记得</button>
+                                <button id="flashcardHalfBtn" class="btn btn-warning" style="min-width: 80px;">? 模糊</button>
+                                <button id="flashcardDontKnowBtn" class="btn btn-danger" style="min-width: 80px;">✗ 忘了</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 结果模态框 -->
+    <div class="modal" id="resultModal">
+        <div class="modal-content result-modal-content">
+            <!-- 顶部成绩展示 -->
+            <div class="result-header">
+                <div class="result-icon" id="resultIcon">🎉</div>
+                <h2 class="result-title">练习完成！</h2>
+            </div>
+
+            <!-- 大分数环形区域 -->
+            <div class="result-score-ring">
+                <svg class="result-ring-svg" viewBox="0 0 120 120">
+                    <circle class="result-ring-bg" cx="60" cy="60" r="54" fill="none" stroke-width="8"/>
+                    <circle class="result-ring-fill" id="resultRingFill" cx="60" cy="60" r="54" fill="none" stroke-width="8" stroke-dasharray="339.292" stroke-dashoffset="0" stroke-linecap="round"/>
+                </svg>
+                <div class="result-ring-text">
+                    <div class="result-ring-accuracy" id="finalAccuracy">0%</div>
+                    <div class="result-ring-label">正确率</div>
+                </div>
+            </div>
+            <!-- 隐藏元素：兼容 JS 引用 -->
+            <div id="resultAccuracyBar" style="display:none"></div>
+            <span id="finalTotal" style="display:none">0</span>
+            <span id="finalCorrect" style="display:none">0</span>
+            <span id="finalIncorrect" style="display:none">0</span>
+
+            <!-- 核心统计行 -->
+            <div class="result-core-stats">
+                <div class="result-core-stat result-core-correct">
+                    <div class="result-core-number" id="finalCorrectCount">0</div>
+                    <div class="result-core-label">✅ 正确</div>
+                </div>
+                <div class="result-core-stat result-core-incorrect">
+                    <div class="result-core-number" id="finalIncorrectCount">0</div>
+                    <div class="result-core-label">❌ 错误</div>
+                </div>
+                <div class="result-core-stat result-core-streak">
+                    <div class="result-core-number" id="finalLongestStreak">0</div>
+                    <div class="result-core-label">🔥 最长连续</div>
+                </div>
+                <div class="result-core-stat result-core-duration">
+                    <div class="result-core-number" id="finalDuration">0:00</div>
+                    <div class="result-core-label">⏱ 用时</div>
+                </div>
+            </div>
+
+            <!-- 掌握度变化（折叠式） -->
+            <div class="result-mastery-section" id="resultMasterySection" style="display:none;">
+                <div class="result-mastery-header">📊 掌握度变化</div>
+                <div class="result-mastery-rows">
+                    <div class="result-mastery-row">
+                        <span class="result-mastery-label">新学单词</span>
+                        <span class="result-mastery-value" id="finalNewWords">0</span>
+                    </div>
+                    <div class="result-mastery-row">
+                        <span class="result-mastery-label">复习单词</span>
+                        <span class="result-mastery-value" id="finalReviewWords">0</span>
+                    </div>
+                    <div class="result-mastery-row">
+                        <span class="result-mastery-label">复习正确率</span>
+                        <span class="result-mastery-value result-mastery-accuracy" id="finalReviewAccuracy">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 错题区域 -->
+            <div class="result-wrong-section">
+                <div class="result-wrong-header">
+                    <span class="result-wrong-title">📝 错误回顾 (<span id="finalWrongCount">0</span>)</span>
+                    <button id="reviewWrongBtn" class="btn btn-warning btn-small">↻ 复习错题</button>
+                </div>
+                <div id="wrongWordsList" class="result-wrong-list">
+                    <div class="result-wrong-empty">没有错误单词 🎉</div>
+                </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="result-actions">
+                <button id="newPracticeBtn" class="btn btn-primary">🔄 新的练习</button>
+                <button id="closeModalBtn" class="btn btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导出文件名输入模态框 -->
+    <div class="modal" id="exportModal">
+        <div class="modal-content">
+            <h3 style="text-align: center; margin-bottom: 15px;">导出单词</h3>
+            <p style="margin-bottom: 10px; color: var(--text-secondary); text-align: center;">请输入文件名：</p>
+            <input type="text" id="exportFilename" class="filename-input" value="单词列表" placeholder="请输入文件名">
+            <div style="margin-top: 15px; color: var(--text-secondary); font-size: 14px; text-align: center;">
+                <p>文件将下载到浏览器的默认下载文件夹</p>
+                <p>默认格式：txt（制表符分隔）</p>
+            </div>
+            <div class="controls-group" style="margin-top: 20px;">
+                <button id="exportCancelBtn" class="btn btn-secondary btn-small">取消</button>
+                <button id="exportConfirmBtn" class="btn btn-primary btn-small">导出</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分组管理模态框 -->
+    <div class="modal" id="groupManageModal">
+        <div class="modal-content">
+            <h2 style="text-align: center; margin-bottom: 20px;" id="groupManageTitle">分组管理</h2>
+
+            <div id="groupDetailHeader">
+                <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
+                    <span id="groupWordCount">0个单词</span>
+                    <button id="removeSelectedWordsBtn" class="btn btn-danger btn-small">
+                        <span>🗑️</span>移除选中
+                    </button>
+                </div>
+
+                <div class="group-detail-actions" style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button id="toggleSmallGroupsBtn" class="btn btn-secondary btn-small">
+                        <span>🎯</span>小分组设置
+                    </button>
+                    <button id="backToSmallGroupsListBtn" class="btn btn-secondary btn-small" style="display: none;">
+                        <span>←</span>返回小分组
+                    </button>
+                </div>
+
+                <!-- 小分组设置区域 -->
+                <div id="smallGroupSettings" style="display: none; margin-bottom: 15px; padding: 15px; background: var(--bg-secondary); border-radius: 8px;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 14px;">小分组设置</h4>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px;">
+                        <select id="smallGroupMethodSelect" class="rule-select" style="padding: 6px 10px; font-size: 13px;">
+                            <option value="random">随机分组</option>
+                            <option value="alphabet">按首字母分组</option>
+                            <option value="fixed">固定数量分组</option>
+                        </select>
+                        <div id="smallGroupSizeWrapper" style="display: flex; align-items: center; gap: 5px;">
+                            <span style="font-size: 13px;">每组:</span>
+                            <input type="number" id="smallGroupSizeInput" class="rule-input" value="50" min="5" max="500" style="width: 60px; padding: 6px; font-size: 13px;">
+                            <span style="font-size: 13px;">词</span>
+                        </div>
+                    </div>
+                    <button id="generateSmallGroupsBtn" class="btn btn-primary btn-small">
+                        <span>✓</span>生成小分组
+                    </button>
+                </div>
+            </div>
+
+            <!-- 小分组卡片区域 -->
+            <div class="small-groups-grid" id="smallGroupsCardGrid" style="display: none;"></div>
+
+            <!-- 单词列表区域 -->
+            <div class="group-words-list" id="groupWordsList">
+                <!-- 分组单词列表 -->
+            </div>
+
+            <div class="controls-group" style="margin-top: 20px;">
+                <button id="closeGroupManageBtn" class="btn btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分组重命名模态框 -->
+    <div class="modal" id="renameGroupModal">
+        <div class="modal-content">
+            <h3 style="text-align: center; margin-bottom: 15px;">重命名分组</h3>
+            <p style="margin-bottom: 10px; color: var(--text-secondary); text-align: center;">请输入新的分组名称：</p>
+            <input type="text" id="renameGroupInput" class="filename-input" placeholder="请输入新的分组名称">
+            <div style="margin-top: 15px; color: var(--text-secondary); font-size: 14px; text-align: center;">
+                <p>分组名称不能与其他分组重复</p>
+            </div>
+            <div class="controls-group" style="margin-top: 20px;">
+                <button id="renameCancelBtn" class="btn btn-secondary btn-small">取消</button>
+                <button id="renameConfirmBtn" class="btn btn-primary btn-small">重命名</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 单词编辑模态框 -->
+    <div class="modal edit-word-modal" id="editWordModal">
+        <div class="modal-content">
+            <h3 style="text-align: center; margin-bottom: 20px;">编辑单词</h3>
+
+            <form class="edit-form" id="editWordForm">
+                <div class="edit-form-group">
+                    <label for="editWordInput">单词/短语：</label>
+                    <input type="text" id="editWordInput" required>
+                </div>
+
+                <div class="edit-form-group">
+                    <label for="editTranslationInput">翻译：</label>
+                    <input type="text" id="editTranslationInput" required>
+                </div>
+
+                <div class="controls-group" style="margin-top: 20px;">
+                    <button type="button" id="editCancelBtn" class="btn btn-secondary btn-small">取消</button>
+                    <button type="submit" id="editConfirmBtn" class="btn btn-primary btn-small">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 隐藏的语音播放器 -->
+    <div class="hidden-audio">
+        <video id="audioPlayer" muted playsinline preload="auto" style="position:fixed;left:-100vw;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+        <iframe id="googleTTSFrame" style="display: none;"></iframe>
+    </div>
+
+    <!-- 通知容器 -->
+    <div id="notificationContainer"></div>
+
+    <!-- 离线状态提示 -->
+    <div id="offlineIndicator" style="display:none; position:fixed; bottom:0; left:0; right:0; background:#e74c3c; color:white; text-align:center; padding:8px; font-size:14px; z-index:10000; font-weight:500;">
+        📡 网络已断开 - 离线模式
+    </div>
+
+    <!-- 数据备份和恢复区域 -->
+    <div style="display: none;">
+        <input type="file" id="backupFileInput" accept=".json">
+        <a id="backupDownloadLink" style="display: none;"></a>
+    </div>
+
+    <!-- 引入外部 JS 文件（按顺序） -->
+    <script>window.APP_VERSION='2026.06.30-v1';</script>
+    
+    <!-- 在线状态监听 -->
+    <script>
+      (function(){
+        var indicator = document.getElementById('offlineIndicator');
+        function updateOnlineStatus() {
+          if (!indicator) return;
+          if (navigator.onLine) {
+            indicator.style.display = 'none';
+          } else {
+            indicator.style.display = 'block';
+          }
+        }
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+      })();
+    </script>
+    <script src="js/types.d.js"></script>
+    <script src="js/module-registry.js"></script>
+    <script src="js/00-app-state.js"></script>
+    <script src="js/01-utils.js"></script>
+    <script src="js/virtual-list.js"></script>
+    <script src="js/02-word-manager.js"></script>
+    <script src="js/03-group-manager.js"></script>
+    <script src="js/preset-manager-full.js"></script>
+    <script src="js/04-practice-manager.js"></script>
+    <script src="js/small-group-manager.js"></script>
+    <script src="js/choice-practice.js"></script>
+    <script src="js/05-voice-manager.js"></script>
+    <script src="js/06-wrongbook-manager.js"></script>
+    <script src="js/07-history-manager.js"></script>
+    <script src="js/08-file-manager.js"></script>
+    <script src="js/09-export-manager.js"></script>
+    <script src="js/10-word-editor.js"></script>
+    <script src="js/enhanced-features.js"></script>
+    <script src="js/error-handler.js"></script>
+    <script src="js/keyboard-shortcuts.js"></script>
+    <script src="js/11-spaced-repetition.js"></script>
+    
+    <!-- 自定义确认弹窗 -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content confirm-modal-content">
+            <div class="confirm-modal-icon">🤔</div>
+            <div class="confirm-modal-text" id="confirmModalText">确定要结束本次练习吗？</div>
+            <div class="confirm-modal-buttons">
+                <button class="confirm-btn cancel-btn" id="confirmModalCancel">取消</button>
+                <button class="confirm-btn ok-btn" id="confirmModalOk">确定</button>
+            </div>
+        </div>
+    </div>
+    <script src="js/12-smart-importer.js"></script>
+    <script src="js/13-notification-manager.js"></script>
+    <script src="js/main.js"></script>
+    
+    <!-- Service Worker 注册 -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/service-worker.js')
+            .then(registration => {
+              // 检测 SW 更新
+              registration.addEventListener('updatefound', () => {
+                const newWorker = registration.installing;
+                newWorker.addEventListener('statechange', () => {
+                  if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    // 新版本已缓存，下次打开自动生效
+                    console.log('新版本已就绪，下次加载生效');
+                  }
+                });
+              });
+              
+              // 定期检查 SW 更新（每30分钟）
+              setInterval(() => registration.update(), 30 * 60 * 1000);
+            });
+        });
+      }
+    </script>
+</body>
+</html>

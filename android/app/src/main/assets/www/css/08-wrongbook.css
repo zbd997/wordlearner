@@ -1,0 +1,957 @@
+/* ============================================
+   08-wrongbook.css
+   错题本专用样式：错题统计、列表、管理等功能
+   ============================================ */
+
+/* ==================== 错题本面板 ==================== */
+
+.wrongbook-management-panel {
+    margin-top: 20px;
+}
+
+.wrongbook-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.wrongbook-header h3 {
+    margin: 0;
+    color: var(--text-color);
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.wrongbook-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* ==================== 错题统计卡片增强 ==================== */
+
+.wrongbook-stats-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.wrongbook-stat-card {
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+}
+
+.wrongbook-stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.wrongbook-stat-card.total {
+    border-top: 3px solid var(--primary-color);
+}
+
+.wrongbook-stat-card.review {
+    border-top: 3px solid var(--warning-color);
+}
+
+.wrongbook-stat-card.mastered {
+    border-top: 3px solid var(--success-color);
+}
+
+.wrongbook-stat-card.recent {
+    border-top: 3px solid var(--danger-color);
+}
+
+.wrongbook-stat-value {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    line-height: 1;
+}
+
+.wrongbook-stat-card.total .wrongbook-stat-value {
+    color: var(--primary-color);
+}
+
+.wrongbook-stat-card.review .wrongbook-stat-value {
+    color: var(--warning-color);
+}
+
+.wrongbook-stat-card.mastered .wrongbook-stat-value {
+    color: var(--success-color);
+}
+
+.wrongbook-stat-card.recent .wrongbook-stat-value {
+    color: var(--danger-color);
+}
+
+.wrongbook-stat-label {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.wrongbook-stat-description {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    opacity: 0.8;
+    margin-top: 5px;
+}
+
+/* ==================== 错题操作按钮组 ==================== */
+
+.wrongbook-action-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.wrongbook-action-buttons .btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 120px;
+    justify-content: center;
+}
+
+/* ==================== 错题列表增强样式 ==================== */
+
+.wrongbook-list-container {
+    max-height: 450px;
+    overflow-y: auto;
+    border-radius: 10px;
+    border: 2px solid var(--border-color);
+    background: rgba(0, 0, 0, 0.03);
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.wrongbook-list-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--card-bg);
+    padding: 15px;
+    border-bottom: 2px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.wrongbook-list-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-color);
+    margin: 0;
+}
+
+.wrongbook-list-count {
+    background: var(--primary-color);
+    color: var(--card-bg);
+    font-size: 0.75rem;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.wrongbook-item {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.wrongbook-item:last-child {
+    border-bottom: none;
+}
+
+.wrongbook-item:hover {
+    background: rgba(52, 152, 219, 0.05);
+}
+
+.wrongbook-item.mastered {
+    background: rgba(46, 204, 113, 0.05);
+    opacity: 0.9;
+}
+
+.wrongbook-item.mastered:hover {
+    background: rgba(46, 204, 113, 0.08);
+}
+
+.wrongbook-item.review {
+    background: rgba(243, 156, 18, 0.05);
+}
+
+.wrongbook-item.review:hover {
+    background: rgba(243, 156, 18, 0.08);
+}
+
+.wrongbook-checkbox {
+    width: 20px;
+    height: 20px;
+    margin-right: 12px;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+    flex-shrink: 0;
+}
+
+.wrongbook-content {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.wrongbook-word-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+
+.wrongbook-word-text {
+    font-weight: 700;
+    color: var(--text-color);
+    font-size: 15px;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wrongbook-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.wrongbook-status-badge.review {
+    background: rgba(243, 156, 18, 0.15);
+    color: #d68910;
+}
+
+.wrongbook-status-badge.mastered {
+    background: rgba(46, 204, 113, 0.15);
+    color: #27ae60;
+}
+
+.wrongbook-translation {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+.wrongbook-meta-info {
+    display: flex;
+    gap: 15px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    flex-wrap: wrap;
+}
+
+.wrongbook-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.wrongbook-meta-label {
+    opacity: 0.7;
+}
+
+.wrongbook-meta-value {
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.wrongbook-last-answer {
+    background: rgba(0, 0, 0, 0.05);
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-color);
+    border-left: 3px solid var(--danger-color);
+}
+
+.wrongbook-last-answer-label {
+    font-weight: 600;
+    color: var(--danger-color);
+    margin-right: 5px;
+}
+
+.wrongbook-actions-container {
+    display: flex;
+    gap: 8px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.wrongbook-item:hover .wrongbook-actions-container {
+    opacity: 1;
+}
+
+/* ==================== 错题筛选和排序 ==================== */
+
+.wrongbook-filter-sort {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.wrongbook-filter-group, .wrongbook-sort-group {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.wrongbook-filter-label, .wrongbook-sort-label {
+    font-size: 14px;
+    color: var(--text-color);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.wrongbook-filter-select, .wrongbook-sort-select {
+    padding: 8px 12px;
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    background: rgba(0, 0, 0, 0.03);
+    color: var(--text-color);
+    cursor: pointer;
+    min-width: 150px;
+}
+
+.wrongbook-filter-select:focus, .wrongbook-sort-select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+/* ==================== 错题标签筛选 ==================== */
+
+.wrongbook-tag-filter {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+}
+
+.wrongbook-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.wrongbook-tag:hover {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.wrongbook-tag.active {
+    background: var(--primary-color);
+    color: var(--card-bg);
+    border-color: var(--primary-color);
+}
+
+.wrongbook-tag-count {
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 1px 6px;
+    border-radius: 10px;
+    min-width: 20px;
+    text-align: center;
+}
+
+/* ==================== 错题批量操作 ==================== */
+
+.wrongbook-batch-actions {
+    display: flex;
+    gap: 10px;
+    margin: 15px 0;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.wrongbook-batch-info {
+    font-size: 14px;
+    color: var(--text-color);
+    flex: 1;
+}
+
+.wrongbook-batch-count {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.wrongbook-batch-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+/* ==================== 错题复习模式 ==================== */
+
+.wrongbook-review-mode {
+    background: linear-gradient(135deg, rgba(243, 156, 18, 0.1), rgba(231, 76, 60, 0.1));
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+    border: 1px solid rgba(243, 156, 18, 0.3);
+}
+
+.wrongbook-review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.wrongbook-review-title {
+    font-size: 1.1rem;
+    color: var(--warning-color);
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wrongbook-review-stats {
+    display: flex;
+    gap: 15px;
+    font-size: 0.9rem;
+    color: var(--text-color);
+}
+
+.wrongbook-review-stat {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.wrongbook-review-value {
+    font-weight: 700;
+    color: var(--warning-color);
+}
+
+.wrongbook-review-progress {
+    margin-top: 15px;
+}
+
+.wrongbook-review-progress-bar {
+    height: 8px;
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.wrongbook-review-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--warning-color), var(--danger-color));
+    border-radius: 4px;
+    transition: width 0.5s ease;
+}
+
+/* ==================== 错题掌握进度 ==================== */
+
+.wrongbook-mastery-progress {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+}
+
+.wrongbook-mastery-title {
+    font-size: 1rem;
+    margin-bottom: 15px;
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+.wrongbook-mastery-chart {
+    display: flex;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.wrongbook-mastery-segment {
+    height: 100%;
+    transition: all 0.3s ease;
+}
+
+.wrongbook-mastery-segment.review {
+    background: var(--warning-color);
+}
+
+.wrongbook-mastery-segment.mastered {
+    background: var(--success-color);
+}
+
+.wrongbook-mastery-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+/* ==================== 错题时间线 ==================== */
+
+.wrongbook-timeline {
+    margin-top: 20px;
+}
+
+.wrongbook-timeline-title {
+    font-size: 1rem;
+    margin-bottom: 15px;
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+.wrongbook-timeline-container {
+    position: relative;
+    padding-left: 20px;
+}
+
+.wrongbook-timeline-container::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border-color);
+}
+
+.wrongbook-timeline-item {
+    position: relative;
+    margin-bottom: 15px;
+    padding-left: 15px;
+}
+
+.wrongbook-timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    border: 2px solid var(--card-bg);
+    box-shadow: 0 0 0 2px var(--primary-color);
+}
+
+.wrongbook-timeline-date {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+}
+
+.wrongbook-timeline-content {
+    background: rgba(0, 0, 0, 0.03);
+    padding: 10px;
+    border-radius: 6px;
+    border-left: 3px solid var(--primary-color);
+}
+
+.wrongbook-timeline-word {
+    font-weight: 600;
+    color: var(--text-color);
+    margin-bottom: 3px;
+}
+
+.wrongbook-timeline-answer {
+    font-size: 0.85rem;
+    color: var(--danger-color);
+}
+
+/* ==================== 错题导出选项 ==================== */
+
+.wrongbook-export-options {
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 20px;
+    border: 1px solid var(--border-color);
+}
+
+.wrongbook-export-title {
+    font-size: 1rem;
+    margin-bottom: 15px;
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+.wrongbook-export-format {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.wrongbook-export-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.wrongbook-export-option:hover {
+    border-color: var(--primary-color);
+    background: rgba(52, 152, 219, 0.05);
+}
+
+.wrongbook-export-option input[type="radio"] {
+    margin: 0;
+    cursor: pointer;
+}
+
+.wrongbook-export-label {
+    font-size: 14px;
+    color: var(--text-color);
+    cursor: pointer;
+}
+
+/* ==================== 错题空状态 ==================== */
+
+.wrongbook-empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--text-secondary);
+}
+
+.wrongbook-empty-icon {
+    font-size: 64px;
+    margin-bottom: 20px;
+    opacity: 0.3;
+}
+
+.wrongbook-empty-title {
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+.wrongbook-empty-description {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    max-width: 400px;
+    margin: 0 auto 25px;
+}
+
+.wrongbook-empty-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--primary-color);
+    color: var(--card-bg);
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.wrongbook-empty-action:hover {
+    background: #2980b9;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+}
+
+/* ==================== 错题动画效果 ==================== */
+
+@keyframes wrongbookItemAppear {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.wrongbook-item {
+    animation: wrongbookItemAppear 0.3s ease forwards;
+}
+
+.wrongbook-item:nth-child(n) {
+    animation-delay: calc(var(--item-index, 0) * 0.05s);
+}
+
+@keyframes wrongbookStatusChange {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.wrongbook-item.mastered .wrongbook-status-badge {
+    animation: wrongbookStatusChange 0.5s ease;
+}
+
+/* ==================== 错题响应式设计 ==================== */
+
+@media (max-width: 768px) {
+    .wrongbook-stats-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .wrongbook-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .wrongbook-actions {
+        width: 100%;
+    }
+    
+    .wrongbook-actions .btn {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .wrongbook-filter-sort {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .wrongbook-filter-group, .wrongbook-sort-group {
+        width: 100%;
+    }
+    
+    .wrongbook-filter-select, .wrongbook-sort-select {
+        flex: 1;
+    }
+    
+    .wrongbook-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .wrongbook-checkbox {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+    }
+    
+    .wrongbook-content {
+        width: 100%;
+        padding-left: 32px;
+    }
+    
+    .wrongbook-actions-container {
+        width: 100%;
+        justify-content: flex-end;
+        margin-top: 10px;
+        opacity: 1;
+    }
+    
+    .wrongbook-batch-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .wrongbook-batch-buttons .btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .wrongbook-stats-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .wrongbook-stat-card {
+        padding: 15px;
+    }
+    
+    .wrongbook-stat-value {
+        font-size: 1.8rem;
+    }
+    
+    .wrongbook-action-buttons {
+        flex-direction: column;
+    }
+    
+    .wrongbook-action-buttons .btn {
+        width: 100%;
+    }
+    
+    .wrongbook-review-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .wrongbook-review-stats {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .wrongbook-export-format {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==================== 暗色模式 - 错题本覆盖 ==================== */
+.dark-theme .wrongbook-stat-card {
+    background: var(--card-bg);
+}
+
+.dark-theme .wrongbook-stat-card:hover {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+.dark-theme .wrongbook-item {
+    border-bottom-color: var(--border-color);
+}
+
+.dark-theme .wrongbook-item:hover {
+    background: rgba(52, 152, 219, 0.1);
+}
+
+.dark-theme .wrongbook-item.mastered {
+    background: rgba(46, 204, 113, 0.08);
+}
+
+.dark-theme .wrongbook-item.mastered:hover {
+    background: rgba(46, 204, 113, 0.12);
+}
+
+.dark-theme .wrongbook-item.review {
+    background: rgba(243, 156, 18, 0.08);
+}
+
+.dark-theme .wrongbook-item.review:hover {
+    background: rgba(243, 156, 18, 0.12);
+}
+
+.dark-theme .wrongbook-list-container {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.dark-theme .wrongbook-list-header {
+    background: var(--card-bg);
+}
+
+.dark-theme .wrongbook-status-badge.review {
+    background: rgba(243, 156, 18, 0.25);
+    color: #f39c12;
+}
+
+.dark-theme .wrongbook-status-badge.mastered {
+    background: rgba(46, 204, 113, 0.25);
+    color: #2ecc71;
+}
+
+.dark-theme .wrongbook-last-answer {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.dark-theme .wrongbook-filter-select,
+.dark-theme .wrongbook-sort-select {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.dark-theme .wrongbook-tag {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-color);
+}
+
+.dark-theme .wrongbook-tag:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.dark-theme .wrongbook-batch-actions {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dark-theme .wrongbook-review-mode {
+    background: linear-gradient(135deg, rgba(243, 156, 18, 0.15), rgba(231, 76, 60, 0.15));
+}
+
+.dark-theme .wrongbook-review-progress-bar {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.dark-theme .wrongbook-mastery-progress {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dark-theme .wrongbook-mastery-progress-bar {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.dark-theme .wrongbook-export-option {
+    border-color: var(--border-color);
+}
+
+.dark-theme .wrongbook-export-option:hover {
+    border-color: var(--primary-color);
+    background: rgba(52, 152, 219, 0.1);
+}
+
+.dark-theme .wrongbook-empty-action {
+    background: #2980b9;
+}
+
+.dark-theme .wrongbook-empty-action:hover {
+    background: #2471a3;
+}
+
+.dark-theme .wrongbook-review-progress-fill {
+    background: linear-gradient(90deg, #f39c12, #e74c3c);
+}

@@ -29,7 +29,6 @@ android/captures/
 *.aab
 
 # Android mirror (copied from project root, not tracked separately)
-android/app/src/main/assets/www/
 
 # Python
 __pycache__/

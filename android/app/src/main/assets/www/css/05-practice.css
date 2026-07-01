@@ -1,0 +1,1080 @@
+/* ============================================
+   05-practice.css
+   练习界面专用样式：设置页 + 练习弹窗 + 反馈等
+   ============================================ */
+
+/* ==================== 练习设置页 ==================== */
+
+.practice-settings-grid {
+    display: grid;
+    gap: 12px;
+}
+
+.practice-card-option {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 14px 16px;
+    transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+.practice-card-option:hover {
+    border-color: var(--primary-color);
+    box-shadow: 0 2px 8px rgba(52, 152, 219, 0.08);
+}
+
+.practice-card-option label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text-color);
+    cursor: pointer;
+    margin-bottom: 0;
+}
+
+.practice-card-option select,
+.practice-card-option input[type="number"] {
+    width: 100%;
+    padding: 9px 12px;
+    margin-top: 8px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-color);
+    background: var(--bg-color);
+    font-size: 14px;
+    transition: border-color 0.2s;
+}
+
+.practice-card-option select:focus,
+.practice-card-option input[type="number"]:focus {
+    border-color: var(--primary-color);
+    outline: none;
+}
+
+.practice-card-option .timer-row,
+.practice-card-option .delay-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.practice-card-option .timer-row input,
+.practice-card-option .delay-row input {
+    width: auto;
+    flex: 1;
+    max-width: 100px;
+    margin-top: 0;
+}
+
+.practice-card-option .timer-row span,
+.practice-card-option .delay-row span {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.practice-card-option .flex-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.practice-card-option .flex-inline select {
+    width: auto;
+    flex: 1;
+    min-width: 120px;
+    margin-top: 0;
+}
+
+/* 按钮区域统一样式 */
+.practice-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.practice-actions .btn {
+    min-width: 120px;
+}
+
+/* 分组选择容器 */
+.practice-group-section {
+    margin-top: 10px;
+}
+
+.practice-group-section label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.practice-group-section select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-color);
+    background: var(--bg-color);
+    font-size: 14px;
+}
+
+.practice-subgroup-section {
+    margin-top: 8px;
+}
+
+.practice-all-btn {
+    white-space: nowrap;
+    padding: 8px 16px;
+    font-size: 13px;
+}
+
+/* ==================== 练习模态框 ==================== */
+
+.practice-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(4px);
+}
+
+.practice-modal.active {
+    display: flex;
+}
+
+.practice-container {
+    background: var(--card-bg);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    animation: practiceSlideIn 0.25s ease forwards;
+}
+
+@keyframes practiceSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ==================== 练习头部 ==================== */
+
+.practice-header {
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.practice-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-color);
+    border: none;
+    padding: 0;
+}
+
+.practice-header h2::before {
+    display: none;
+}
+
+/* 头部统计条 */
+.practice-stats-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.practice-stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.04);
+    color: var(--text-secondary);
+}
+
+.practice-stat-chip .stat-number {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.practice-stat-chip.correct .stat-number {
+    color: var(--success-color);
+}
+
+.practice-stat-chip.incorrect .stat-number {
+    color: var(--danger-color);
+}
+
+.practice-stat-chip.remaining .stat-number {
+    color: var(--primary-color);
+}
+
+.practice-stat-chip.accuracy .stat-number {
+    color: var(--accent-color, #9b59b6);
+}
+
+.dark-theme .practice-stat-chip {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* ==================== 练习内容区域 ==================== */
+
+.practice-content {
+    padding: 24px 20px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+/* ==================== 计时器 ==================== */
+
+.practice-timer-row {
+    text-align: center;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+}
+
+.timer {
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 20px;
+    display: inline-block;
+    min-width: 50px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.timer.normal {
+    color: var(--primary-color);
+    background: rgba(52, 152, 219, 0.08);
+}
+
+.timer.warning {
+    color: var(--warning-color);
+    background: rgba(243, 156, 18, 0.08);
+}
+
+.timer.danger {
+    color: var(--danger-color);
+    background: rgba(231, 76, 60, 0.08);
+}
+
+.timer.pulse {
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+/* ==================== 进度条 ==================== */
+
+.practice-progress-wrap {
+    width: 100%;
+    height: 5px;
+    background: var(--border-color);
+    border-radius: 3px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.practice-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-color), #5dade2);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+    width: 0%;
+}
+
+/* ==================== 当前单词区域 ==================== */
+
+.current-word-container {
+    text-align: center;
+    flex-shrink: 0;
+    margin-bottom: 16px;
+}
+
+.current-word-display {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--text-color);
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    word-break: break-word;
+    padding: 8px 4px;
+    line-height: 1.3;
+    transition: all 0.3s ease;
+}
+
+.current-word-display.highlight-correct {
+    color: var(--success-color);
+}
+
+.current-word-display.highlight-incorrect {
+    color: var(--danger-color);
+}
+
+#practiceHint {
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* ==================== 选择题选项 ==================== */
+
+#choiceOptions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.choice-option-btn {
+    padding: 12px 14px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+    line-height: 1.4;
+}
+
+.choice-option-btn:hover {
+    border-color: var(--primary-color);
+    background: rgba(52, 152, 219, 0.04);
+}
+
+.choice-option-btn.correct {
+    border-color: var(--success-color);
+    background: rgba(46, 204, 113, 0.08);
+    color: #27ae60;
+}
+
+.choice-option-btn.incorrect {
+    border-color: var(--danger-color);
+    background: rgba(231, 76, 60, 0.08);
+    color: #c0392b;
+}
+
+.choice-option-btn:disabled {
+    opacity: 0.7;
+    cursor: default;
+}
+
+/* ==================== 听写模式 ==================== */
+
+#dictationArea {
+    padding: 8px 0;
+}
+
+#dictationWordDisplay {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin-bottom: 14px;
+}
+
+#dictationReplayBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 20px;
+}
+
+/* ==================== 拼写提示 ==================== */
+
+#spellingHint {
+    margin-top: 10px;
+}
+
+.spelling-hint-text {
+    font-size: 1.5rem;
+    font-weight: bold;
+    letter-spacing: 4px;
+}
+
+.spelling-revealed {
+    color: var(--primary-color);
+    font-weight: bold;
+}
+
+.spelling-blank {
+    color: var(--text-secondary);
+    opacity: 0.4;
+}
+
+.spelling-letter-correct {
+    color: var(--success-color);
+    font-weight: bold;
+}
+
+.spelling-letter-wrong {
+    color: var(--danger-color);
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+.spelling-letter-miss {
+    color: var(--warning-color);
+    font-weight: bold;
+}
+
+.spelling-letter-extra {
+    color: var(--danger-color);
+    text-decoration: line-through;
+}
+
+/* ==================== 输入框 & 反馈 ==================== */
+
+.answer-section {
+    margin-top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.answer-input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
+    font-size: 16px;
+    color: var(--text-color);
+    background: var(--bg-color);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.answer-input:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    outline: none;
+}
+
+.feedback {
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 12px 16px;
+    border-radius: 10px;
+    text-align: center;
+    animation: feedbackAppear 0.2s ease forwards;
+}
+
+@keyframes feedbackAppear {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.feedback.correct {
+    background: rgba(46, 204, 113, 0.08);
+    color: #27ae60;
+    border: 1.5px solid var(--success-color);
+}
+
+.feedback.incorrect {
+    background: rgba(231, 76, 60, 0.08);
+    color: #c0392b;
+    border: 1.5px solid var(--danger-color);
+}
+
+.feedback-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.feedback-main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.feedback-icon {
+    font-size: 1.2rem;
+}
+
+.feedback-details {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    font-weight: normal;
+}
+
+/* "提示下一个字母" 按钮 */
+#helpLetterBtn {
+    width: 100%;
+    padding: 8px;
+    font-size: 13px;
+}
+
+/* 手动判断按钮组 */
+.manual-judgment {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+/* ==================== 练习控制按钮 ==================== */
+
+.practice-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.practice-controls .btn {
+    flex: 1;
+    min-width: 80px;
+    padding: 10px 12px;
+    font-size: 13px;
+    border-radius: 8px;
+}
+
+.practice-controls .voice-btn {
+    flex-basis: 100%;
+}
+
+/* 输入模式按钮组 */
+#inputModeButtons {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+}
+
+#inputModeButtons .btn {
+    flex: 1;
+}
+
+/* 选择模式按钮组 */
+#choiceModeButtons {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+}
+
+#choiceModeButtons .btn {
+    flex: 1;
+}
+
+#nextWordBtn,
+#skipBtn {
+    flex: 1;
+}
+
+#endPracticeBtn {
+    flex: 0 0 auto;
+    min-width: 70px;
+}
+
+/* ==================== 闪卡模式 ==================== */
+
+#flashcardContainer {
+    text-align: center;
+    width: 100%;
+}
+
+#flashcardProgress {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+}
+
+.word-flashcard {
+    perspective: 1000px;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 380px;
+    min-height: 200px;
+}
+
+.flashcard-inner {
+    position: relative;
+    width: 100%;
+    min-height: 200px;
+    height: auto;
+    transform-style: preserve-3d;
+    transition: transform 0.4s ease;
+}
+
+.word-flashcard.flipped .flashcard-inner {
+    transform: rotateY(180deg);
+}
+
+.flashcard-front,
+.flashcard-back {
+    position: absolute;
+    width: 100%;
+    min-height: 200px;
+    height: auto;
+    backface-visibility: hidden;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    cursor: pointer;
+    user-select: none;
+}
+
+.flashcard-front {
+    background: linear-gradient(135deg, var(--primary-color), #2980b9);
+    color: #fff;
+}
+
+.flashcard-back {
+    background: var(--card-bg);
+    color: var(--text-color);
+    transform: rotateY(180deg);
+    border: 1px solid var(--border-color);
+}
+
+.flashcard-word {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    word-break: break-word;
+}
+
+.flashcard-translation {
+    font-size: 1.3rem;
+    color: var(--text-color);
+    word-break: break-word;
+}
+
+.flashcard-hint {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 16px;
+    opacity: 0.7;
+}
+
+.flashcard-front .flashcard-hint {
+    color: rgba(255,255,255,0.6);
+}
+
+#flashcardButtons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+#flashcardButtons .btn {
+    min-width: 76px;
+    padding: 10px 18px;
+    font-size: 14px;
+}
+
+/* ==================== 练习结束状态 ==================== */
+
+.practice-completed {
+    text-align: center;
+    padding: 20px 16px;
+    animation: fadeIn 0.4s ease forwards;
+}
+
+.practice-completed-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+}
+
+.practice-completed-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text-color);
+}
+
+.practice-completed-message {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    margin-bottom: 20px;
+    line-height: 1.5;
+}
+
+.practice-completed-stats {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.practice-completed-stat {
+    text-align: center;
+    min-width: 80px;
+}
+
+.practice-completed-stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.practice-completed-stat.correct .practice-completed-stat-value {
+    color: var(--success-color);
+}
+
+.practice-completed-stat.incorrect .practice-completed-stat-value {
+    color: var(--danger-color);
+}
+
+.practice-completed-stat-label {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ==================== 语音指示器 ==================== */
+
+.voice-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.voice-indicator.active {
+    color: var(--primary-color);
+    opacity: 1;
+}
+
+.voice-indicator-dots {
+    display: flex;
+    gap: 3px;
+}
+
+.voice-indicator-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    animation: voicePulse 1.5s infinite;
+}
+
+.voice-indicator.active .voice-indicator-dot {
+    background: var(--primary-color);
+}
+
+.voice-indicator-dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.voice-indicator-dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes voicePulse {
+    0%, 100% { opacity: 0.3; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* ==================== 键盘快捷键提示 ==================== */
+
+.keyboard-shortcuts {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.keyboard-shortcut {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.keyboard-key {
+    background: rgba(0, 0, 0, 0.08);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-weight: 600;
+    min-width: 18px;
+    text-align: center;
+    font-size: 11px;
+}
+
+.dark-theme .keyboard-key {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* ==================== 练习预览卡片 ==================== */
+
+.practice-preview {
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 16px;
+    border-left: 3px solid var(--primary-color);
+}
+
+.practice-preview-title {
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 8px;
+    color: var(--text-color);
+}
+
+.practice-preview-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.practice-preview-word {
+    background: var(--card-bg);
+    padding: 4px 10px;
+    border-radius: 16px;
+    font-size: 12px;
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    transition: all 0.15s;
+}
+
+.practice-preview-word:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    transform: translateY(-1px);
+}
+
+/* ==================== 练习难度指示器 ==================== */
+
+.difficulty-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    justify-content: center;
+}
+
+.difficulty-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--border-color);
+    transition: all 0.2s;
+}
+
+.difficulty-dot.active {
+    background: var(--primary-color);
+    transform: scale(1.2);
+}
+
+.difficulty-dot.easy {
+    background: var(--success-color);
+}
+
+.difficulty-dot.medium {
+    background: var(--warning-color);
+}
+
+.difficulty-dot.hard {
+    background: var(--danger-color);
+}
+
+/* ==================== 练习模式指示器 ==================== */
+
+.practice-mode-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 16px;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.practice-mode-indicator.mode-en2zh {
+    background: rgba(52, 152, 219, 0.1);
+    color: var(--primary-color);
+}
+
+.practice-mode-indicator.mode-zh2en {
+    background: rgba(243, 156, 18, 0.1);
+    color: var(--warning-color);
+}
+
+.practice-mode-indicator.mode-mixed {
+    background: rgba(155, 89, 182, 0.1);
+    color: #9b59b6;
+}
+
+/* ==================== 单词过渡动画 ==================== */
+
+.word-transition {
+    position: relative;
+    overflow: hidden;
+}
+
+.word-transition-enter {
+    animation: wordEnter 0.25s ease forwards;
+}
+
+.word-transition-exit {
+    animation: wordExit 0.25s ease forwards;
+}
+
+@keyframes wordEnter {
+    from { opacity: 0; transform: translateX(24px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes wordExit {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(-24px); }
+}
+
+/* ==================== 暗色模式覆盖 ==================== */
+
+.dark-theme .practice-container {
+    background: var(--card-bg);
+}
+
+.dark-theme .practice-modal {
+    background: rgba(0, 0, 0, 0.85);
+}
+
+.dark-theme .practice-completed-icon {
+    color: var(--success-color);
+}
+
+.dark-theme .practice-preview {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.dark-theme .choice-option-btn {
+    background: var(--card-bg);
+}
+
+.dark-theme .choice-option-btn:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.dark-theme .choice-option-btn.correct {
+    color: var(--success-color);
+}
+
+.dark-theme .choice-option-btn.incorrect {
+    color: var(--danger-color);
+}
+
+.dark-theme .word-flashcard .flashcard-front {
+    background: linear-gradient(135deg, #1a5276, #2c3e50);
+}
+
+.dark-theme .flashcard-back {
+    background: var(--card-bg);
+}
+
+.dark-theme .keyboard-shortcut {
+    color: var(--text-secondary);
+}
+
+.dark-theme .voice-indicator.active {
+    color: var(--primary-color);
+}
+
+.dark-theme .difficulty-dot {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.dark-theme .spelling-letter-correct {
+    color: var(--success-color);
+}
+
+.dark-theme .spelling-letter-wrong {
+    color: var(--danger-color);
+}
+
+.dark-theme .spelling-letter-miss {
+    color: var(--warning-color);
+}
+
+.dark-theme .spelling-letter-extra {
+    color: var(--danger-color);
+}
+
+.dark-theme .practice-preview-word {
+    background: var(--card-bg);
+}
+
+.dark-theme .practice-stat-chip {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.dark-theme .practice-card-option {
+    background: var(--card-bg);
+}
+
+.dark-theme .practice-card-option input,
+.dark-theme .practice-card-option select {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-color);
+}
+
+.dark-theme .practice-card-option label {
+    color: var(--text-color);
+}
