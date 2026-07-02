@@ -11,6 +11,8 @@ const NotificationManager = {
         reviewInterval: 60,        // 复习提醒间隔（分钟）
         dailyReminder: '20:00',    // 每日打卡提醒时间
         remindDueWords: true,      // 到期单词提醒
+        remindReview: true,        // 定期复习提醒（可选）
+        remindDaily: true,         // 每日打卡提醒（可选）
         soundEnabled: true,        // 通知时播放声音
         lastReminded: null,        // 上次提醒时间
         dailyLastDate: null        // 上次每日提醒日期
@@ -159,9 +161,9 @@ const NotificationManager = {
     // 更新提醒间隔
     setReviewInterval(minutes) {
         const settings = this.load();
-        settings.reviewInterval = Math.max(10, Math.min(480, minutes));
+        settings.reviewInterval = Math.max(1, Math.min(1440, minutes));
         this.save(settings);
-        if (settings.enabled) {
+        if (settings.enabled && settings.remindReview) {
             this._restoreTimers(settings);
         }
     },
@@ -204,7 +206,7 @@ const NotificationManager = {
     // 每日打卡提醒
     scheduleDailyReminder(settings) {
         const s = settings || this.load();
-        if (!s.enabled) return;
+        if (!s.enabled || !s.remindDaily) return;
 
         const now = new Date();
         const [h, m] = (s.dailyReminder || '20:00').split(':').map(Number);
@@ -244,7 +246,7 @@ const NotificationManager = {
     // 启动复习定时器（基于间隔）
     startReviewTimer(settings) {
         const s = settings || this.load();
-        if (!s.enabled) return;
+        if (!s.enabled || !s.remindReview) return;
 
         const timerId = `review_${Date.now()}`;
         const delay = (s.reviewInterval || 60) * 60 * 1000;
@@ -391,29 +393,43 @@ const NotificationManager = {
                 </div>
 
                 <div class="notification-option" id="notifAdvancedOptions" style="${settings.enabled ? '' : 'opacity: 0.5; pointer-events: none;'}">
+
                     <label class="switch-label">
-                        <span>复习提醒间隔</span>
+                        <span>⏰ 复习提醒间隔</span>
+                        <label class="switch">
+                            <input type="checkbox" id="notifRemindReview" ${settings.remindReview ? 'checked' : ''}>
+                            <span class="slider"></span>
+                        </label>
                     </label>
-                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
-                        <input type="range" id="notifInterval" min="10" max="480" value="${settings.reviewInterval}" step="5"
-                               style="flex: 1;">
-                        <span id="notifIntervalLabel" style="font-size: 14px; min-width: 60px; color: var(--text-secondary);">
-                            ${settings.reviewInterval < 60 ? settings.reviewInterval + ' 分钟' : (settings.reviewInterval / 60).toFixed(0) + ' 小时'}
-                        </span>
+                    <p class="option-desc">定期推送复习提醒（关闭后不会弹复习通知）</p>
+                    <div id="notifReviewSection" style="margin-top: 8px;${settings.remindReview ? '' : ' display: none;'}">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <input type="range" id="notifInterval" min="1" max="1440" value="${settings.reviewInterval}" step="5" style="flex: 1;">
+                            <span id="notifIntervalLabel" style="font-size: 14px; min-width: 65px; color: var(--text-secondary); white-space: nowrap;">
+                                ${settings.reviewInterval < 60 ? settings.reviewInterval + ' 分钟' : (settings.reviewInterval / 60).toFixed(0) + ' 小时'}
+                            </span>
+                        </div>
+                        <p class="option-desc">每隔多长时间提醒一次（1~1440分钟）</p>
                     </div>
-                    <p class="option-desc">每隔多长时间提醒一次（10分钟~8小时）</p>
 
                     <label class="switch-label" style="margin-top: 15px;">
-                        <span>每日打卡提醒</span>
+                        <span>📅 每日打卡提醒</span>
+                        <label class="switch">
+                            <input type="checkbox" id="notifRemindDaily" ${settings.remindDaily ? 'checked' : ''}>
+                            <span class="slider"></span>
+                        </label>
                     </label>
-                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
-                        <input type="time" id="notifDailyTime" value="${settings.dailyReminder}"
-                               style="padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--card-bg); color: var(--text-color); font-size: 14px;">
+                    <p class="option-desc">每天固定时间提醒学习打卡</p>
+                    <div id="notifDailySection" style="margin-top: 8px;${settings.remindDaily ? '' : ' display: none;'}">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <input type="time" id="notifDailyTime" value="${settings.dailyReminder}"
+                                   style="padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--card-bg); color: var(--text-color); font-size: 14px;">
+                        </div>
+                        <p class="option-desc">每天这个时间如果还没学习，会提醒你</p>
                     </div>
-                    <p class="option-desc">每天这个时间如果还没学习，会提醒你</p>
 
                     <label class="switch-label" style="margin-top: 15px;">
-                        <span>到期单词提醒</span>
+                        <span>📚 到期单词提醒</span>
                         <label class="switch">
                             <input type="checkbox" id="notifDueWords" ${settings.remindDueWords ? 'checked' : ''}>
                             <span class="slider"></span>
@@ -459,6 +475,32 @@ const NotificationManager = {
             });
             slider.addEventListener('change', () => {
                 this.setReviewInterval(parseInt(slider.value));
+            });
+        }
+
+        // 复习提醒开关
+        const remindReview = document.getElementById('notifRemindReview');
+        if (remindReview) {
+            remindReview.addEventListener('change', () => {
+                const settings = this.load();
+                settings.remindReview = remindReview.checked;
+                this.save(settings);
+                const section = document.getElementById('notifReviewSection');
+                if (section) section.style.display = remindReview.checked ? '' : 'none';
+                if (settings.enabled) this._restoreTimers(settings);
+            });
+        }
+
+        // 每日打卡开关
+        const remindDaily = document.getElementById('notifRemindDaily');
+        if (remindDaily) {
+            remindDaily.addEventListener('change', () => {
+                const settings = this.load();
+                settings.remindDaily = remindDaily.checked;
+                this.save(settings);
+                const section = document.getElementById('notifDailySection');
+                if (section) section.style.display = remindDaily.checked ? '' : 'none';
+                if (settings.enabled) this._restoreTimers(settings);
             });
         }
 
