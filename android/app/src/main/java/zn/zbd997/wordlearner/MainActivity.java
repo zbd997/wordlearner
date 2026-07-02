@@ -89,7 +89,7 @@ public class MainActivity extends AppCompatActivity {
             CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
         }
 
-        // 注入原生通知�?        webView.addJavascriptInterface(new NotificationBridge(), "AndroidNotification");
+        // 注入原生通知�?        webView.addJavascriptInterface(new NotificationBridge(), "AndroidNotification");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -161,7 +161,7 @@ public class MainActivity extends AppCompatActivity {
                     startActivityForResult(chooserIntent, FILE_CHOOSER_REQUEST_CODE);
                 } catch (Exception e) {
                     Log.e(TAG, "Error starting file chooser", e);
-                    Toast.makeText(MainActivity.this, "无法打开文件选择�?, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "无法打开文件选择�?, Toast.LENGTH_SHORT).show();
                     filePathCallback.onReceiveValue(null);
                     MainActivity.this.filePathCallback = null;
                 }
@@ -177,11 +177,11 @@ public class MainActivity extends AppCompatActivity {
 
         webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
             Log.d(TAG, "Download requested: " + url);
-            Toast.makeText(MainActivity.this, "文件将开始下�?, Toast.LENGTH_SHORT).show();
+            Toast.makeText(MainActivity.this, "文件将开始下�?, Toast.LENGTH_SHORT).show();
         });
     }
 
-    // ==================== 原生通知�?====================
+    // ==================== 原生通知�?====================
 
     private class NotificationBridge {
 
@@ -322,7 +322,8 @@ public class MainActivity extends AppCompatActivity {
         if (requestCode == NOTIFICATION_PERMISSION_REQUEST_CODE) {
             for (int result : grantResults) {
                 if (result == PackageManager.PERMISSION_GRANTED) {
-                    // 通知权限授予后，通知 JS 重新检�?                    webView.evaluateJavascript(
+                    // 通知权限授予后，通知 JS 重新检查
+                    webView.evaluateJavascript(
                         "if(window.NotificationManager) NotificationManager._onPermissionGranted();",
                         null
                     );
