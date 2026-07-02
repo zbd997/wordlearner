@@ -170,7 +170,13 @@ const VirtualList = {
             }
 
             if (list.onItemClick) {
+                let _touchstartHandled = false;
+                itemEl.addEventListener('touchstart', (e) => {
+                    _touchstartHandled = true;
+                    list.onItemClick(item, itemIndex, e, list.items);
+                }, { passive: true });
                 itemEl.addEventListener('click', (e) => {
+                    if (_touchstartHandled) { _touchstartHandled = false; return; }
                     list.onItemClick(item, itemIndex, e, list.items);
                 });
             }

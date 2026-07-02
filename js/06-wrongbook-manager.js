@@ -122,6 +122,9 @@ const WrongBookManager = {
                 </div>
             </div>
             <div class="wrong-word-actions">
+                <button class="btn btn-primary btn-small wrong-dict-btn" data-index="${index}" title="查词典">
+                    📖 详情
+                </button>
                 <button class="btn btn-success btn-small mark-mastered-btn" data-index="${index}">
                     ${word.mastered ? '取消' : '掌握'}
                 </button>
@@ -158,6 +161,9 @@ const WrongBookManager = {
                     </div>
                 </div>
                 <div class="wrong-word-actions">
+                    <button class="btn btn-primary btn-small wrong-dict-btn" data-index="${index}" title="查词典">
+                        📖 详情
+                    </button>
                     <button class="btn btn-success btn-small mark-mastered-btn" data-index="${index}">
                         ${word.mastered ? '取消' : '掌握'}
                     </button>
@@ -184,6 +190,8 @@ const WrongBookManager = {
             this.toggleWordMastered(originalIndex);
         } else if (e.target.closest('.remove-wrong-btn')) {
             this.removeWrongWord(originalIndex);
+        } else if (e.target.closest('.wrong-dict-btn') || e.target.closest('.wrong-word-text')) {
+            this.switchToDictionary(word.word);
         }
     },
 
@@ -208,6 +216,13 @@ const WrongBookManager = {
             btn.addEventListener('click', function() {
                 const index = parseInt(this.dataset.index);
                 WrongBookManager.removeWrongWord(index);
+            });
+        });
+        
+        document.querySelectorAll('.wrong-dict-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const word = WrongBookManager._getWordByIndex(parseInt(this.dataset.index));
+                if (word) WrongBookManager.switchToDictionary(word.word);
             });
         });
         
@@ -378,5 +393,31 @@ const WrongBookManager = {
 
         html += '</div>';
         container.innerHTML = html;
+    },
+
+    // 从索引获取错题单词对象
+    _getWordByIndex(index) {
+        if (index >= 0 && index < AppState.wrongWordsBook.length) {
+            return AppState.wrongWordsBook[index];
+        }
+        return null;
+    },
+
+    // 切换到词典页面查询单词
+    switchToDictionary(word) {
+        const tabBtns = document.querySelectorAll('.tab-btn, .tab-link');
+        tabBtns.forEach(btn => {
+            if (btn.getAttribute('data-tab') === 'dictionary') {
+                btn.click();
+            }
+        });
+        setTimeout(() => {
+            if (DOM.dictInput) {
+                DOM.dictInput.value = word;
+                if (typeof DictionaryManager !== 'undefined') {
+                    DictionaryManager.searchWord(word);
+                }
+            }
+        }, 100);
     }
 };

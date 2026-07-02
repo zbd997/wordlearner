@@ -2,6 +2,9 @@
 const SmallGroupManager = {
     STORAGE_KEY_PREFIX: 'smallGroups_',
 
+    // 撤回栈：保存每次生成小分组前的状态
+    _undoStack: [],
+
     // 获取某个大分组的设置
     getGroupSettings(groupId) {
         const data = localStorage.getItem(this.STORAGE_KEY_PREFIX + groupId);
@@ -37,6 +40,12 @@ const SmallGroupManager = {
             Utils.showNotification('该分组没有单词', 'warning');
             return [];
         }
+
+        // 保存当前状态到撤回栈，为撤销做准备
+        const oldSettings = this.getGroupSettings(groupId);
+        this._undoStack.push({ groupId, oldSettings });
+        // 保留最多10层撤回
+        if (this._undoStack.length > 10) this._undoStack.shift();
 
         let groups = [];
 
@@ -372,5 +381,31 @@ const SmallGroupManager = {
                 }
             });
         }
+
+        // 撤回小分组按钮
+        const undoBtn = DOM.undoGenerateGroupsBtn;
+        if (undoBtn) {
+            undoBtn.addEventListener('click', () => {
+                SmallGroupManager.undoLastGroup();
+            });
+        }
+    },
+
+    // 撤回最后一次生成小分组
+    undoLastGroup() {
+        if (this._undoStack.length === 0) {
+            Utils.showNotification('没有可以撤回的操作', 'info');
+            return;
+        }
+
+        const last = this._undoStack.pop();
+        if (last.oldSettings) {
+            this.saveGroupSettings(last.groupId, last.oldSettings);
+        } else {
+            this.removeGroupSettings(last.groupId);
+        }
+
+        this.renderSmallGroupCards(last.groupId);
+        Utils.showNotification('已撤回上次生成小分组', 'success');
     }
 };

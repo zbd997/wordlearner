@@ -305,6 +305,7 @@ function initDOM() {
     DOM.srScheduleChart = document.getElementById('srScheduleChart');
     DOM.srStats = document.getElementById('srStats');
     DOM.toggleSmallGroupsBtn = document.getElementById('toggleSmallGroupsBtn');
+    DOM.undoGenerateGroupsBtn = document.getElementById('undoGenerateGroupsBtn');
     DOM.wordCount = document.getElementById('wordCount');
     DOM.wrongAnalysisContainer = document.getElementById('wrongAnalysisContainer');
     DOM.youdaoAccent = document.getElementById('youdao-accent');

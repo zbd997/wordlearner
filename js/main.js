@@ -166,6 +166,12 @@ function switchTab(tabId) {
     if (tabId === 'notification' && typeof NotificationManager !== 'undefined') {
         NotificationManager.renderSettings();
     }
+
+    // 错题本标签页: 渲染错题列表
+    if (tabId === 'wrong-book' && typeof WrongBookManager !== 'undefined') {
+        WrongBookManager.updateWrongBookStats();
+        WrongBookManager.renderWrongWordsList();
+    }
 }
 
 /**

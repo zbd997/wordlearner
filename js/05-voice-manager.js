@@ -66,11 +66,17 @@ const VoiceManager = {
                 if (DOM.googleSpeed) DOM.googleSpeed.value = AppState.voiceSettings.google.speed;
                 
                 const savedEngine = localStorage.getItem('voiceEngine') || 'youdao';
-                const engineRadio = document.getElementById(`engine-${savedEngine}`);
+                // 迁移旧版浏览器发音 → 有道
+                let migratedEngine = savedEngine;
+                if (savedEngine === 'browser') {
+                    try { localStorage.setItem('voiceEngine', 'youdao'); } catch (e) { /* ignore */ }
+                    migratedEngine = 'youdao';
+                }
+                const engineRadio = document.getElementById(`engine-${migratedEngine}`);
                 if (engineRadio) {
                     engineRadio.checked = true;
                 }
-                AppState.currentVoiceEngine = savedEngine;
+                AppState.currentVoiceEngine = migratedEngine;
                 this.updateVoiceEngineUI();
             } catch (error) {
                 console.error('加载语音设置失败:', error);
