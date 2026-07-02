@@ -65,7 +65,7 @@ const VoiceManager = {
                 if (DOM.googleLang) DOM.googleLang.value = AppState.voiceSettings.google.lang;
                 if (DOM.googleSpeed) DOM.googleSpeed.value = AppState.voiceSettings.google.speed;
                 
-                const savedEngine = localStorage.getItem('voiceEngine') || 'browser';
+                const savedEngine = localStorage.getItem('voiceEngine') || 'youdao';
                 const engineRadio = document.getElementById(`engine-${savedEngine}`);
                 if (engineRadio) {
                     engineRadio.checked = true;

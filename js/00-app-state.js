@@ -65,7 +65,17 @@ const AppState = {
     },
     
     // 主题
-    currentTheme: 'light'
+    currentTheme: 'light',
+    
+    // Toast通知（10处NotificationManager调用此方法，但它是懒挂接）
+    showToast(msg, type) {
+        if (typeof Utils !== 'undefined' && Utils.showNotification) {
+            Utils.showNotification(msg, type);
+        } else {
+            // 降级
+            console.log(`[toast] ${type}: ${msg}`);
+        }
+    }
 };
 
 // ==================== DOM元素引用 ====================
