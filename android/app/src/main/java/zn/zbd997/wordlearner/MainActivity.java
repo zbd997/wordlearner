@@ -180,6 +180,8 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(MainActivity.this, "文件将开始下载", Toast.LENGTH_SHORT).show();
         });
 
+    }
+
     // ==================== 原生通知桥 ====================
     private class NotificationBridge {
 
