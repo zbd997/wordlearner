@@ -267,8 +267,9 @@ const SmallGroupManager = {
             }
 
             wordsHTML += `
-                <div class="group-word-item">
+                <div class="group-word-item" data-word="${Utils.escapeHtml(word.word)}">
                     <div class="group-word-content">
+                        <button class="small-group-speak-btn" data-word="${Utils.escapeHtml(word.word)}" title="发音">🔊</button>
                         <div class="group-word-text">
                             ${Utils.escapeHtml(word.word)}
                             <span style="color: var(--secondary-color); font-size: 12px;">→</span>
@@ -286,6 +287,25 @@ const SmallGroupManager = {
         });
 
         wordsList.innerHTML = wordsHTML;
+
+        // 小分组单词发音按钮 + 点击单词发音
+        wordsList.querySelectorAll('.small-group-speak-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (typeof VoiceManager !== 'undefined') {
+                    VoiceManager.speak(btn.getAttribute('data-word'));
+                }
+            });
+        });
+        // 点击单词文字也发音
+        wordsList.querySelectorAll('.group-word-text').forEach(el => {
+            el.addEventListener('click', (e) => {
+                const item = e.target.closest('.group-word-item');
+                if (item && typeof VoiceManager !== 'undefined') {
+                    VoiceManager.speak(item.getAttribute('data-word'));
+                }
+            });
+        });
     },
 
     // 返回小分组列表

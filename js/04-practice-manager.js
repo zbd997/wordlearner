@@ -380,7 +380,9 @@ const PracticeManager = {
             if (DOM.choiceModeButtons) DOM.choiceModeButtons.style.display = 'none';
             if (DOM.choiceOptionsContainer) DOM.choiceOptionsContainer.style.display = 'none';
 
-                        if (DOM.skipBtn) DOM.skipBtn.style.display = 'inline-block';
+            if (DOM.skipBtn) DOM.skipBtn.style.display = 'inline-block';
+            // 拼写模式隐藏发音按钮（部分Android WebView发音有兼容问题）
+            if (DOM.voiceBtn) DOM.voiceBtn.style.display = 'none';
 
             const helpLetterBtn2 = DOM.helpLetterBtn;
             if (helpLetterBtn2) helpLetterBtn2.style.display = 'inline-block';
@@ -392,9 +394,9 @@ const PracticeManager = {
             const helpLetterBtn2 = DOM.helpLetterBtn;
             if (helpLetterBtn2) helpLetterBtn2.style.display = 'none';
 
-                        if (DOM.skipBtn) DOM.skipBtn.style.display = 'none';
+            if (DOM.skipBtn) DOM.skipBtn.style.display = 'none';
 
-                                    if (DOM.checkAnswerBtn) DOM.checkAnswerBtn.style.display = 'none';
+            if (DOM.checkAnswerBtn) DOM.checkAnswerBtn.style.display = 'none';
             if (DOM.showAnswerBtn) DOM.showAnswerBtn.style.display = 'none';
 
             this.renderFlashcard(word);
@@ -430,6 +432,13 @@ const PracticeManager = {
     },
 
     // 显示当前单词
+    getCurrentWord() {
+        if (AppState.practiceWords && AppState.currentWordIndex < AppState.practiceWords.length) {
+            return AppState.practiceWords[AppState.currentWordIndex];
+        }
+        return null;
+    },
+
     showCurrentWord() {
         // 清理之前的语音计时器
         if (this._speakTimeout) {
@@ -466,8 +475,9 @@ const PracticeManager = {
             // 获取语音和模式设置
             const enableVoice = DOM.enableVoice.checked;
             const mode = DOM.practiceMode?.value || 'input';
-            const shouldSpeak = enableVoice && (
+            const shouldSpeak = enableVoice && mode !== 'spelling' && (
                 mode === 'dictation' ||
+                mode === 'flashcard' ||
                 AppState.currentPracticeDirection === 'en2zh'
             );
             if (shouldSpeak) {
@@ -1274,6 +1284,10 @@ const PracticeManager = {
                 if (buttons) buttons.style.display = 'none';
             }
         };
+
+        // 闪卡朗读按钮显示
+        const voiceRow = DOM.flashcardVoiceRow;
+        if (voiceRow) voiceRow.style.display = 'block';
     },
 
     flashcardResult(knowledgeLevel) {
@@ -1297,6 +1311,8 @@ const PracticeManager = {
 
         const container = DOM.flashcardContainer;
         if (container) container.style.display = 'none';
+        const voiceRow = DOM.flashcardVoiceRow;
+        if (voiceRow) voiceRow.style.display = 'none';
 
         const currentWordEl = DOM.currentWord;
         if (currentWordEl) currentWordEl.style.display = '';

@@ -663,6 +663,16 @@ function initializeApp() {
         }
     });
 
+    // 闪卡朗读按钮
+    if (DOM.flashcardVoiceBtn) {
+        DOM.flashcardVoiceBtn.addEventListener('click', () => {
+            if (typeof VoiceManager !== 'undefined' && typeof PracticeManager !== 'undefined') {
+                const word = PracticeManager.getCurrentWord();
+                if (word) VoiceManager.speak(word.word);
+            }
+        });
+    }
+
     // ==================== 听写模式按钮 ====================
     if (DOM.dictationReplayBtn) {
         DOM.dictationReplayBtn.addEventListener('click', () => {

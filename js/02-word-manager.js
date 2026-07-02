@@ -647,6 +647,7 @@ const WordManager = {
         // 移除旧委托（防止重复绑）
         container.removeEventListener('click', this._delegatedClick);
         container.removeEventListener('change', this._delegatedChange);
+        container.removeEventListener('touchstart', this._delegatedTouchstart);
 
         this._delegatedClick = (e) => {
             const item = e.target.closest('.word-item');
@@ -709,6 +710,28 @@ const WordManager = {
         };
 
         container.addEventListener('click', this._delegatedClick);
+
+        // touchstart 委托（Android WebView 兼容：click 有时不响应）
+        this._delegatedTouchstart = (e) => {
+            const item = e.target.closest('.word-item');
+            // 虚拟列表自己处理
+            if (!item || item.closest('.virtual-list-item')) return;
+            const actionBtn = e.target.closest('.word-action-btn');
+            if (!actionBtn) return;
+            e.preventDefault();
+            const wordIndex = parseInt(item.dataset.index);
+            if (isNaN(wordIndex) || wordIndex >= AppState.wordList.length) return;
+            if (actionBtn.classList.contains('speak-btn') && typeof VoiceManager !== 'undefined') {
+                VoiceManager.speak(AppState.wordList[wordIndex].word);
+            } else if (actionBtn.classList.contains('dict-btn')) {
+                this.switchToDictionaryAndSearch(AppState.wordList[wordIndex].word);
+            } else if (actionBtn.classList.contains('edit-btn')) {
+                this.openEditModal(wordIndex);
+            } else if (actionBtn.classList.contains('delete-btn')) {
+                this.deleteWord(wordIndex);
+            }
+        };
+        container.addEventListener('touchstart', this._delegatedTouchstart, { passive: false });
         container.addEventListener('change', this._delegatedChange);
     },
 

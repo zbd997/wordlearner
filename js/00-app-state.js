@@ -215,6 +215,8 @@ function initDOM() {
     DOM.flashcardKnowBtn = document.getElementById('flashcardKnowBtn');
     DOM.flashcardHalfBtn = document.getElementById('flashcardHalfBtn');
     DOM.flashcardProgress = document.getElementById('flashcardProgress');
+    DOM.flashcardVoiceRow = document.getElementById('flashcardVoiceRow');
+    DOM.flashcardVoiceBtn = document.getElementById('flashcardVoiceBtn');
     DOM.dictationArea = document.getElementById('dictationArea');
     DOM.dictationWordDisplay = document.getElementById('dictationWordDisplay');
     DOM.dictationReplayBtn = document.getElementById('dictationReplayBtn');
