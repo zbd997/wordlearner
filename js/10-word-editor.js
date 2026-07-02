@@ -13,9 +13,9 @@ const WordEditor = {
         const translationInput = DOM.editTranslationInput;
         
         if (wordInput && translationInput && modal) {
-            DOM.wordInput.value = word.word;
+            wordInput.value = word.word;
             translationInput.value = word.translation;
-            DOM.wordInput.focus();
+            wordInput.focus();
             
             modal.classList.add('active');
         }
@@ -31,7 +31,7 @@ const WordEditor = {
         
         if (!wordInput || !translationInput) return;
         
-        const wordValue = DOM.wordInput.value.trim();
+        const wordValue = wordInput.value.trim();
         const translationValue = translationInput.value.trim();
         
         if (!wordValue || !translationValue) {

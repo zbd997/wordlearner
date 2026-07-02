@@ -62,8 +62,11 @@ const WrongBookManager = {
         
         const fragment = document.createDocumentFragment();
         
-        sortedWords.forEach((word, index) => {
-            const item = this.createWrongWordItem(word, index);
+        sortedWords.forEach((word) => {
+            const originalIndex = AppState.wrongWordsBook.findIndex(w => 
+                w.word === word.word && w.translation === word.translation
+            );
+            const item = this.createWrongWordItem(word, originalIndex >= 0 ? originalIndex : 0);
             fragment.appendChild(item);
         });
         
