@@ -1,5 +1,5 @@
 // ==================== 单词学习 PWA - Service Worker ====================
-const CACHE_NAME = 'wordlearner-v1.21';
+const CACHE_NAME = 'wordlearner-v1.22';
 const STATIC_ASSETS = [
   '/index.html',
   '/manifest.json',
@@ -13,7 +13,6 @@ const STATIC_ASSETS = [
   '/css/08-wrongbook.css',
   '/css/09-voice.css',
   '/css/10-responsive.css',
-  '/js/types.d.js',
   '/js/module-registry.js',
   '/js/00-app-state.js',
   '/js/01-utils.js',
