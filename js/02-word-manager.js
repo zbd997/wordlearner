@@ -639,118 +639,77 @@ const WordManager = {
         }
     },
 
-    // 绑定单词项事件
+    // 绑定单词项事件（事件委托，避免每项单独绑事件）
     bindWordItemEvents() {
-        document.querySelectorAll('.word-item').forEach(item => {
-            item.addEventListener('click', (e) => {
-                if (e.target.closest('.word-actions')) return;
+        const container = DOM.wordListContainer;
+        if (!container) return;
 
-                if (e.target.type !== 'checkbox') {
-                    const checkbox = item.querySelector('.word-checkbox');
-                    const wordIndex = parseInt(item.dataset.index);
-                    if (!isNaN(wordIndex) && wordIndex < AppState.wordList.length) {
-                        AppState.wordList[wordIndex].selected = !checkbox.checked;
-                        checkbox.checked = !checkbox.checked;
-                        item.classList.toggle('selected');
-                        Utils.saveToLocalStorage();
-                        if (typeof updateStatistics !== 'undefined') updateStatistics();
-                        if (typeof updatePracticeCountMax !== 'undefined') updatePracticeCountMax();
-                    }
-                }
-            });
-        });
+        // 移除旧委托（防止重复绑）
+        container.removeEventListener('click', this._delegatedClick);
+        container.removeEventListener('change', this._delegatedChange);
 
-        document.querySelectorAll('.word-checkbox').forEach(checkbox => {
-            checkbox.addEventListener('change', (e) => {
-                e.stopPropagation();
-                const wordIndex = parseInt(checkbox.closest('.word-item').dataset.index);
-                if (!isNaN(wordIndex) && wordIndex < AppState.wordList.length) {
-                    AppState.wordList[wordIndex].selected = checkbox.checked;
-                    checkbox.closest('.word-item').classList.toggle('selected');
-                    Utils.saveToLocalStorage();
-                    if (typeof updateStatistics !== 'undefined') updateStatistics();
-                    if (typeof updatePracticeCountMax !== 'undefined') updatePracticeCountMax();
-                }
-            });
-        });
+        this._delegatedClick = (e) => {
+            const item = e.target.closest('.word-item');
+            if (!item) return;
 
-        // 绑定操作按钮事件
-        document.querySelectorAll('.word-item').forEach(item => {
+            // 虚拟列表有自己的点击处理，避免双重处理
+            if (item.closest('.virtual-list-item')) return;
+
             const wordIndex = parseInt(item.dataset.index);
             if (isNaN(wordIndex) || wordIndex >= AppState.wordList.length) return;
 
-            const speakBtn = item.querySelector('.speak-btn');
-            if (speakBtn) {
-                speakBtn.addEventListener('click', (e) => {
+            // 操作按钮（按 class 匹配）
+            const actionBtn = e.target.closest('.word-action-btn');
+            if (actionBtn) {
+                e.stopPropagation();
+                if (actionBtn.classList.contains('speak-btn') && typeof VoiceManager !== 'undefined') {
+                    VoiceManager.speak(AppState.wordList[wordIndex].word);
+                } else if (actionBtn.classList.contains('dict-btn')) {
                     e.stopPropagation();
-                    if (typeof VoiceManager !== 'undefined') {
-                        VoiceManager.speak(AppState.wordList[wordIndex].word);
-                    }
-                });
+                    this.switchToDictionaryAndSearch(AppState.wordList[wordIndex].word);
+                } else if (actionBtn.classList.contains('edit-btn')) {
+                    e.stopPropagation();
+                    this.openEditModal(wordIndex);
+                } else if (actionBtn.classList.contains('delete-btn')) {
+                    e.stopPropagation();
+                    this.deleteWord(wordIndex);
+                }
+                return;
             }
 
-            const dictBtn = item.querySelector('.dict-btn');
-            if (dictBtn) {
-                dictBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    // 切换到词典标签页
-                    const tabBtns = document.querySelectorAll('.tab-btn, .tab-link');
-                    tabBtns.forEach(btn => {
-                        if (btn.getAttribute('data-tab') === 'dictionary') {
-                            btn.click();
-                        }
-                    });
-                    // 查询单词
-                    setTimeout(() => {
-                                                if (DOM.dictInput) {
-                            DOM.dictInput.value = AppState.wordList[wordIndex].word;
-                            if (typeof DictionaryManager !== 'undefined') {
-                                DictionaryManager.searchWord(AppState.wordList[wordIndex].word);
-                            }
-                        }
-                    }, 100);
-                });
-            }
+            // 点击单词项选中/取消
+            if (e.target.closest('.word-actions')) return;
+            if (e.target.type === 'checkbox') return;
 
-            const editBtn = item.querySelector('.edit-btn');
-            if (editBtn) {
-                editBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    AppState.editingWordIndex = wordIndex;
-                    AppState.editingGroupId = null;
-                                                                                if (DOM.editWordModal && DOM.editWordInput && DOM.editTranslationInput) {
-                        DOM.editWordInput.value = AppState.wordList[wordIndex].word;
-                        DOM.editTranslationInput.value = AppState.wordList[wordIndex].translation;
-                        if (DOM.editWordModal) DOM.editWordModal.classList.add('active');
-                    }
-                });
+            const checkbox = item.querySelector('.word-checkbox');
+            if (checkbox) {
+                AppState.wordList[wordIndex].selected = !checkbox.checked;
+                checkbox.checked = !checkbox.checked;
+                item.classList.toggle('selected');
+                Utils.saveToLocalStorage();
+                if (typeof updateStatistics !== 'undefined') updateStatistics();
+                if (typeof updatePracticeCountMax !== 'undefined') updatePracticeCountMax();
             }
+        };
 
-            const deleteBtn = item.querySelector('.delete-btn');
-            if (deleteBtn) {
-                deleteBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    if (confirm(`确定要删除单词 "${AppState.wordList[wordIndex].word}" 吗?`)) {
-                        AppState.wordList.splice(wordIndex, 1);
-                        this._markIndexMapDirty();
-                        // 同时从所有分组中移除
-                        AppState.groups.forEach(group => {
-                            group.wordIndexes = group.wordIndexes.filter(i => i !== wordIndex);
-                            // 更新大于index的索引
-                            group.wordIndexes = group.wordIndexes.map(i => i > wordIndex ? i - 1 : i);
-                        });
-                        this.renderWordList();
-                        Utils.saveToLocalStorage();
-                        if (typeof updateStatistics !== 'undefined') updateStatistics();
-                        if (typeof updatePracticeCountMax !== 'undefined') updatePracticeCountMax();
-                        if (typeof GroupManager !== 'undefined') {
-                            GroupManager.renderGroupsList();
-                            GroupManager.updateGroupSelections();
-                        }
-                    }
-                });
+        this._delegatedChange = (e) => {
+            const checkbox = e.target.closest('.word-checkbox');
+            if (!checkbox) return;
+            e.stopPropagation();
+            const item = checkbox.closest('.word-item');
+            if (!item) return;
+            const wordIndex = parseInt(item.dataset.index);
+            if (!isNaN(wordIndex) && wordIndex < AppState.wordList.length) {
+                AppState.wordList[wordIndex].selected = checkbox.checked;
+                item.classList.toggle('selected');
+                Utils.saveToLocalStorage();
+                if (typeof updateStatistics !== 'undefined') updateStatistics();
+                if (typeof updatePracticeCountMax !== 'undefined') updatePracticeCountMax();
             }
-        });
+        };
+
+        container.addEventListener('click', this._delegatedClick);
+        container.addEventListener('change', this._delegatedChange);
     },
 
     // 加载示例文本
