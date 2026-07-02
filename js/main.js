@@ -297,7 +297,7 @@ function initializeApp() {
         // 听写模式自动隐藏练习方向选项
         if (DOM.practiceMode) {
             DOM.practiceMode.addEventListener('change', function() {
-                const dirOption = document.getElementById('practiceDirectionOption');
+                const dirOption = DOM.practiceDirectionOption;
                 if (dirOption) {
                     const isDictation = this.value === 'dictation';
                     dirOption.style.display = isDictation ? 'none' : '';
@@ -694,7 +694,7 @@ function initializeApp() {
     }
 
     // 隐藏启动加载屏幕
-    const splash = document.getElementById('app-splash');
+    const splash = DOM.appSplash;
     if (splash) {
         splash.classList.add('fade-out');
         setTimeout(() => splash.classList.add('hidden'), 500);

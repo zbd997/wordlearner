@@ -231,6 +231,9 @@ function initDOM() {
     DOM.reviewWrongBtn = document.getElementById('reviewWrongBtn');
     DOM.selectAllBtn = document.getElementById('selectAllBtn');
     DOM.selectionProgress = document.getElementById('selectionProgress');
+    DOM.resultRingFill = document.getElementById('resultRingFill');
+    DOM.practiceDirectionOption = document.getElementById('practiceDirectionOption');
+    DOM.appSplash = document.getElementById('app-splash');
     DOM.smallGroupSelectionContainer = document.getElementById('smallGroupSelectionContainer');
     DOM.srFilterDueBtn = document.getElementById('srFilterDueBtn');
     DOM.srResetBtn = document.getElementById('srResetBtn');

@@ -844,8 +844,8 @@ const PracticeManager = {
         };
 
         AppState.learningHistory.unshift(session);
-        if (AppState.learningHistory.length > 10) {
-            AppState.learningHistory = AppState.learningHistory.slice(0, 10);
+        if (AppState.learningHistory.length > 50) {
+            AppState.learningHistory = AppState.learningHistory.slice(0, 50);
         }
 
         this.showResultModal(session);
@@ -904,7 +904,7 @@ const PracticeManager = {
         if (DOM.finalIncorrectCount) DOM.finalIncorrectCount.textContent = session.incorrect;
 
         // SVG 环形动画
-        const ringFill = document.getElementById('resultRingFill');
+        const ringFill = DOM.resultRingFill;
         if (ringFill) {
             const circumference = 339.292; // 2 * PI * 54
             const offset = circumference - (session.accuracy / 100) * circumference;
