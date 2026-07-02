@@ -62,7 +62,7 @@ const ExportManager = {
                     AppState.wrongWordsBook = data.wrongWordsBook || [];
                     AppState.learningHistory = data.learningHistory || [];
                     AppState.voiceSettings = data.voiceSettings || AppState.voiceSettings;
-                    AppState.currentVoiceEngine = data.currentVoiceEngine || 'browser';
+                    AppState.currentVoiceEngine = data.currentVoiceEngine || 'youdao';
                     AppState.currentGroupId = data.currentGroupId || 1;
                     AppState.currentTheme = data.currentTheme || 'light';
                     

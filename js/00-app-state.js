@@ -46,7 +46,7 @@ const AppState = {
         youdao: false,
         google: false
     },
-    currentVoiceEngine: 'browser',
+    currentVoiceEngine: 'youdao',
     voiceSettings: {
         browser: {
             rate: 1,
