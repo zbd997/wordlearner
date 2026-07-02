@@ -120,138 +120,47 @@ const PresetManager = {
         return mapped.length;
     },
 
-    // ============ 高考词 ============
+    // ============ 通用预置词表加载器 ============
+    async loadPreset(groupName, dataFile, cacheKey, displayName, extraOptions) {
+        try {
+            if (AppState.groups.some(g => g.name === groupName)) {
+                Utils.showNotification(`${groupName}已加载，请勿重复添加`, 'warning');
+                return;
+            }
+
+            Utils.showNotification(`正在加载${displayName}...`, 'info');
+
+            const data = await this._loadData(dataFile, cacheKey);
+            const count = this._createGroup(groupName, data, extraOptions?.deDupeAgainst || null);
+
+            if (count > 0) {
+                Utils.showNotification(`成功加载${displayName}·${count} 个新词${extraOptions?.successSuffix || ''}`, 'success');
+            }
+        } catch (e) {
+            console.error(`加载${displayName}失败:`, e);
+            Utils.showNotification(`加载${displayName}失败: ${e.message}`, 'error');
+        }
+    },
+
+    // ============ 向后兼容的命名加载器 ============
     async loadGaokaoWords() {
-        try {
-            if (AppState.groups.some(g => g.name === '高考3500词')) {
-                Utils.showNotification('高考3500词已加载，请勿重复添加', 'warning');
-                return;
-            }
-
-            Utils.showNotification('正在加载高考3500词...', 'info');
-
-            const data = await this._loadData('data/gaokao-words.json', 'gaokaoData');
-            const count = this._createGroup('高考3500词', data);
-
-            if (count > 0) {
-                Utils.showNotification(`成功加载高考3500词·${count} 个新词`, 'success');
-            }
-        } catch (e) {
-            console.error('加载高考词表失败:', e);
-            Utils.showNotification('加载高考3500词失败: ' + e.message, 'error');
-        }
+        return this.loadPreset('高考3500词', 'data/gaokao-words.json', 'gaokaoData', '高考3500词');
     },
-
-    // ============ CET4 ============
     async loadCET4Words() {
-        try {
-            if (AppState.groups.some(g => g.name === 'CET4四级词')) {
-                Utils.showNotification('CET4四级词已加载，请勿重复添加', 'warning');
-                return;
-            }
-
-            Utils.showNotification('正在加载CET4四级词...', 'info');
-
-            const data = await this._loadData('data/cet4-words.json', 'cet4Data');
-            const count = this._createGroup('CET4四级词', data);
-
-            if (count > 0) {
-                Utils.showNotification(`成功加载CET4四级词·${count} 个新词`, 'success');
-            }
-        } catch (e) {
-            console.error('加载CET4词表失败:', e);
-            Utils.showNotification('加载CET4四级词失败: ' + e.message, 'error');
-        }
+        return this.loadPreset('CET4四级词', 'data/cet4-words.json', 'cet4Data', 'CET4四级词');
     },
-
-    // ============ CET6 ============
     async loadCET6Words() {
-        try {
-            if (AppState.groups.some(g => g.name === 'CET6六级词')) {
-                Utils.showNotification('CET6六级词已加载，请勿重复添加', 'warning');
-                return;
-            }
-
-            Utils.showNotification('正在加载CET6六级词...', 'info');
-
-            const data = await this._loadData('data/cet6-words.json', 'cet6Data');
-
-            const count = this._createGroup('CET6六级词', data);
-            if (count > 0) {
-                Utils.showNotification(`成功加载CET6六级词·${count} 个新词`, 'success');
-            }
-        } catch (e) {
-            console.error('加载CET6词表失败:', e);
-            Utils.showNotification('加载CET6六级词失败: ' + e.message, 'error');
-        }
+        return this.loadPreset('CET6六级词', 'data/cet6-words.json', 'cet6Data', 'CET6六级词');
     },
-
-    // ============ 考研词 ============
     async loadKaoyanWords() {
-        try {
-            if (AppState.groups.some(g => g.name === '考研词')) {
-                Utils.showNotification('考研词已加载，请勿重复添加', 'warning');
-                return;
-            }
-
-            Utils.showNotification('正在加载考研词...', 'info');
-
-            const data = await this._loadData('data/kaoyan-words.json', 'kaoyanData');
-            const count = this._createGroup('考研词', data);
-
-            if (count > 0) {
-                Utils.showNotification(`成功加载考研词·${count} 个新词`, 'success');
-            }
-        } catch (e) {
-            console.error('加载考研词表失败:', e);
-            Utils.showNotification('加载考研词失败: ' + e.message, 'error');
-        }
+        return this.loadPreset('考研词', 'data/kaoyan-words.json', 'kaoyanData', '考研词');
     },
-
-    // ============ 托福词 ============
     async loadToeflWords() {
-        try {
-            if (AppState.groups.some(g => g.name === '托福词')) {
-                Utils.showNotification('托福词已加载，请勿重复添加', 'warning');
-                return;
-            }
-
-            Utils.showNotification('正在加载托福词...', 'info');
-
-            const data = await this._loadData('data/toefl-words.json', 'toeflData');
-            const count = this._createGroup('托福词', data);
-
-            if (count > 0) {
-                Utils.showNotification(`成功加载托福词·${count} 个新词`, 'success');
-            }
-        } catch (e) {
-            console.error('加载托福词表失败:', e);
-            Utils.showNotification('加载托福词失败: ' + e.message, 'error');
-        }
+        return this.loadPreset('托福词', 'data/toefl-words.json', 'toeflData', '托福词');
     },
-
-    // ============ SAT ============
     async loadSatWords() {
-        try {
-            if (AppState.groups.some(g => g.name === 'SAT词')) {
-                Utils.showNotification('SAT词已加载，请勿重复添加', 'warning');
-                return;
-            }
-
-            Utils.showNotification('正在加载SAT词表...', 'info');
-
-            const data = await this._loadData('data/sat-words.json', 'satData');
-            // SAT 默认排除高考词
-            const count = this._createGroup('SAT词', data, null);
-
-            if (count > 0) {
-                Utils.showNotification(`成功加载SAT词·${count} 个新词（已排除已有词）`, 'success');
-            }
-        } catch (e) {
-            console.error('加载SAT词表失败:', e);
-            Utils.showNotification('加载SAT词失败: ' + e.message, 'error');
-        }
-    },
-
-    // ============ 自定义文件导入已合并到 FileManager 文件导入 ============
+        return this.loadPreset('SAT词', 'data/sat-words.json', 'satData', 'SAT词表', {
+            successSuffix: '（已排除已有词）'
+        });
+    }
 };
