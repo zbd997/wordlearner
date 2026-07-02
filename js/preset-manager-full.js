@@ -27,6 +27,8 @@ const PresetManager = {
             data = await new Promise((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
                 xhr.open('GET', url, true);
+                xhr.timeout = 8000; // 8秒超时，避免 file:// 下挂死
+                xhr.ontimeout = () => reject(new Error('加载超时，请检查文件是否存在'));
                 xhr.onload = () => {
                     if (xhr.status === 0 || xhr.status === 200) {
                         try { resolve(JSON.parse(xhr.responseText)); }
@@ -35,7 +37,7 @@ const PresetManager = {
                         reject(new Error(`HTTP ${xhr.status}`));
                     }
                 };
-                xhr.onerror = () => reject(new Error('网络请求失败'));
+                xhr.onerror = () => reject(new Error('网络请求失败（file:// 可能被浏览器阻止）'));
                 xhr.send();
             });
         }

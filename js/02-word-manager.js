@@ -471,6 +471,31 @@ const WordManager = {
                 },
                 onItemClick: (word, index, e, allItems) => {
                     this.handleVirtualListItemClick(word, index, e);
+                },
+                onAfterItemRender: (itemEl, word, index) => {
+                    // 给虚拟列表中每个操作按钮单独绑 touchstart
+                    // 绕过 Android WebView touchstart e.target.closest() 不稳定的问题
+                    itemEl.querySelectorAll('.word-action-btn').forEach(btn => {
+                        btn.addEventListener('touchstart', (e) => {
+                            e.stopPropagation();
+                            const actionBtn = e.currentTarget;
+                            const w = AppState.practiceWords ?
+                                AppState.practiceWords[AppState.currentWordIndex] : word;
+                            if (actionBtn.classList.contains('speak-btn') && typeof VoiceManager !== 'undefined') {
+                                VoiceManager.speak(word.word);
+                            } else if (actionBtn.classList.contains('dict-btn')) {
+                                this.switchToDictionaryAndSearch(word.word);
+                            } else if (actionBtn.classList.contains('edit-btn')) {
+                                this._ensureIndexMap();
+                                const idx = this._indexMap[word.word + '|' + word.translation] ?? index;
+                                this.openEditModal(idx);
+                            } else if (actionBtn.classList.contains('delete-btn')) {
+                                this._ensureIndexMap();
+                                const idx = this._indexMap[word.word + '|' + word.translation] ?? index;
+                                this.deleteWord(idx);
+                            }
+                        }, { passive: true });
+                    });
                 }
             });
         }

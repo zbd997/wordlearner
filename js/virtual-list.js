@@ -51,6 +51,7 @@ const VirtualList = {
             endIndex: 0,
             renderItem: options.renderItem || null,
             onItemClick: options.onItemClick || null,
+            onAfterItemRender: options.onAfterItemRender || null,
             scrollListener: null
         };
 

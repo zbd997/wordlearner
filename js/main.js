@@ -292,12 +292,30 @@ function initializeApp() {
 
         if (DOM.clearBtn) DOM.clearBtn.addEventListener('click', () => WordManager.clearInput());
 
-        if (DOM.loadGaokaoBtn) DOM.loadGaokaoBtn.addEventListener('click', () => PresetManager.loadGaokaoWords());
-        if (DOM.loadCET4Btn) DOM.loadCET4Btn.addEventListener('click', () => PresetManager.loadCET4Words());
-        if (DOM.loadCET6Btn) DOM.loadCET6Btn.addEventListener('click', () => PresetManager.loadCET6Words());
-        if (DOM.loadKaoyanBtn) DOM.loadKaoyanBtn.addEventListener('click', () => PresetManager.loadKaoyanWords());
-        if (DOM.loadToeflBtn) DOM.loadToeflBtn.addEventListener('click', () => PresetManager.loadToeflWords());
-        if (DOM.loadSatBtn) DOM.loadSatBtn.addEventListener('click', () => PresetManager.loadSatWords());
+        if (DOM.loadGaokaoBtn) {
+            DOM.loadGaokaoBtn.addEventListener('click', () => PresetManager.loadGaokaoWords());
+            DOM.loadGaokaoBtn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadGaokaoWords(); }, { passive: false });
+        }
+        if (DOM.loadCET4Btn) {
+            DOM.loadCET4Btn.addEventListener('click', () => PresetManager.loadCET4Words());
+            DOM.loadCET4Btn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadCET4Words(); }, { passive: false });
+        }
+        if (DOM.loadCET6Btn) {
+            DOM.loadCET6Btn.addEventListener('click', () => PresetManager.loadCET6Words());
+            DOM.loadCET6Btn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadCET6Words(); }, { passive: false });
+        }
+        if (DOM.loadKaoyanBtn) {
+            DOM.loadKaoyanBtn.addEventListener('click', () => PresetManager.loadKaoyanWords());
+            DOM.loadKaoyanBtn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadKaoyanWords(); }, { passive: false });
+        }
+        if (DOM.loadToeflBtn) {
+            DOM.loadToeflBtn.addEventListener('click', () => PresetManager.loadToeflWords());
+            DOM.loadToeflBtn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadToeflWords(); }, { passive: false });
+        }
+        if (DOM.loadSatBtn) {
+            DOM.loadSatBtn.addEventListener('click', () => PresetManager.loadSatWords());
+            DOM.loadSatBtn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadSatWords(); }, { passive: false });
+        }
 
         if (DOM.fileInput) DOM.fileInput.addEventListener('change', (e) => {
         if (typeof FileManager !== 'undefined') {
