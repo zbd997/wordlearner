@@ -285,7 +285,11 @@ const NotificationManager = {
         // APK 环境：走原生通知桥（最可靠，后台/锁屏都能弹）
         if (this._isAPK()) {
             if (AndroidNotification.hasPermission()) {
-                AndroidNotification.showNotification(title, body);
+                try {
+                    AndroidNotification.showNotification(title, body);
+                } catch (e) {
+                    console.error('原生通知失败:', e);
+                }
             }
             return;
         }

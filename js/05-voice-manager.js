@@ -254,7 +254,13 @@ const VoiceManager = {
     },
     
     stopAllAudio() {
-        speechSynthesis.cancel();
+        try {
+            if (typeof speechSynthesis !== 'undefined' && speechSynthesis.cancel) {
+                speechSynthesis.cancel();
+            }
+        } catch (e) {
+            // 某些 Android WebView speechSynthesis 存在但方法抛异常
+        }
         
         if (DOM.audioPlayer) {
             DOM.audioPlayer.pause();

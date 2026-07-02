@@ -189,12 +189,17 @@ function showConfirm(text) {
             DOM.confirmModal.classList.remove('active');
             document.body.style.overflow = '';
             DOM.confirmModalCancel.removeEventListener('click', onCancel);
+            DOM.confirmModalCancel.removeEventListener('touchstart', onCancelTouch);
             DOM.confirmModalOk.removeEventListener('click', onOk);
+            DOM.confirmModalOk.removeEventListener('touchstart', onOkTouch);
             DOM.confirmModal.removeEventListener('click', onBackdrop);
+            document.removeEventListener('keydown', onKeydown);
         };
 
         const onCancel = () => { cleanup(); resolve(false); };
         const onOk = () => { cleanup(); resolve(true); };
+        const onCancelTouch = (e) => { e.preventDefault(); onCancel(); };
+        const onOkTouch = (e) => { e.preventDefault(); onOk(); };
         const onBackdrop = (e) => {
             if (e.target === DOM.confirmModal) {
                 cleanup();
@@ -203,7 +208,9 @@ function showConfirm(text) {
         };
 
         DOM.confirmModalCancel.addEventListener('click', onCancel);
+        DOM.confirmModalCancel.addEventListener('touchstart', function(e) { e.preventDefault(); onCancel(); }, { passive: false });
         DOM.confirmModalOk.addEventListener('click', onOk);
+        DOM.confirmModalOk.addEventListener('touchstart', function(e) { e.preventDefault(); onOk(); }, { passive: false });
         DOM.confirmModal.addEventListener('click', onBackdrop);
 
         // 快捷键: Enter=确定, Escape=取消
