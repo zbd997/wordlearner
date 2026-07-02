@@ -23,6 +23,9 @@ jobs:
 
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: 8.6
+        cache-disabled: true
 
     - name: Generate Gradle Wrapper
       working-directory: android
@@ -55,8 +58,7 @@ jobs:
       env:
         VERSION_CODE: ${{ github.run_number }}
         VERSION_NAME: 0.1.${{ github.run_number }}
-      run: |
-        ./gradlew assembleDebug --no-daemon --console=plain
+      run: ./gradlew assembleDebug --no-daemon --console=plain
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
