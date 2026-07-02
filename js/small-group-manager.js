@@ -5,12 +5,18 @@ const SmallGroupManager = {
     // 获取某个大分组的设置
     getGroupSettings(groupId) {
         const data = localStorage.getItem(this.STORAGE_KEY_PREFIX + groupId);
-        return data ? JSON.parse(data) : null;
+        if (!data) return null;
+        try { return JSON.parse(data); }
+        catch (e) { return null; }
     },
 
     // 保存某个大分组的设置
     saveGroupSettings(groupId, settings) {
-        localStorage.setItem(this.STORAGE_KEY_PREFIX + groupId, JSON.stringify(settings));
+        try {
+            localStorage.setItem(this.STORAGE_KEY_PREFIX + groupId, JSON.stringify(settings));
+        } catch (e) {
+            console.warn('保存分组设置失败:', e);
+        }
     },
 
     // 删除某个大分组的设置

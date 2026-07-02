@@ -28,7 +28,11 @@ const NotificationManager = {
 
     // 保存设置
     save(settings) {
-        localStorage.setItem(this.KEY, JSON.stringify(settings));
+        try {
+            localStorage.setItem(this.KEY, JSON.stringify(settings));
+        } catch (e) {
+            console.warn('保存通知设置失败:', e);
+        }
     },
 
     // 检测是否为 APK WebView 环境（file:// 协议 + AndroidNotification 桥）
@@ -83,12 +87,20 @@ const NotificationManager = {
         return false;
     },
 
-    // 原生权限授权后的回调（从 Java 端调用）
+    // Android 原生权限回调（由 Java 端 `AndroidNotification.onPermissionResult` 调用）
     _onPermissionGranted() {
         const settings = this.load();
         if (settings.enabled) {
             this._restoreTimers(settings);
             AppState.showToast('通知权限已授予，提醒功能可用', 'success');
+        } else {
+            // toggle() 时未保存 enabled=true，权限回调后补激活
+            settings.enabled = true;
+            this.save(settings);
+            this._restoreTimers(settings);
+            this.init().then(() => {
+                AppState.showToast('通知权限已授予，提醒功能已开启', 'success');
+            });
         }
     },
 
@@ -104,10 +116,10 @@ const NotificationManager = {
                 if (!AndroidNotification.hasPermission()) {
                     AndroidNotification.requestPermission();
                     AppState.showToast('请在通知弹窗中允许', 'info');
-                    settings.enabled = false;
-                    this.save(settings);
-                    return false;
+                    return false;  // 不保存 false，等回调处理
                 }
+                settings.enabled = true;
+                this.save(settings);
                 await this.init();
                 AppState.showToast('学习提醒已开启', 'success');
                 return true;
