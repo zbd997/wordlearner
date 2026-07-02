@@ -23,13 +23,19 @@ jobs:
 
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
-      with:
-        gradle-version: 8.6
-        cache-disabled: true
 
     - name: Generate Gradle Wrapper
       working-directory: android
       run: gradle wrapper --gradle-version 8.6
+
+    # 缓存 debug keystore — 第一次由 Gradle 自动生成，后续复用
+    # 确保每次 APK 签名一致，支持覆盖安装升级
+    - name: Restore cached debug keystore
+      id: cache-keystore
+      uses: actions/cache@v4
+      with:
+        path: ~/.android/debug.keystore
+        key: android-debug-keystore-v1
 
     - name: Sync web files to Android assets
       run: |
@@ -44,36 +50,12 @@ jobs:
         cp data/*.json android/app/src/main/assets/www/data/
         echo "Sync complete: $(find android/app/src/main/assets/www -type f | wc -l) files"
 
-    # 缓存的 debug keystore：第一次生成后缓存，后续复用，
-    # 确保每次 APK 签名一致，支持覆盖安装更新
-    - name: Restore cached debug keystore
-      id: cache-keystore
-      uses: actions/cache@v4
-      with:
-        path: android/app/ci-debug.keystore
-        key: ci-debug-keystore-v1
-
-    - name: Generate debug keystore (first run only)
-      if: steps.cache-keystore.outputs.cache-hit != 'true'
-      run: |
-        keytool -genkey -v -keystore android/app/ci-debug.keystore \
-          -alias androiddebugkey -keyalg RSA -keysize 2048 \
-          -validity 10000 -storepass android -keypass android \
-          -dname "CN=Android Debug, O=Android, C=US" -noprompt
-        echo "Generated new debug keystore"
-
     - name: Build Android APK
       working-directory: android
       env:
         VERSION_CODE: ${{ github.run_number }}
         VERSION_NAME: 0.1.${{ github.run_number }}
       run: |
-        # 把 CI keystore 放到标准 debug 位置
-        mkdir -p ~/.android
-        if [ -f app/ci-debug.keystore ]; then
-          cp app/ci-debug.keystore ~/.android/debug.keystore
-          echo "Using CI debug keystore (same key across builds)"
-        fi
         ./gradlew assembleDebug --no-daemon --console=plain
 
     - name: Upload APK Artifact
