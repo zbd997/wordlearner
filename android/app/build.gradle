@@ -1,12 +1,12 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.example.wordlearner"
+    namespace "zn.zbd997.wordlearner"
     compileSdkVersion 34
     buildToolsVersion "34.0.0"
 
     defaultConfig {
-        applicationId "com.example.wordlearner"
+        applicationId "zn.zbd997.wordlearner"
         minSdkVersion 21
         targetSdkVersion 34
         versionCode System.getenv('VERSION_CODE')?.toInteger() ?: 1
