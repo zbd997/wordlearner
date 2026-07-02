@@ -215,7 +215,7 @@ at hand,在手边"></textarea>
                             </div>
 
                             <div class="create-group-form">
-                                <input type="text" id="newGroupName" class="create-group-input"
+                                <input type="text" id="newGroupName" class="create-group-input" autocomplete="off"
                                        placeholder="输入分组名称，如：考研核心词汇、日常用语...">
                                 <button id="createGroupBtn" class="btn btn-primary">
                                     <span>➕</span>创建
@@ -447,7 +447,7 @@ at hand,在手边"></textarea>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
                         <h2 style="margin-bottom: 0;">单词列表</h2>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <input type="text" id="searchInput" placeholder="🔍 搜索..."
+                            <input type="text" id="searchInput" placeholder="🔍 搜索..." inputmode="search" enterkeyhint="search" autocomplete="off"
                                    style="padding: 8px 12px; border: 2px solid var(--border-color); border-radius: 6px; min-width: 150px; flex: 1; color: var(--text-color); background: rgba(0, 0, 0, 0.03);">
                             <button id="clearSearchBtn" class="btn btn-secondary btn-small">清除</button>
                         </div>
@@ -771,7 +771,7 @@ at hand,在手边"></textarea>
                 </div>
 
                 <div class="answer-section">
-                    <input type="text" class="answer-input" id="answerInput" placeholder="按下Enter键快速提交答案..." autocomplete="off">
+                    <input type="text" class="answer-input" id="answerInput" placeholder="输入答案..." inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false">
 
                     <div class="feedback" id="feedback"></div>
                     <button id="helpLetterBtn" class="btn btn-small" style="display: none; margin-top: 8px; width: 100%;">🔤 提示下一个字母</button>
@@ -975,7 +975,7 @@ at hand,在手边"></textarea>
                         </select>
                         <div id="smallGroupSizeWrapper" style="display: flex; align-items: center; gap: 5px;">
                             <span style="font-size: 13px;">每组:</span>
-                            <input type="number" id="smallGroupSizeInput" class="rule-input" value="50" min="5" max="500" style="width: 60px; padding: 6px; font-size: 13px;">
+                            <input type="number" id="smallGroupSizeInput" class="rule-input" value="50" min="5" max="500" inputmode="numeric" style="width: 60px; padding: 6px; font-size: 13px;">
                             <span style="font-size: 13px;">词</span>
                         </div>
                     </div>
@@ -1004,7 +1004,7 @@ at hand,在手边"></textarea>
         <div class="modal-content">
             <h3 style="text-align: center; margin-bottom: 15px;">重命名分组</h3>
             <p style="margin-bottom: 10px; color: var(--text-secondary); text-align: center;">请输入新的分组名称：</p>
-            <input type="text" id="renameGroupInput" class="filename-input" placeholder="请输入新的分组名称">
+            <input type="text" id="renameGroupInput" class="filename-input" placeholder="请输入新的分组名称" autocomplete="off">
             <div style="margin-top: 15px; color: var(--text-secondary); font-size: 14px; text-align: center;">
                 <p>分组名称不能与其他分组重复</p>
             </div>
@@ -1023,12 +1023,12 @@ at hand,在手边"></textarea>
             <form class="edit-form" id="editWordForm">
                 <div class="edit-form-group">
                     <label for="editWordInput">单词/短语：</label>
-                    <input type="text" id="editWordInput" required>
+                    <input type="text" id="editWordInput" required autocomplete="off" spellcheck="false" autocapitalize="off">
                 </div>
 
                 <div class="edit-form-group">
                     <label for="editTranslationInput">翻译：</label>
-                    <input type="text" id="editTranslationInput" required>
+                    <input type="text" id="editTranslationInput" required autocomplete="off">
                 </div>
 
                 <div class="controls-group" style="margin-top: 20px;">

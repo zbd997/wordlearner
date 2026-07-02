@@ -227,6 +227,20 @@ const PracticeManager = {
         this._cancelAutoAdvance();
         
         DOM.answerInput.focus();
+        
+        // 移动端键盘适配：键盘弹起时确保输入框可见
+        if (window.visualViewport) {
+            this._viewportHandler = () => {
+                if (DOM.answerInput && DOM.practiceModal) {
+                    const inputRect = DOM.answerInput.getBoundingClientRect();
+                    const vpBottom = window.visualViewport.height;
+                    if (inputRect.bottom > vpBottom) {
+                        DOM.answerInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            };
+            window.visualViewport.addEventListener('resize', this._viewportHandler);
+        }
     },
 
     // 閸氼垰濮╃拋鈩冩閸?
@@ -806,6 +820,12 @@ const PracticeManager = {
         if (this._speakTimeout) {
             clearTimeout(this._speakTimeout);
             this._speakTimeout = null;
+        }
+
+        // 移动端键盘适配清理
+        if (this._viewportHandler && window.visualViewport) {
+            window.visualViewport.removeEventListener('resize', this._viewportHandler);
+            this._viewportHandler = null;
         }
 
         if (typeof VoiceManager !== 'undefined') {

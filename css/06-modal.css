@@ -962,10 +962,20 @@
     }
 }
 
-/* ==================== 确认弹窗 ==================== */
+/* ==================== 确认弹窗（移动端兼容） ==================== */
 
 #confirmModal {
     z-index: 2500;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* 没有 backdrop-filter 的 fallback（某些Android WebView backdrop-filter 会破坏触摸事件） */
+@media (-webkit-max-device-pixel-ratio: 1.9), (resolution: 1dppx) {
+    #confirmModal {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
 }
 
 .confirm-modal-content {
