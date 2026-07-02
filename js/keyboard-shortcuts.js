@@ -190,7 +190,6 @@ const KeyboardShortcuts = {
     init() {
         this.setupKeyboardListener();
         this.createHelpModal();
-        console.log('KeyboardShortcuts: 快捷键支持已初始化');
     },
 
     // 设置键盘监听
@@ -323,7 +322,6 @@ const KeyboardShortcuts = {
                 this.choiceSelect(parseInt(actionParam));
                 break;
             default:
-                console.log('KeyboardShortcuts: 未知动作', action);
         }
     },
 

@@ -15,7 +15,6 @@ const ModuleRegistry = {
     register(name, module, deps = []) {
         this.modules.set(name, module);
         this.dependencies.set(name, deps);
-        console.log(`ModuleRegistry: 模块 "${name}" 已注册`);
     },
     
     // 获取模块
@@ -60,7 +59,6 @@ const ModuleRegistry = {
     
     // 初始化所有模块
     async initAll() {
-        console.log('ModuleRegistry: 开始初始化所有模块');
         
         const order = this.getInitOrder();
         
@@ -68,7 +66,6 @@ const ModuleRegistry = {
             await this.init(name);
         }
         
-        console.log('ModuleRegistry: 所有模块初始化完成');
     },
     
     // 获取初始化顺序
@@ -135,7 +132,6 @@ const autoRegisterModules = () => {
         }
     }
     
-    console.log('ModuleRegistry: 自动注册完成，共注册', ModuleRegistry.modules.size, '个模块');
 };
 
 // DOM加载完成后自动注册

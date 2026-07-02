@@ -16,7 +16,6 @@ const ErrorHandler = {
     init() {
         this.setupGlobalErrorHandlers();
         this.setupUnhandledRejectionHandler();
-        console.log('ErrorHandler: 全局错误处理已初始化');
     },
 
     // 设置全局错误处理器
@@ -215,7 +214,6 @@ const ErrorHandler = {
 
     // 报告错误（可扩展为发送到服务器）
     reportError(errorInfo) {
-        console.log('ErrorHandler: 准备上报错误', errorInfo);
     },
 
     // 创建自定义错误

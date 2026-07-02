@@ -90,10 +90,7 @@ const WordManager = {
 
             // === 初始化间隔重复数据 ===
             if (typeof SpacedRepetition !== 'undefined') {
-                const initialized = SpacedRepetition.initReviewData(uniqueWords);
-                if (initialized > 0) {
-                    console.log(`已初始化 ${initialized} 个单词的复习数据`);
-                }
+                SpacedRepetition.initReviewData(uniqueWords);
             }
 
             AppState.wordList = uniqueWords;
