@@ -565,7 +565,7 @@ const WordManager = {
             const checkbox = e.target.closest('.virtual-list-item')?.querySelector('.word-checkbox');
             const wordItem = e.target.closest('.word-item');
             if (checkbox) {
-                checkbox.checked = AppState.wordList[originalIndex].selected;
+                checkbox.checked = AppState.wordList[realIndex].selected;
             }
             if (wordItem) {
                 wordItem.classList.toggle('selected');
