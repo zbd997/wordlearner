@@ -178,7 +178,7 @@ public class MainActivity extends AppCompatActivity {
         webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
             Log.d(TAG, "Download requested: " + url);
             Toast.makeText(MainActivity.this, "文件将开始下载", Toast.LENGTH_SHORT).show();
-    }
+        });
 
     // ==================== 原生通知桥 ====================
     private class NotificationBridge {
