@@ -235,6 +235,7 @@ function initEnhancedFeatures() {
     const originalRender = WordManager.renderWordList;
     
     WordManager.renderWordList = function(searchQuery = '') {
+        WordManager.currentFilter = searchQuery;
         let wordsToShow = AppState.wordList;
         
         if (searchQuery && searchQuery.trim()) {

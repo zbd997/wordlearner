@@ -395,7 +395,7 @@ function initializeApp() {
     // ==================== 批量操作按钮 ====================
         if (DOM.selectAllBtn) DOM.selectAllBtn.addEventListener('click', () => {
         AppState.wordList.forEach(w => w.selected = true);
-        WordManager.renderWordList();
+        WordManager.renderWordList(WordManager.currentFilter);
         Utils.saveToLocalStorage();
         updateStatistics();
         updatePracticeCountMax();
@@ -403,7 +403,7 @@ function initializeApp() {
 
         if (DOM.deselectAllBtn) DOM.deselectAllBtn.addEventListener('click', () => {
         AppState.wordList.forEach(w => w.selected = false);
-        WordManager.renderWordList();
+        WordManager.renderWordList(WordManager.currentFilter);
         Utils.saveToLocalStorage();
         updateStatistics();
         updatePracticeCountMax();

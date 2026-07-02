@@ -112,7 +112,7 @@ const Utils = {
                 const data = JSON.parse(savedData);
                 
                 // === 数据迁移 ===
-                if (data.version) {
+                if (data._version) {
                     // 预留给未来迁移逻辑
                 }
                 

@@ -45,8 +45,8 @@ const WordEditor = {
         
         Utils.saveToLocalStorage();
         
-        // 更新UI
-        WordManager.renderWordList();
+        // 更新UI，保持搜索状态
+        WordManager.renderWordList(WordManager.currentFilter);
         
         // 如果是从分组编辑的，刷新分组视图
         if (AppState.editingGroupId !== null) {
