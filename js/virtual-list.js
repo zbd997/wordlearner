@@ -105,6 +105,12 @@ const VirtualList = {
         list.items = items;
         list.filteredItems = filteredItems || items;
 
+        // 首次设置数据时计算可视区范围，否则 start/end 都是 0，会出现空列表。
+        list.startIndex = 0;
+        list.endIndex = Math.min(list.filteredItems.length,
+            Math.ceil((list.container.clientHeight || 400) / list.itemHeight) + 2 * list.bufferItems);
+        list.container.scrollTop = 0;
+
         this.updatePhantomHeight(listId);
         this.render(listId);
     },

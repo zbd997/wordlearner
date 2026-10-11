@@ -66,8 +66,8 @@ const PracticeManager = {
                 }
                 selectedWords = [...smallGroupWords];
             } else {
-                Utils.showNotification('请先选择一个小分组', 'warning');
-                return;
+                // “整个分组”是合法选择，未选择具体小分组时练习大分组全部词条。
+                selectedWords = group.wordIndexes.map(i => AppState.wordList[i]).filter(Boolean);
             }
             const excludeMastered = DOM.excludeMastered?.checked;
             if (excludeMastered) {
@@ -93,11 +93,15 @@ const PracticeManager = {
             return;
         }
 
-        const practiceCount = parseInt(DOM.practiceCount.value) || 10;
+        const practiceCount = Math.max(1, Math.min(parseInt(DOM.practiceCount.value) || 10, selectedWords.length));
+        if (DOM.practiceCount) DOM.practiceCount.value = String(practiceCount);
         AppState.practiceWords = [...selectedWords];
 
-        if (AppState.practiceWords.length > practiceCount) {
+        const practiceOrder = DOM.practiceOrder?.value || 'sequential';
+        if (practiceOrder === 'random') {
             AppState.practiceWords = this.shuffleArray(AppState.practiceWords).slice(0, practiceCount);
+        } else if (AppState.practiceWords.length > practiceCount) {
+            AppState.practiceWords = AppState.practiceWords.slice(0, practiceCount);
         }
 
         AppState.currentWordIndex = 0;
@@ -880,34 +884,23 @@ const PracticeManager = {
 
         this.showResultModal(session);
 
-        // 结束练习 - 更新SR统计
-        if (typeof WordManager !== 'undefined' && WordManager.updateSRStats) {
-            WordManager.updateSRStats();
-        }
-
-        Utils.saveToLocalStorage();
-
-        // 绘制学习趋势图
-        if (typeof drawTrendChart !== 'undefined') {
-            drawTrendChart();
-        }
-
-        // 更新连续学习天数
-        if (typeof updateStreakDisplay !== 'undefined') {
-            updateStreakDisplay();
-        }
-
-        // 显示错题总结
-        if (typeof NotificationManager !== 'undefined') {
-            NotificationManager.checkDueWords();
-        }
-
-        if (typeof updateStatistics !== 'undefined') {
-            updateStatistics();
-        }
-
-        if (typeof HistoryManager !== 'undefined') {
-            HistoryManager.renderHistory();
+        // 结果弹窗先显示。统计、趋势图和本地存储可能遍历数千个词条，
+        // 放到下一帧空闲时间执行，避免点击结束后界面冻结。
+        const refreshAfterPractice = () => {
+            if (typeof WordManager !== 'undefined' && WordManager.updateSRStats) {
+                WordManager.updateSRStats();
+            }
+            Utils.saveToLocalStorage();
+            if (typeof drawTrendChart !== 'undefined') drawTrendChart();
+            if (typeof updateStreakDisplay !== 'undefined') updateStreakDisplay();
+            if (typeof NotificationManager !== 'undefined') NotificationManager.checkDueWords();
+            if (typeof updateStatistics !== 'undefined') updateStatistics();
+            if (typeof HistoryManager !== 'undefined') HistoryManager.renderHistory();
+        };
+        if (typeof requestIdleCallback === 'function') {
+            requestIdleCallback(refreshAfterPractice, { timeout: 500 });
+        } else {
+            setTimeout(refreshAfterPractice, 0);
         }
     },
 

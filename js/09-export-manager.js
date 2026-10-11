@@ -20,7 +20,7 @@ const ExportManager = {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `单词学习系统备份_${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `单词学习系统备份_${Utils.formatDateKey()}.json`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);

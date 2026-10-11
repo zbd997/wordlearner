@@ -86,12 +86,12 @@ const SpacedRepetition = {
             data.interval = Math.max(1, Math.round(data.interval * data.easeFactor));
         }
 
-        data.lastReviewDate = today.toISOString().split('T')[0];
+        data.lastReviewDate = Utils.formatDateKey(today);
 
         // 计算下次复习日
         const nextDate = new Date(today);
         nextDate.setDate(nextDate.getDate() + data.interval);
-        data.nextReviewDate = nextDate.toISOString().split('T')[0];
+        data.nextReviewDate = Utils.formatDateKey(nextDate);
 
         // 更新掌握状态
         word.learned = data.streak >= 3 && data.interval >= 7;
@@ -115,7 +115,7 @@ const SpacedRepetition = {
     getDueWords(wordList) {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        const todayStr = today.toISOString().split('T')[0];
+        const todayStr = Utils.formatDateKey(today);
 
         return wordList.filter(word => {
             if (!word.reviewData) return false;
@@ -176,7 +176,7 @@ const SpacedRepetition = {
             else learning++;
 
             if (data.nextReviewDate) {
-                const today = new Date().toISOString().split('T')[0];
+                const today = Utils.formatDateKey();
                 if (data.nextReviewDate <= today) dueToday++;
             }
         });

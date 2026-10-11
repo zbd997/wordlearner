@@ -112,11 +112,14 @@ function initDOM() {
     // 练习控制
     DOM.practiceMode = document.getElementById('practiceMode');
     DOM.practiceDirection = document.getElementById('practiceDirection');
+    DOM.practiceOrder = document.getElementById('practiceOrder');
     DOM.practiceHint = document.getElementById('practiceHint');
     DOM.practiceScope = document.getElementById('practiceScope');
     DOM.practiceGroupSelect = document.getElementById('practiceGroupSelect');
     DOM.practiceSmallGroupSelect = document.getElementById('practiceSmallGroupSelect');
     DOM.practiceCount = document.getElementById('practiceCount');
+    DOM.practiceCountMinus = document.getElementById('practiceCountMinus');
+    DOM.practiceCountPlus = document.getElementById('practiceCountPlus');
     DOM.checkAnswerBtn = document.getElementById('checkAnswerBtn');
     DOM.showAnswerBtn = document.getElementById('showAnswerBtn');
     DOM.nextWordBtn = document.getElementById('nextWordBtn');
@@ -196,6 +199,11 @@ function initDOM() {
     DOM.clearMasteredBtn = document.getElementById('clearMasteredBtn');
     DOM.clearSearchBtn = document.getElementById('clearSearchBtn');
     DOM.closeGroupManageBtn = document.getElementById('closeGroupManageBtn');
+    DOM.closeGroupManageTopBtn = document.getElementById('closeGroupManageTopBtn');
+    ['groupWorkspaceBody', 'groupContextLabel', 'showAllGroupWordsBtn', 'groupSearchInput',
+     'clearGroupSearchBtn', 'groupViewSummary', 'groupPagination', 'practiceCurrentGroupBtn'].forEach(id => {
+        DOM[id] = document.getElementById(id);
+    });
     DOM.closeModalBtn = document.getElementById('closeModalBtn');
     DOM.createGroupBtn = document.getElementById('createGroupBtn');
     DOM.deselectAllBtn = document.getElementById('deselectAllBtn');
@@ -250,6 +258,13 @@ function initDOM() {
     DOM.srFilterDueBtn = document.getElementById('srFilterDueBtn');
     DOM.srResetBtn = document.getElementById('srResetBtn');
     DOM.streakContainer = document.getElementById('streakContainer');
+    DOM.dailyGoalTarget = document.getElementById('dailyGoalTarget');
+    DOM.dailyGoalProgress = document.getElementById('dailyGoalProgress');
+    DOM.dailyGoalCount = document.getElementById('dailyGoalCount');
+    DOM.dailyGoalStatus = document.getElementById('dailyGoalStatus');
+    DOM.dailyGoalCaption = document.getElementById('dailyGoalCaption');
+    DOM.dailyGoalPracticeBtn = document.getElementById('dailyGoalPracticeBtn');
+
     DOM.testVoiceBtn = document.getElementById('testVoiceBtn');
     DOM.trendChart = document.getElementById('trendChart');
     DOM.trendStats = document.getElementById('trendStats');

@@ -157,7 +157,7 @@ const WordManager = {
         const container = DOM.srScheduleChart;
         if (!container) return;
 
-        const today = new Date().toISOString().split('T')[0];
+        const today = Utils.formatDateKey();
         const days = ['今天', '明天', '+2天', '+3天', '+4天', '+5天', '+6天'];
         const maxVal = 5; // 最小值防止除以0
         
@@ -165,7 +165,7 @@ const WordManager = {
         const counts = days.map((_, offset) => {
             const date = new Date();
             date.setDate(date.getDate() + offset);
-            const dateStr = date.toISOString().split('T')[0];
+            const dateStr = Utils.formatDateKey(date);
             return AppState.wordList.filter(w => {
                 const rd = w.reviewData && w.reviewData.nextReviewDate;
                 return rd && rd <= dateStr && rd >= today;

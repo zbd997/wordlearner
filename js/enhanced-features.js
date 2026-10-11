@@ -1,8 +1,11 @@
 // ==================== 词典管理器 ====================
 const DictionaryManager = {
+    cache: new Map(),
+    activeController: null,
     async searchWord(word) {
         const resultDiv = DOM.dictionaryResult;
-        if (!word.trim()) {
+        word = word.trim();
+        if (!word) {
             resultDiv.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--warning-color);">请输入要查询的单词</div>';
             return;
         }
@@ -10,9 +13,23 @@ const DictionaryManager = {
         // 记录搜索历史
         this.recordSearch(word.trim());
 
+        const key = word.toLowerCase();
+        if (this.cache.has(key)) {
+            this.renderResult(this.cache.get(key), true);
+            return;
+        }
+
+        // 当前词表已有释义时立即展示，避免用户等待在线接口。
+        const localWord = AppState.wordList.find(item => String(item.word || '').toLowerCase() === key);
+        if (localWord) this.renderLocalResult(localWord);
+        else this.showLoading(word);
+
         try {
+            if (this.activeController) this.activeController.abort();
+            this.activeController = typeof AbortController !== 'undefined' ? new AbortController() : null;
             const freeDictResult = await this.searchFreeDictionary(word);
             if (freeDictResult) {
+                this.cache.set(key, freeDictResult);
                 this.renderResult(freeDictResult);
                 return;
             }
@@ -25,7 +42,11 @@ const DictionaryManager = {
 
     async searchFreeDictionary(word) {
         try {
-            const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word.trim())}`);
+            const timeout = setTimeout(() => this.activeController?.abort(), 6500);
+            const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word.trim())}`, {
+                signal: this.activeController?.signal
+            });
+            clearTimeout(timeout);
             if (!response.ok) return null;
 
             const data = await response.json();
@@ -53,6 +74,20 @@ const DictionaryManager = {
         } catch (e) {
         }
         return null;
+    },
+
+    showLoading(word) {
+        if (!DOM.dictionaryResult) return;
+        DOM.dictionaryResult.innerHTML = `<div class="dictionary-loading"><span class="dictionary-spinner"></span><span>正在查询 “${Utils.escapeHtml(word)}”…</span></div>`;
+    },
+
+    renderLocalResult(word) {
+        const resultDiv = DOM.dictionaryResult;
+        if (!resultDiv) return;
+        resultDiv.innerHTML = `<div class="dictionary-result"><div class="dictionary-word">${Utils.escapeHtml(word.word)}</div>
+            ${word.phonetic ? `<div class="dictionary-phonetic">${Utils.escapeHtml(word.phonetic)}</div>` : ''}
+            <div class="dictionary-definitions"><div class="dictionary-definition"><span class="dictionary-pos">词库</span><span class="dictionary-meaning">${Utils.escapeHtml(word.translation || '暂无释义')}</span></div></div>
+            <p class="dictionary-source-hint">正在尝试获取在线词典的例句和音标…</p></div>`;
     },
 
     showYoudaoWeb(word) {
@@ -121,7 +156,7 @@ const DictionaryManager = {
                 </div>
             </div>
         `;
-        html += '</div>';
+        html += '<div class="dictionary-source-hint">在线词典结果已缓存，下次查询将立即显示。</div></div>';
         resultDiv.innerHTML = html;
     },
 
@@ -231,74 +266,7 @@ function highlightText(text, query) {
 
 // ==================== 初始化增强功能 ====================
 function initEnhancedFeatures() {
-    // 增强单词列表搜索（带模糊搜索）
-    const originalRender = WordManager.renderWordList;
-    
-    WordManager.renderWordList = function(searchQuery = '') {
-        WordManager.currentFilter = searchQuery;
-        let wordsToShow = AppState.wordList;
-        
-        if (searchQuery && searchQuery.trim()) {
-            const query = searchQuery.toLowerCase().trim();
-            wordsToShow = AppState.wordList.filter(word => 
-                word.word.toLowerCase().includes(query) || 
-                word.translation.toLowerCase().includes(query)
-            );
-        }
-        
-        const wordListDiv = DOM.wordListContainer;
-                if (DOM.wordCount) {
-            DOM.wordCount.textContent = `${wordsToShow.length} 个单词`;
-        }
-
-        if (wordsToShow.length === 0) {
-            wordListDiv.innerHTML = `
-                <div style="text-align: center; padding: 30px; color: var(--text-secondary);">
-                    <div style="font-size: 36px; margin-bottom: 15px;">📚</div>
-                    <p>没有找到匹配的单词</p>
-                </div>
-            `;
-            return;
-        }
-
-        wordListDiv.innerHTML = wordsToShow.map((word, idx) => {
-            const originalIndex = AppState.wordList.indexOf(word);
-            const indexToUse = originalIndex >= 0 ? originalIndex : idx;
-            
-            // 生成状态徽章HTML
-            let statusBadge = '';
-            if (word.learned) {
-                statusBadge = '<span class="word-status-badge learned" title="已掌握">✓</span>';
-            } else if (word.reviewCount && word.reviewCount > 0) {
-                statusBadge = `<span class="word-status-badge reviewed" title="已练习 ${word.reviewCount} 次">${word.reviewCount}</span>`;
-            }
-            
-            return `
-                <div class="word-item ${word.selected ? 'selected' : ''}" data-index="${indexToUse}">
-                    <input type="checkbox" class="word-checkbox" ${word.selected ? 'checked' : ''}>
-                    <div class="word-content">
-                        ${word.phonetic ? `<div class="word-phonetic">${word.phonetic}</div>` : ''}
-                        <div class="word-text">
-                            ${highlightText(word.word, searchQuery)}
-                            ${statusBadge}
-                        </div>
-                        <div class="word-translation">${highlightText(word.translation, searchQuery)}</div>
-                        ${word.lastReviewed ? `
-                            <div class="word-last-reviewed" title="最后复习时间">
-                                复习: ${new Date(word.lastReviewed).toLocaleDateString()}
-                            </div>
-                        ` : ''}
-                    </div>
-                    <div class="word-actions">
-                        <button class="word-action-btn speak-btn" title="朗读">🔊</button>
-                        <button class="word-action-btn dict-btn" title="查词典">📖</button>
-                        <button class="word-action-btn edit-btn" title="编辑">✏️</button>
-                        <button class="word-action-btn delete-btn" title="删除">🗑️</button>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        // 事件已由 WordManager.bindWordItemEvents 的事件委托统一处理，不重复绑定
-    };
+    // 单词列表由 WordManager 的虚拟列表统一渲染。旧版这里覆盖 renderWordList，
+    // 会对 3500/托福词表一次性生成全部 DOM，是标签切换和滚动卡顿的主要原因。
+    // 搜索高亮保留为独立工具，不再覆盖核心渲染器。
 }

@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="css/08-wrongbook.css">
     <link rel="stylesheet" href="css/09-voice.css">
     <link rel="stylesheet" href="css/10-responsive.css">
+    <link rel="stylesheet" href="css/11-polish.css">
 
     <!-- 尽早注册 Service Worker，确保通知通道就绪 -->
     <script>
@@ -42,11 +43,16 @@
     <div class="main-container" style="display:none">
         <!-- 头部 -->
         <header>
-            <div class="header-controls">
-                <button class="theme-toggle" id="themeToggle" title="切换主题">🌙</button>
+            <div class="header-inner">
+                <div class="header-title"><h1>智能单词学习系统 v1.00</h1><p class="subtitle">轻松记词，持续进步</p></div>
+                <div class="header-controls"><button class="theme-toggle" id="themeToggle" title="切换主题" aria-label="切换主题"><span class="theme-icon">🌙</span><span class="theme-label">深色模式</span></button></div>
             </div>
-            <h1>智能单词学习系统 v1.00</h1>
-            <p class="subtitle"></p>
+            <div class="header-summary" aria-label="学习概况">
+                <div class="summary-chip"><span class="summary-chip-icon">📚</span><span><b id="headerTotalWords">0</b><small>词库总量</small></span></div>
+                <div class="summary-chip"><span class="summary-chip-icon">🎯</span><span><b id="headerPracticeWords">0</b><small>今日可练习</small></span></div>
+                <div class="summary-chip"><span class="summary-chip-icon">🔥</span><span><b id="headerStreak">0</b><small>连续学习天数</small></span></div>
+                <div class="summary-spacer"></div><span class="header-tip">每天练一点，记得更牢</span>
+            </div>
         </header>
 
         <!-- 主要内容区域 -->
@@ -124,27 +130,27 @@ at hand,在手边"></textarea>
                             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                                 <button id="loadGaokaoBtn" class="btn btn-warning" style="flex: 1; min-width: 200px; padding: 12px;">
                                     <span style="font-size: 18px;">🎓</span> 高考3500词
-                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">包含3491个高考核心词汇</span>
+                                    <span id="presetCount-gaokaoData" class="preset-count" data-prefix="包含" data-suffix="个高考核心词汇">包含3,743个高考核心词汇</span>
                                 </button>
                                 <button id="loadCET4Btn" class="btn btn-info" style="flex: 1; min-width: 200px; padding: 12px;">
                                     <span style="font-size: 18px;">📘</span> CET4四级词
-                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高中词 · 3208个四级核心词汇</span>
+                                    <span id="presetCount-cet4Data" class="preset-count" data-prefix="原始词表 " data-suffix=" 个四级核心词汇">原始词表 3,208 个四级核心词汇</span>
                                 </button>
                                 <button id="loadCET6Btn" class="btn btn-primary" style="flex: 1; min-width: 200px; padding: 12px;">
                                     <span style="font-size: 18px;">📕</span> CET6六级词
-                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高中/四级词 · 2663个六级核心词汇</span>
+                                    <span id="presetCount-cet6Data" class="preset-count" data-prefix="原始词表 " data-suffix=" 个六级核心词汇">原始词表 2,663 个六级核心词汇</span>
                                 </button>
                                 <button id="loadKaoyanBtn" class="btn btn-warning" style="flex: 1; min-width: 200px; padding: 12px;">
                                     <span style="font-size: 18px;">📖</span> 考研词
-                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高考词 · 2509个考研核心词汇</span>
+                                    <span id="presetCount-kaoyanData" class="preset-count" data-prefix="原始词表 " data-suffix=" 个考研核心词汇">原始词表 2,509 个考研核心词汇</span>
                                 </button>
                                 <button id="loadToeflBtn" class="btn btn-info" style="flex: 1; min-width: 200px; padding: 12px;">
                                     <span style="font-size: 18px;">🌎</span> 托福词
-                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高考词 · 7663个托福核心词汇</span>
+                                    <span id="presetCount-toeflData" class="preset-count" data-prefix="原始词表 " data-suffix=" 个托福核心词汇">原始词表 7,663 个托福核心词汇</span>
                                 </button>
                                 <button id="loadSatBtn" class="btn btn-secondary" style="flex: 1; min-width: 200px; padding: 12px;">
                                     <span style="font-size: 18px;">🚀</span> SAT词
-                                    <span style="font-size: 12px; opacity: 0.9; display: block; margin-top: 4px;">排除高考词 · 3996个SAT核心词汇</span>
+                                    <span id="presetCount-satData" class="preset-count" data-prefix="原始词表 " data-suffix=" 个SAT核心词汇">原始词表 3,996 个SAT核心词汇</span>
                                 </button>
                             </div>
                         </div>
@@ -308,7 +314,7 @@ at hand,在手边"></textarea>
 
                                 <div class="voice-engine-options">
                                     <div class="voice-engine-option" data-engine="browser">
-                                        <input type="radio" name="voice-engine" id="engine-browser" checked>
+                                        <input type="radio" name="voice-engine" id="engine-browser">
                                         <div class="voice-engine-info">
                                             <div class="voice-engine-name">
                                                 浏览器TTS
@@ -319,7 +325,7 @@ at hand,在手边"></textarea>
                                     </div>
 
                                     <div class="voice-engine-option" data-engine="youdao">
-                                        <input type="radio" name="voice-engine" id="engine-youdao">
+                                        <input type="radio" name="voice-engine" id="engine-youdao" checked>
                                         <div class="voice-engine-info">
                                             <div class="voice-engine-name">
                                                 有道词典API
@@ -352,11 +358,9 @@ at hand,在手边"></textarea>
                                     </div>
                                     <div class="voice-param">
                                         <label>发音速度：</label>
-                                        <input type="range" id="youdao-speed" min="1" max="10" value="5">
+                                        <input type="range" id="youdao-speed" min="1" max="10" value="5" aria-label="有道发音速度">
                                         <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
-                                            <span>慢</span>
-                                            <span>正常</span>
-                                            <span>快</span>
+                                            <span>慢</span><output id="youdao-speed-value">正常</output><span>快</span>
                                         </div>
                                     </div>
                                 </div>
@@ -551,6 +555,14 @@ at hand,在手边"></textarea>
                             计算中...
                         </div>
                     </div>
+                    <div class="panel daily-goal-panel" style="margin-top: 15px;">
+                        <div class="daily-goal-heading">
+                            <div><h2 style="margin-bottom: 3px;">🎯 今日学习目标</h2><div class="daily-goal-caption" id="dailyGoalCaption">完成今天的第一组练习吧</div></div>
+                            <label class="daily-goal-picker"><span>目标</span><select id="dailyGoalTarget" aria-label="每日学习题数"><option value="10">10 题</option><option value="20" selected>20 题</option><option value="30">30 题</option><option value="50">50 题</option></select></label>
+                        </div>
+                        <div class="daily-goal-progress-row"><div class="daily-goal-track"><div id="dailyGoalProgress" class="daily-goal-progress"></div></div><strong id="dailyGoalCount">0 / 20</strong></div>
+                        <div class="daily-goal-footer"><span id="dailyGoalStatus">还差 20 题，开始今天的复习吧</span><button id="dailyGoalPracticeBtn" class="btn btn-primary btn-small">开始今日复习</button></div>
+                    </div>
                     <!-- 数据管理 -->
                     <div class="panel" style="margin-top: 15px;">
                         <h2>💾 数据管理</h2>
@@ -631,6 +643,14 @@ at hand,在手边"></textarea>
                             </div>
 
                             <div class="practice-card-option">
+                                <label>出题顺序：</label>
+                                <select id="practiceOrder">
+                                    <option value="sequential">顺序练习</option>
+                                    <option value="random">随机练习</option>
+                                </select>
+                            </div>
+
+                            <div class="practice-card-option">
                                 <label>练习范围：</label>
                                 <select id="practiceScope">
                                     <option value="selected">选中的单词</option>
@@ -665,7 +685,9 @@ at hand,在手边"></textarea>
                             <div class="practice-card-option">
                                 <label>练习数量：</label>
                                 <div class="flex-inline">
+                                    <button id="practiceCountMinus" class="btn btn-secondary btn-small" type="button" aria-label="减少10题">−10</button>
                                     <input type="number" id="practiceCount" value="10" min="1" max="100">
+                                    <button id="practiceCountPlus" class="btn btn-secondary btn-small" type="button" aria-label="增加10题">+10</button>
                                     <button id="practiceAllBtn" class="btn btn-secondary btn-small practice-all-btn">全部</button>
                                 </div>
                             </div>
@@ -684,10 +706,9 @@ at hand,在手边"></textarea>
                 <div class="tab-content" id="tab-dictionary" style="padding: 15px; background: var(--bg-color); display: none;">
                     <div class="panel" style="margin-top: 0;">
                         <h2>在线词典</h2>
-                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                            <input type="text" id="dictInput" class="word-input" placeholder="输入要查询的单词..."
-                                   style="flex: 1;">
-                            <button id="dictSearchBtn" class="btn btn-primary">
+                        <div class="dictionary-search-bar">
+                            <input type="text" id="dictInput" class="dictionary-search-input" placeholder="输入英文单词，例如 apple" autocomplete="off" spellcheck="false">
+                            <button id="dictSearchBtn" class="btn btn-primary dictionary-search-button">
                                 🔍 查询
                             </button>
                         </div>
@@ -946,10 +967,14 @@ at hand,在手边"></textarea>
     </div>
 
     <!-- 分组管理模态框 -->
-    <div class="modal" id="groupManageModal">
-        <div class="modal-content">
+    <div class="modal" id="groupManageModal" role="dialog" aria-modal="true" aria-labelledby="groupManageTitle">
+        <div class="modal-content group-workspace">
+            <div class="group-workspace-heading">
+            <button id="closeGroupManageTopBtn" class="modal-close-btn" type="button" aria-label="关闭分组管理">×</button>
             <h2 style="text-align: center; margin-bottom: 20px;" id="groupManageTitle">分组管理</h2>
-
+            <div id="groupContextLabel" class="group-context-label"></div>
+            </div>
+            <div class="group-workspace-body" id="groupWorkspaceBody">
             <div id="groupDetailHeader">
                 <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
                     <span id="groupWordCount">0个单词</span>
@@ -965,6 +990,7 @@ at hand,在手边"></textarea>
                     <button id="backToSmallGroupsListBtn" class="btn btn-secondary btn-small" style="display: none;">
                         <span>←</span>返回小分组
                     </button>
+                    <button id="showAllGroupWordsBtn" class="btn btn-secondary btn-small" style="display: none;">查看整组单词</button>
                 </div>
 
                 <!-- 小分组设置区域 -->
@@ -978,7 +1004,7 @@ at hand,在手边"></textarea>
                         </select>
                         <div id="smallGroupSizeWrapper" style="display: flex; align-items: center; gap: 5px;">
                             <span style="font-size: 13px;">每组:</span>
-                            <input type="number" id="smallGroupSizeInput" class="rule-input" value="50" min="5" max="500" inputmode="numeric" style="width: 60px; padding: 6px; font-size: 13px;">
+                            <input type="number" id="smallGroupSizeInput" class="rule-input" value="50" min="5" max="500" inputmode="numeric" style="width: 80px; padding: 6px; font-size: 16px;" aria-label="每组单词数">
                             <span style="font-size: 13px;">词</span>
                         </div>
                     </div>
@@ -988,9 +1014,11 @@ at hand,在手边"></textarea>
                     <button id="undoGenerateGroupsBtn" class="btn btn-secondary btn-small" style="margin-left: 8px;">
                         ↩ 撤回
                     </button>
+                    <p class="group-settings-hint">重新生成仅调整当前词表的分组顺序，保留学习进度。每组支持 5–500 词。</p>
                 </div>
             </div>
-
+            <div class="group-search-row"><input id="groupSearchInput" type="search" placeholder="搜索分组名、英文或中文释义" aria-label="搜索当前词表"><button id="clearGroupSearchBtn" class="btn btn-secondary btn-small" type="button">清除</button></div>
+            <p id="groupViewSummary" class="group-view-summary" aria-live="polite"></p>
             <!-- 小分组卡片区域 -->
             <div class="small-groups-grid" id="smallGroupsCardGrid" style="display: none;"></div>
 
@@ -998,8 +1026,10 @@ at hand,在手边"></textarea>
             <div class="group-words-list" id="groupWordsList">
                 <!-- 分组单词列表 -->
             </div>
-
-            <div class="controls-group" style="margin-top: 20px;">
+            <div id="groupPagination" class="group-pagination"></div>
+            </div>
+            <div class="group-workspace-footer">
+                <button id="practiceCurrentGroupBtn" class="btn btn-primary" type="button">练习当前词表</button>
                 <button id="closeGroupManageBtn" class="btn btn-secondary">关闭</button>
             </div>
         </div>
@@ -1091,6 +1121,7 @@ at hand,在手边"></textarea>
     <script src="js/virtual-list.js"></script>
     <script src="js/02-word-manager.js"></script>
     <script src="js/03-group-manager.js"></script>
+    <script src="js/embedded-presets.js"></script>
     <script src="js/preset-manager-full.js"></script>
     <script src="js/04-practice-manager.js"></script>
     <script src="js/small-group-manager.js"></script>

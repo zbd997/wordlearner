@@ -7,6 +7,10 @@ function updateStatistics() {
     if (DOM.totalWords) DOM.totalWords.textContent = totalWords;
     if (DOM.selectedWords) DOM.selectedWords.textContent = selectedWords;
     if (DOM.practiceWords) DOM.practiceWords.textContent = selectedWords;
+    const headerTotal = document.getElementById('headerTotalWords');
+    const headerPractice = document.getElementById('headerPracticeWords');
+    if (headerTotal) headerTotal.textContent = totalWords.toLocaleString('zh-CN');
+    if (headerPractice) headerPractice.textContent = selectedWords.toLocaleString('zh-CN');
 
     const selectionProgress = totalWords > 0 ? (selectedWords / totalWords) * 100 : 0;
     const selectionProgressBar = DOM.selectionProgress;
@@ -19,20 +23,60 @@ function updateStatistics() {
         if (DOM.srLearningCount) DOM.srLearningCount.textContent = (srStats.learning || 0) + (srStats.reviewed || 0);
         if (DOM.srLearnedCount) DOM.srLearnedCount.textContent = srStats.mastered || 0;
     }
+    updateDailyGoalDisplay();
+}
+
+function updateDailyGoalDisplay() {
+    if (!DOM.dailyGoalTarget) return;
+    const saved = Number(localStorage.getItem('wordLearnerDailyGoal'));
+    const target = [10, 20, 30, 50].includes(saved) ? saved : 20;
+    DOM.dailyGoalTarget.value = String(target);
+    const today = Utils.formatDateKey();
+    const completed = (AppState.learningHistory || []).reduce((sum, session) => {
+        if (!session.date || !session.date.startsWith(today)) return sum;
+        return sum + Math.max(0, Number(session.correct) || 0) + Math.max(0, Number(session.incorrect) || 0);
+    }, 0);
+    const remaining = Math.max(0, target - completed);
+    DOM.dailyGoalProgress.style.width = `${Math.min(100, Math.round(completed / target * 100))}%`;
+    DOM.dailyGoalCount.textContent = `${completed} / ${target}`;
+    DOM.dailyGoalStatus.textContent = remaining ? `还差 ${remaining} 题，完成今天的复习吧` : '今日目标已完成，保持这个节奏！';
+    DOM.dailyGoalCaption.textContent = completed ? `今天已练习 ${completed} 题` : '完成今天的第一组练习吧';
+    DOM.dailyGoalPracticeBtn.textContent = remaining ? '开始今日复习' : '继续巩固';
+    DOM.dailyGoalPracticeBtn.classList.toggle('btn-success', !remaining);
 }
 
 // 更新练习数量最大值
 function updatePracticeCountMax() {
-    const selectedCount = AppState.wordList.filter(w => w.selected).length;
+    const scope = DOM.practiceScope?.value;
+    let selectedCount = AppState.wordList.filter(w => w.selected).length;
+    if (scope === 'all') selectedCount = AppState.wordList.length;
+    if (scope === 'group' || scope === 'small-group') {
+        const group = AppState.groups.find(g => g.id === parseInt(DOM.practiceGroupSelect?.value));
+        selectedCount = group ? group.wordIndexes.map(i => AppState.wordList[i]).filter(Boolean).length : 0;
+        if (scope === 'small-group' && DOM.practiceSmallGroupSelect?.value) {
+            selectedCount = SmallGroupManager?.getSmallGroupWords(group?.id, DOM.practiceSmallGroupSelect.value)?.length || 0;
+        }
+    }
     const practiceCountInput = DOM.practiceCount;
 
     if (practiceCountInput) {
-        if (selectedCount > 0) {
-            practiceCountInput.max = selectedCount;
-        } else {
-            practiceCountInput.max = AppState.wordList.length;
-        }
+        practiceCountInput.max = Math.max(1, selectedCount || 1);
+        if (selectedCount > 0) practiceCountInput.value = String(Math.min(parseInt(practiceCountInput.value) || 1, selectedCount));
     }
+}
+
+function getPracticePoolCount() {
+    const scope = DOM.practiceScope?.value;
+    if (scope === 'all') return AppState.wordList.length;
+    if (scope === 'group' || scope === 'small-group') {
+        const group = AppState.groups.find(g => g.id === parseInt(DOM.practiceGroupSelect?.value));
+        if (!group) return 0;
+        if (scope === 'small-group' && DOM.practiceSmallGroupSelect?.value) {
+            return SmallGroupManager?.getSmallGroupWords(group.id, DOM.practiceSmallGroupSelect.value)?.length || 0;
+        }
+        return group.wordIndexes.map(i => AppState.wordList[i]).filter(Boolean).length;
+    }
+    return AppState.wordList.filter(w => w.selected).length || AppState.wordList.length;
 }
 
 // 绘制学习趋势图
@@ -121,7 +165,7 @@ function drawTrendChart() {
 
 // 设置练习所有选中单词
 function setPracticeAll() {
-    const selectedCount = AppState.wordList.filter(w => w.selected).length;
+    const selectedCount = getPracticePoolCount();
     const practiceCountInput = DOM.practiceCount;
     if (practiceCountInput) {
         if (selectedCount > 0) {
@@ -135,6 +179,10 @@ function setPracticeAll() {
 
 // 标签页切换
 function switchTab(tabId) {
+    if (!tabId) return;
+    // 重复点击当前标签不再触发整页 class/style 重排。
+    if (switchTab.current === tabId) return;
+    switchTab.current = tabId;
     // 切换所有标签页按钮状态
     document.querySelectorAll('.tab-link').forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
@@ -214,9 +262,9 @@ function showConfirm(text) {
         };
 
         DOM.confirmModalCancel.addEventListener('click', onCancel);
-        DOM.confirmModalCancel.addEventListener('touchstart', function(e) { e.preventDefault(); onCancel(); }, { passive: false });
+        DOM.confirmModalCancel.addEventListener('touchstart', onCancelTouch, { passive: false });
         DOM.confirmModalOk.addEventListener('click', onOk);
-        DOM.confirmModalOk.addEventListener('touchstart', function(e) { e.preventDefault(); onOk(); }, { passive: false });
+        DOM.confirmModalOk.addEventListener('touchstart', onOkTouch, { passive: false });
         DOM.confirmModal.addEventListener('click', onBackdrop);
 
         // 快捷键: Enter=确定, Escape=取消
@@ -234,6 +282,28 @@ function initializeApp() {
     // 先初始化 DOM 引用
     if (typeof initDOM === 'function') {
         initDOM();
+    }
+
+    // 恢复上次练习设置，减少每次进入练习页的重复操作。
+    const practiceSettingIds = ['practiceMode', 'practiceCount', 'enableTimer', 'timerDuration', 'enableAutoAdvance', 'autoAdvanceDelay', 'enableVoice', 'practiceDirection', 'practiceOrder', 'practiceScope', 'excludeMastered'];
+    try {
+        const saved = JSON.parse(localStorage.getItem('practiceSettings') || '{}');
+        practiceSettingIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (!el || saved[id] === undefined) return;
+            if (el.type === 'checkbox') el.checked = Boolean(saved[id]);
+            else el.value = String(saved[id]);
+        });
+    } catch (e) { /* 忽略损坏的旧设置 */ }
+
+    // 预设卡片使用数据文件真实数量，避免硬编码数量与词表不一致。
+    if (typeof PresetManager !== 'undefined') {
+        Object.keys(window.__EMBEDDED_PRESETS__ || {}).forEach(key => {
+            const data = window.__EMBEDDED_PRESETS__[key];
+            if (Array.isArray(data) && PresetManager._updateCountLabel) {
+                PresetManager._updateCountLabel(key, data.length);
+            }
+        });
     }
 
     // 初始化单词管理器(虚拟列表)
@@ -488,6 +558,17 @@ function initializeApp() {
         if (DOM.closeGroupManageBtn) DOM.closeGroupManageBtn.addEventListener('click', () => {
                 if (DOM.groupManageModal) DOM.groupManageModal.classList.remove('active');
     });
+        if (DOM.closeGroupManageTopBtn) DOM.closeGroupManageTopBtn.addEventListener('click', () => {
+                if (DOM.groupManageModal) DOM.groupManageModal.classList.remove('active');
+    });
+        if (DOM.groupManageModal) DOM.groupManageModal.addEventListener('click', (event) => {
+                if (event.target === DOM.groupManageModal) DOM.groupManageModal.classList.remove('active');
+    });
+        document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && DOM.groupManageModal?.classList.contains('active')) {
+                    DOM.groupManageModal.classList.remove('active');
+                }
+    });
 
         if (DOM.removeSelectedWordsBtn) DOM.removeSelectedWordsBtn.addEventListener('click', () => {
         if (typeof GroupManager !== 'undefined') {
@@ -525,6 +606,8 @@ function initializeApp() {
                     DOM.smallGroupSelectionContainer.style.display = 'none';
                 }
             }
+            if (typeof GroupManager !== 'undefined') GroupManager.updateGroupSelections();
+            updatePracticeCountMax();
         });
     }
 
@@ -534,7 +617,7 @@ function initializeApp() {
             const groupId = parseInt(DOM.practiceGroupSelect.value);
             const smallGroupSelect = DOM.practiceSmallGroupSelect;
 
-            if (DOM.practiceScope?.value !== 'small-group') return;
+            if (DOM.practiceScope?.value !== 'small-group') { updatePracticeCountMax(); return; }
             if (!groupId || !DOM.smallGroupSelectionContainer) {
                 if (DOM.smallGroupSelectionContainer) DOM.smallGroupSelectionContainer.style.display = 'none';
                 return;
@@ -551,8 +634,22 @@ function initializeApp() {
                 if (DOM.smallGroupSelectionContainer) DOM.smallGroupSelectionContainer.style.display = 'none';
                 smallGroupSelect.innerHTML = '<option value="">整个分组</option>';
             }
+            updatePracticeCountMax();
         });
     }
+    if (DOM.practiceSmallGroupSelect) DOM.practiceSmallGroupSelect.addEventListener('change', updatePracticeCountMax);
+    if (DOM.practiceCount) DOM.practiceCount.addEventListener('change', () => {
+        const max = getPracticePoolCount() || 1;
+        let value = Math.max(1, parseInt(DOM.practiceCount.value) || 1);
+        DOM.practiceCount.value = String(Math.min(value, max));
+    });
+    const adjustPracticeCount = (delta) => {
+        const max = getPracticePoolCount() || 1;
+        const current = parseInt(DOM.practiceCount?.value) || 1;
+        if (DOM.practiceCount) DOM.practiceCount.value = String(Math.max(1, Math.min(max, current + delta)));
+    };
+    if (DOM.practiceCountMinus) DOM.practiceCountMinus.addEventListener('click', () => adjustPracticeCount(-10));
+    if (DOM.practiceCountPlus) DOM.practiceCountPlus.addEventListener('click', () => adjustPracticeCount(10));
 
     // ==================== 导出模态框按钮 ====================
     if (DOM.exportCancelBtn) DOM.exportCancelBtn.addEventListener('click', () => {
@@ -591,7 +688,24 @@ function initializeApp() {
     });
 
     // ==================== 间隔重复按钮 ====================
-        if (DOM.srFilterDueBtn) DOM.srFilterDueBtn.addEventListener('click', () => {
+        if (DOM.dailyGoalTarget) DOM.dailyGoalTarget.addEventListener('change', () => {
+        localStorage.setItem('wordLearnerDailyGoal', DOM.dailyGoalTarget.value);
+        updateDailyGoalDisplay();
+    });
+    if (DOM.dailyGoalPracticeBtn) DOM.dailyGoalPracticeBtn.addEventListener('click', () => {
+        const target = Number(DOM.dailyGoalTarget.value) || 20;
+        const today = Utils.formatDateKey();
+        const completed = (AppState.learningHistory || []).reduce((sum, session) => {
+            if (!session.date || !session.date.startsWith(today)) return sum;
+            return sum + (Number(session.correct) || 0) + (Number(session.incorrect) || 0);
+        }, 0);
+        const amount = Math.max(1, target - completed);
+        if (DOM.practiceCount) DOM.practiceCount.value = String(Math.min(amount, AppState.wordList.length || amount));
+        switchTab('practice');
+        Utils.showNotification(`已设置今日练习 ${Math.min(amount, AppState.wordList.length || amount)} 题`, 'info');
+    });
+
+    if (DOM.srFilterDueBtn) DOM.srFilterDueBtn.addEventListener('click', () => {
         if (typeof SpacedRepetition !== 'undefined') {
             const dueWords = SpacedRepetition.getDueWords(AppState.wordList);
             WordManager.renderWordList();
@@ -748,6 +862,19 @@ function initializeApp() {
     if (DOM.practiceMode) {
         DOM.practiceMode.dispatchEvent(new Event('change'));
     }
+
+    const savePracticeSettings = () => {
+        const values = {};
+        practiceSettingIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) values[id] = el.type === 'checkbox' ? el.checked : el.value;
+        });
+        try { localStorage.setItem('practiceSettings', JSON.stringify(values)); } catch (e) {}
+    };
+    practiceSettingIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.addEventListener('change', savePracticeSettings); el.addEventListener('input', savePracticeSettings); }
+    });
 }
 
 // 学习打卡(连续学习天数)
@@ -762,7 +889,7 @@ function updateStreakDisplay() {
         streakData = {};
     }
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = Utils.formatDateKey();
 
     // 检查今天是否已打卡(学习历史不为空且最后一条在今天)
     const history = AppState.learningHistory || [];
@@ -777,13 +904,14 @@ function updateStreakDisplay() {
     let streak = 0;
     const d = new Date();
     while (true) {
-        const key = d.toISOString().split('T')[0];
+        const key = Utils.formatDateKey(d);
         if (streakData[key]) {
             streak++;
             d.setDate(d.getDate() - 1);
         } else {
             break;
         }
+
     }
 
     // 显示连续7天打卡日历
@@ -792,7 +920,7 @@ function updateStreakDisplay() {
     for (let i = 6; i >= 0; i--) {
         const d2 = new Date(today2);
         d2.setDate(d2.getDate() - i);
-        const key = d2.toISOString().split('T')[0];
+        const key = Utils.formatDateKey(d2);
         const checked = streakData[key];
         const isToday = i === 0;
         const dayName = ['日', '一', '二', '三', '四', '五', '六'][d2.getDay()];
@@ -803,6 +931,8 @@ function updateStreakDisplay() {
     }
 
     const fireEmoji = streak >= 3 ? '🔥' : (streak >= 1 ? '💪' : '😴');
+    const headerStreak = document.getElementById('headerStreak');
+    if (headerStreak) headerStreak.textContent = String(streak);
     container.innerHTML = `
         <div style="margin-bottom: 8px;">
             ${calHtml}

@@ -18,8 +18,8 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
-    backdrop-filter: blur(3px);
-    animation: modalFadeIn 0.3s ease forwards;
+    /* 模糊背景在大词表页面上会触发整页重绘，打开/关闭明显卡顿。半透明遮罩已足够区分层级。 */
+    animation: modalFadeIn 0.14s ease-out forwards;
 }
 
 @keyframes modalFadeIn {
@@ -45,7 +45,7 @@
     width: 100%;
     box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
     transform: translateY(20px);
-    animation: modalSlideIn 0.3s ease forwards;
+    animation: modalSlideIn 0.14s ease-out forwards;
     max-height: 90vh;
     overflow-y: auto;
     position: relative;

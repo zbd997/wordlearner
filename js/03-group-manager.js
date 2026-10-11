@@ -117,7 +117,7 @@ const GroupManager = {
         // 显示/隐藏分组选择容器
                 if (DOM.groupSelectionContainer) {
                         if (DOM.practiceScope) {
-                DOM.groupSelectionContainer.style.display = DOM.practiceScope.value === 'group' ? 'block' : 'none';
+                DOM.groupSelectionContainer.style.display = ['group', 'small-group'].includes(DOM.practiceScope.value) ? 'block' : 'none';
             }
         }
     },
@@ -211,7 +211,7 @@ const GroupManager = {
     
     // 绑定分组卡片事件
     bindGroupCardEvents() {
-        document.querySelectorAll('.group-card').forEach(card => {
+        DOM.groupsGrid.querySelectorAll('.group-card').forEach(card => {
             const groupId = parseInt(card.dataset.groupId);
             
             // 查看分组
@@ -254,6 +254,9 @@ const GroupManager = {
     
     // 当前分组视图筛选状态
     currentGroupFilter: 'all',
+    // 分组单词列表分页状态，避免一次性创建数千个 DOM 节点
+    currentGroupPage: 1,
+    groupPageSize: 100,
     
     // 查看分组详情
     viewGroupDetails(groupId) {
@@ -261,22 +264,50 @@ const GroupManager = {
         if (!group) return;
         
         AppState.managingGroupId = groupId;
+        if (typeof SmallGroupManager !== 'undefined' && SmallGroupManager.updateUndoButton) SmallGroupManager.updateUndoButton();
         this.currentGroupFilter = 'all';
+        this.currentGroupPage = 1;
         
         const modal = DOM.groupManageModal;
         const title = DOM.groupManageTitle;
         const wordCount = DOM.groupWordCount;
         const wordsList = DOM.groupWordsList;
+
+        // 每次打开分组都先重置小分组视图，避免沿用上一个分组的卡片。
+        const smallGroupsGrid = DOM.smallGroupsCardGrid;
+        const backToListBtn = DOM.backToSmallGroupsListBtn;
+        const detailHeader = DOM.groupDetailHeader;
+        if (smallGroupsGrid) smallGroupsGrid.style.display = 'none';
+        if (smallGroupsGrid) smallGroupsGrid.innerHTML = '';
+        // 上一次查看小分组时会隐藏整组列表，重新打开任意大分组必须恢复列表显示状态。
+        if (wordsList) wordsList.style.display = 'block';
+        if (DOM.groupPagination) DOM.groupPagination.style.display = 'flex';
+        if (backToListBtn) backToListBtn.style.display = 'none';
+        if (DOM.showAllGroupWordsBtn) DOM.showAllGroupWordsBtn.style.display = 'none';
+        if (detailHeader) detailHeader.style.display = 'block';
+        if (DOM.smallGroupSettings) DOM.smallGroupSettings.style.display = 'none';
+        if (DOM.removeSelectedWordsBtn) {
+            DOM.removeSelectedWordsBtn.disabled = true;
+            DOM.removeSelectedWordsBtn.innerHTML = '<span>🗑️</span>移除选中';
+        }
+        if (typeof SmallGroupManager !== 'undefined') {
+            SmallGroupManager.activeSmallGroupId = null;
+            SmallGroupManager.searchQuery = '';
+            if (DOM.groupSearchInput) DOM.groupSearchInput.value = '';
+        }
         
         if (title) title.textContent = group.name;
+        if (DOM.groupContextLabel) DOM.groupContextLabel.textContent = `${group.wordIndexes.length} 个单词 · 可生成独立小分组`;
+        if (DOM.groupViewSummary) DOM.groupViewSummary.textContent = '';
         
-        // 渲染分组详情
-        this.renderGroupWordsList(group);
-        
-        // 检查并渲染小分组
-        if (SmallGroupManager.hasSmallGroups(groupId)) {
+        // 有小分组时先显示轻量卡片视图，整组列表按需打开，减少打开几千词分组时的首屏工作量。
+        const hasSmallGroups = SmallGroupManager.hasSmallGroups(groupId);
+        if (hasSmallGroups) {
             SmallGroupManager.renderSmallGroupCards(groupId);
+        } else {
+            this.renderGroupWordsList(group);
         }
+        this.updateGroupManageUI();
         
         if (modal) modal.classList.add('active');
     },
@@ -285,13 +316,19 @@ const GroupManager = {
     renderGroupWordsList(group, filter = 'all') {
         const wordCount = DOM.groupWordCount;
         const wordsList = DOM.groupWordsList;
+        const pagination = DOM.groupPagination;
         
         if (!wordsList) return;
+        // 每次重绘前清理旧的委托处理器，避免空状态沿用上一页的闭包。
+        wordsList.onclick = null;
+        wordsList.onchange = null;
+        if (pagination) pagination.onclick = null;
+        if (pagination) pagination.style.display = 'flex';
         
         const stats = this.getGroupStudyStats(group);
         
         if (wordCount) {
-            DOM.wordCount.innerHTML = `
+            wordCount.innerHTML = `
                 <span>${group.wordIndexes.length}个单词</span>
                 <span style="font-size: 12px; color: var(--secondary-color); margin-left: 10px;">
                     (已掌握: ${stats.learnedCount} | 已练习: ${stats.reviewedCount})
@@ -307,6 +344,7 @@ const GroupManager = {
                     <div class="empty-state-subtext">请在单词列表中选择单词添加到本分组</div>
                 </div>
             `;
+            if (pagination) pagination.innerHTML = '';
             return;
         }
         
@@ -353,6 +391,16 @@ const GroupManager = {
                     <div>没有符合条件的单词</div>
                 </div>
             `;
+            // 空筛选结果也必须保留标签事件，否则切换到“已掌握/已练习”后无法返回。
+            wordsList.onclick = (e) => {
+                const tab = e.target.closest('.group-filter-tab');
+                if (!tab) return;
+                e.stopPropagation();
+                this.currentGroupPage = 1;
+                this.currentGroupFilter = tab.dataset.filter;
+                this.renderGroupWordsList(group, tab.dataset.filter);
+            };
+            if (pagination) pagination.innerHTML = '';
         } else {
             const fragment = document.createDocumentFragment();
             
@@ -360,7 +408,12 @@ const GroupManager = {
             const tempContainer = document.createElement('div');
             tempContainer.innerHTML = filterHTML;
             
-            filteredWordIndexes.forEach((wordIndex) => {
+            const pageCount = Math.max(1, Math.ceil(filteredWordIndexes.length / this.groupPageSize));
+            this.currentGroupPage = Math.min(Math.max(1, this.currentGroupPage || 1), pageCount);
+            const start = (this.currentGroupPage - 1) * this.groupPageSize;
+            const pageWordIndexes = filteredWordIndexes.slice(start, start + this.groupPageSize);
+
+            pageWordIndexes.forEach((wordIndex) => {
                 const word = AppState.wordList[wordIndex];
                 const originalIndex = wordIndexMap[wordIndex];
                 
@@ -410,33 +463,31 @@ const GroupManager = {
             wordsList.innerHTML = '';
             wordsList.appendChild(tempContainer);
             
-            // 绑定筛选标签事件
-            document.querySelectorAll('.group-filter-tab').forEach(tab => {
-                tab.addEventListener('click', (e) => {
+            // 使用容器级事件委托，避免每次渲染为数百个按钮重复绑定监听器。
+            wordsList.onclick = (e) => {
+                const tab = e.target.closest('.group-filter-tab');
+                if (tab) {
                     e.stopPropagation();
-                    const newFilter = e.target.dataset.filter;
+                    this.currentGroupPage = 1;
+                    const newFilter = tab.dataset.filter;
                     this.currentGroupFilter = newFilter;
                     this.renderGroupWordsList(group, newFilter);
-                });
-            });
-            
-            // 绑定编辑按钮事件
-            document.querySelectorAll('.edit-word-btn').forEach(btn => {
-                btn.addEventListener('click', function(e) {
+                    return;
+                }
+                const btn = e.target.closest('.edit-word-btn');
+                if (btn) {
                     e.stopPropagation();
-                    const index = parseInt(this.dataset.index);
+                    const index = parseInt(btn.dataset.index);
                     const wordIndex = group.wordIndexes[index];
                     if (typeof WordEditor !== 'undefined') {
                         WordEditor.editWord(wordIndex, group.id);
                     }
-                });
-            });
-            
-            // 绑定语音播放按钮事件
-            document.querySelectorAll('.voice-play-btn').forEach(btn => {
-                btn.addEventListener('click', function(e) {
+                    return;
+                }
+                const voiceBtn = e.target.closest('.voice-play-btn');
+                if (voiceBtn) {
                     e.stopPropagation();
-                    const word = this.dataset.word;
+                    const word = voiceBtn.dataset.word;
                     if (word) {
                         if (typeof VoiceManager !== 'undefined') {
                             VoiceManager.speakWordSmart(word, true);
@@ -446,12 +497,26 @@ const GroupManager = {
                             speechSynthesis.speak(utterance);
                         }
                     }
-                });
-            });
-            
-            document.querySelectorAll('.group-word-checkbox').forEach(checkbox => {
-                checkbox.addEventListener('change', () => this.updateGroupManageUI());
-            });
+                }
+            };
+            wordsList.onchange = (e) => {
+                if (e.target.matches('.group-word-checkbox')) this.updateGroupManageUI();
+            };
+
+            if (pagination) {
+                pagination.innerHTML = pageCount > 1 ? `
+                    <button type="button" class="btn btn-secondary btn-small group-page-prev" ${this.currentGroupPage === 1 ? 'disabled' : ''}>上一页</button>
+                    <span class="group-page-info">第 ${this.currentGroupPage} / ${pageCount} 页 · 共 ${filteredWordIndexes.length} 词</span>
+                    <button type="button" class="btn btn-secondary btn-small group-page-next" ${this.currentGroupPage === pageCount ? 'disabled' : ''}>下一页</button>
+                ` : '';
+                pagination.onclick = (e) => {
+                    if (e.target.closest('.group-page-prev') && this.currentGroupPage > 1) {
+                        this.currentGroupPage--; this.renderGroupWordsList(group, filter);
+                    } else if (e.target.closest('.group-page-next') && this.currentGroupPage < pageCount) {
+                        this.currentGroupPage++; this.renderGroupWordsList(group, filter);
+                    }
+                };
+            }
         }
     },
     
@@ -460,7 +525,9 @@ const GroupManager = {
         const removeBtn = DOM.removeSelectedWordsBtn;
         if (!removeBtn) return;
         
-        const checkedCount = document.querySelectorAll('.group-word-checkbox:checked').length;
+        const checkedCount = DOM.groupWordsList
+            ? DOM.groupWordsList.querySelectorAll('.group-word-checkbox:checked').length
+            : 0;
         
         if (checkedCount > 0) {
             removeBtn.innerHTML = `<span>🗑️</span>移除选中(${checkedCount})`;
@@ -478,7 +545,9 @@ const GroupManager = {
         const group = AppState.groups.find(g => g.id === AppState.managingGroupId);
         if (!group) return;
         
-        const checkedBoxes = document.querySelectorAll('.group-word-checkbox:checked');
+        const checkedBoxes = DOM.groupWordsList
+            ? DOM.groupWordsList.querySelectorAll('.group-word-checkbox:checked')
+            : [];
         const indicesToRemove = Array.from(checkedBoxes).map(cb => 
             parseInt(cb.dataset.index)
         ).sort((a, b) => b - a);
@@ -511,6 +580,9 @@ const GroupManager = {
         }
         
         AppState.groups = AppState.groups.filter(g => g.id !== groupId);
+        if (typeof SmallGroupManager !== 'undefined') {
+            SmallGroupManager.removeGroupSettings(groupId);
+        }
         Utils.saveToLocalStorage();
         
         this.updateGroupSelections();

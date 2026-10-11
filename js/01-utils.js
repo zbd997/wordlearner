@@ -1,5 +1,16 @@
 // ==================== 工具函数 ====================
 const Utils = {
+    // Return a calendar date in the user's local timezone (YYYY-MM-DD).
+    // Using toISOString() for date-only values shifts the date in UTC+ timezones.
+    formatDateKey(date = new Date()) {
+        const d = date instanceof Date ? date : new Date(date);
+        if (Number.isNaN(d.getTime())) return '';
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    },
+
     // 显示通知
     showNotification(message, type = 'info') {
         const container = DOM.notificationContainer;
@@ -46,7 +57,7 @@ const Utils = {
     },
     
     // 保存到本地存储（含数据版本号）
-    // 精简单词对象用于存储（只保留用户数据字段）
+    // 精简单词对象用于存储。基础词条也必须保留，否则刷新后分组只剩索引没有单词。
     _slimWordForStorage(w) {
         return {
             word: w.word,
@@ -56,16 +67,16 @@ const Utils = {
             reviewCount: w.reviewCount || undefined,
             lastReviewed: w.lastReviewed || undefined,
             reviewData: w.reviewData || undefined,
-            id: w.id || undefined
+            id: w.id || undefined,
+            addedAt: w.addedAt || undefined,
+            source: w.source || undefined
         };
     },
 
     saveToLocalStorage() {
         try {
-            // 精简 wordList：只保存有用户数据的单词
-            const slimWordList = AppState.wordList
-                .map(w => this._slimWordForStorage(w))
-                .filter(w => w.learned || w.reviewCount || w.lastReviewed || w.reviewData || w.selected === false);
+            // 所有词条都要保存，未练习词同样是用户数据，也是分组索引的目标。
+            const slimWordList = AppState.wordList.map(w => this._slimWordForStorage(w));
 
             const data = {
                 slimWordList: slimWordList,
@@ -88,6 +99,8 @@ const Utils = {
                 // 尝试只保存最必要的数据
                 try {
                     const miniData = {
+                        slimWordList: AppState.wordList.map(w => ({ word: w.word, translation: w.translation, id: w.id })),
+                        groups: AppState.groups,
                         wrongWordsBook: AppState.wrongWordsBook,
                         learningHistory: AppState.learningHistory.slice(0, 5),
                         currentTheme: AppState.currentTheme,
@@ -144,6 +157,9 @@ const Utils = {
                             if (slim.reviewCount !== undefined) existing.reviewCount = slim.reviewCount;
                             if (slim.lastReviewed !== undefined) existing.lastReviewed = slim.lastReviewed;
                             if (slim.reviewData !== undefined) existing.reviewData = slim.reviewData;
+                            if (slim.id !== undefined && existing.id === undefined) existing.id = slim.id;
+                            if (slim.addedAt !== undefined) existing.addedAt = slim.addedAt;
+                            if (slim.source !== undefined) existing.source = slim.source;
                         } else {
                             // 如果单词不存在（用户自定义词），作为完整词条添加
                             const fullWord = {
@@ -153,14 +169,29 @@ const Utils = {
                                 learned: slim.learned || false,
                                 reviewCount: slim.reviewCount || 0,
                                 lastReviewed: slim.lastReviewed || null,
-                                reviewData: slim.reviewData || null
+                                reviewData: slim.reviewData || null,
+                                id: slim.id,
+                                addedAt: slim.addedAt || null,
+                                source: slim.source || null
                             };
                             AppState.wordList.push(fullWord);
                         }
                     });
                 }
 
-                AppState.groups = data.groups || [];
+                // 清理旧版本或异常备份里的越界索引，避免出现“分组存在但单词为空”。
+                AppState.groups = (data.groups || []).map(group => ({
+                    ...group,
+                    wordIndexes: [...new Set((Array.isArray(group.wordIndexes) ? group.wordIndexes : [])
+                        .map(index => Number(index))
+                        .filter(index => Number.isInteger(index) && index >= 0 && index < AppState.wordList.length))]
+                })).filter(group => {
+                    if (group.isPreset && group.wordIndexes.length === 0) {
+                        try { localStorage.removeItem(`smallGroups_${group.id}`); } catch (e) {}
+                        return false;
+                    }
+                    return true;
+                });
                 AppState.wrongWordsBook = data.wrongWordsBook || [];
                 AppState.learningHistory = data.learningHistory || [];
                 AppState.voiceSettings = data.voiceSettings || AppState.voiceSettings;
@@ -271,12 +302,12 @@ const Utils = {
         if (AppState.currentTheme === 'light') {
             AppState.currentTheme = 'dark';
             this.applyTheme('dark');
-            DOM.themeToggle.innerHTML = '☀️';
+            DOM.themeToggle.innerHTML = '<span class="theme-icon">☀️</span><span class="theme-label">浅色模式</span>';
             this.showNotification('已切换为暗色主题', 'success');
         } else {
             AppState.currentTheme = 'light';
             this.applyTheme('light');
-            DOM.themeToggle.innerHTML = '🌙';
+            DOM.themeToggle.innerHTML = '<span class="theme-icon">🌙</span><span class="theme-label">深色模式</span>';
             this.showNotification('已切换为亮色主题', 'success');
         }
         
@@ -343,7 +374,8 @@ const Utils = {
 
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
-                if (key && key.startsWith('smallGroup_')) {
+                // 小分组实际使用 smallGroups_（兼容早期 smallGroup_ 备份）
+                if (key && (key.startsWith('smallGroups_') || key.startsWith('smallGroup_'))) {
                     backup.smallGroups[key] = localStorage.getItem(key);
                 }
             }

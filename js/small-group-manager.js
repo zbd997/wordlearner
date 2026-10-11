@@ -4,21 +4,59 @@ const SmallGroupManager = {
 
     // 撤回栈：保存每次生成小分组前的状态
     _undoStack: [],
+    searchQuery: '',
+
+    updateUndoButton() {
+        const btn = DOM.undoGenerateGroupsBtn;
+        if (!btn) return;
+        const hasUndo = this._undoStack.some(item => String(item.groupId) === String(AppState.managingGroupId));
+        btn.disabled = !hasUndo;
+        btn.title = hasUndo ? '撤回当前词表上一次分组' : '当前词表暂无可撤回的分组';
+    },
 
     // 获取某个大分组的设置
     getGroupSettings(groupId) {
         const data = localStorage.getItem(this.STORAGE_KEY_PREFIX + groupId);
         if (!data) return null;
-        try { return JSON.parse(data); }
+        try {
+            const settings = JSON.parse(data);
+            if (settings && settings.ownerGroupId != null && String(settings.ownerGroupId) !== String(groupId)) return null;
+            const group = AppState.groups.find(g => String(g.id) === String(groupId));
+            if (group && Array.isArray(settings?.groups)) {
+                const members = group.wordIndexes.map(i => AppState.wordList[i]).filter(Boolean);
+                const byId = new Map(members.filter(w => w.id != null).map(w => [String(w.id), w]));
+                const byKey = new Map(members.map(w => [`${w.word}\u0000${w.translation || ''}`, w]));
+                settings.groups = settings.groups.map(sg => {
+                    const refs = Array.isArray(sg.wordRefs) ? sg.wordRefs : (sg.words || []).map(w => ({ id: w.id, key: `${w.word}\u0000${w.translation || ''}` }));
+                    return { ...sg, words: refs.map(ref => byId.get(String(ref.id)) || byKey.get(ref.key)).filter(Boolean) };
+                });
+                // 旧版可能只保存了小分组索引，没有保存词条引用；这种数据回退到整组列表。
+                settings.groups = settings.groups.filter(sg => Array.isArray(sg.words) && sg.words.length > 0);
+            }
+            if (!settings || !Array.isArray(settings.groups) || settings.groups.length === 0) {
+                // 清掉无法恢复的旧数据，避免每次打开分组都重复进入空小分组状态。
+                localStorage.removeItem(this.STORAGE_KEY_PREFIX + groupId);
+                return null;
+            }
+            return settings;
+        }
         catch (e) { return null; }
     },
 
     // 保存某个大分组的设置
     saveGroupSettings(groupId, settings) {
         try {
-            localStorage.setItem(this.STORAGE_KEY_PREFIX + groupId, JSON.stringify(settings));
+            const persisted = {
+                ...settings,
+                ownerGroupId: groupId,
+                groups: settings.groups.map(sg => ({ ...sg, words: undefined,
+                    wordRefs: (sg.words || []).map(w => ({ id: w.id, key: `${w.word}\u0000${w.translation || ''}` })) }))
+            };
+            localStorage.setItem(this.STORAGE_KEY_PREFIX + groupId, JSON.stringify(persisted));
+            return true;
         } catch (e) {
             console.warn('保存分组设置失败:', e);
+            return false;
         }
     },
 
@@ -44,6 +82,7 @@ const SmallGroupManager = {
         // 保存当前状态到撤回栈，为撤销做准备
         const oldSettings = this.getGroupSettings(groupId);
         this._undoStack.push({ groupId, oldSettings });
+        this.updateUndoButton();
         // 保留最多10层撤回
         if (this._undoStack.length > 10) this._undoStack.shift();
 
@@ -58,12 +97,12 @@ const SmallGroupManager = {
         }
 
         // 保存设置和分组
-        this.saveGroupSettings(groupId, {
+        if (!this.saveGroupSettings(groupId, {
             method,
             groupSize,
             groups,
             updatedAt: new Date().toISOString()
-        });
+        })) return [];
 
         return groups;
     },
@@ -148,27 +187,40 @@ const SmallGroupManager = {
 
     // 渲染小分组卡片
     renderSmallGroupCards(groupId) {
+        this.activeSmallGroupId = null;
         const settings = this.getGroupSettings(groupId);
         const grid = DOM.smallGroupsCardGrid;
         const wordsList = DOM.groupWordsList;
         const header = DOM.groupDetailHeader;
+        const pagination = DOM.groupPagination;
 
         if (!grid || !wordsList) return;
 
         if (!settings || !settings.groups || settings.groups.length === 0) {
             // 没有小分组，显示单词列表
             grid.style.display = 'none';
+            grid.innerHTML = '';
             wordsList.style.display = 'block';
             if (header) header.style.display = 'block';
+            if (pagination) { pagination.style.display = 'flex'; pagination.innerHTML = ''; }
+            const parentGroup = AppState.groups.find(g => String(g.id) === String(groupId));
+            if (parentGroup && typeof GroupManager !== 'undefined') GroupManager.renderGroupWordsList(parentGroup);
             return;
         }
 
         // 显示小分组卡片，隐藏单词列表
         grid.style.display = 'grid';
         wordsList.style.display = 'none';
-        if (header) header.style.display = 'none';
+        if (pagination) { pagination.style.display = 'none'; pagination.innerHTML = ''; }
+        if (header) header.style.display = 'block';
+        // 即使当前停留在小分组卡片，也始终提供返回整组单词的入口。
+        if (DOM.showAllGroupWordsBtn) DOM.showAllGroupWordsBtn.style.display = 'inline-block';
 
-        grid.innerHTML = settings.groups.map(group => {
+        const query = this.searchQuery.toLowerCase();
+        const visibleGroups = settings.groups.filter(group => !query || group.name.toLowerCase().includes(query) ||
+            group.words.some(word => `${word.word} ${word.translation}`.toLowerCase().includes(query)));
+        if (DOM.groupViewSummary) DOM.groupViewSummary.textContent = `显示 ${visibleGroups.length} / ${settings.groups.length} 个小分组`;
+        grid.innerHTML = visibleGroups.map(group => {
             const progress = this.calculateProgress(group);
             const learnedCount = progress.learned;
             const totalCount = progress.total;
@@ -190,11 +242,14 @@ const SmallGroupManager = {
                     </div>
                     <div class="small-group-card-footer">
                         <span class="small-group-card-words">${group.type === 'alphabet' ? '按字母' : '共 ' + totalCount + ' 词'}</span>
-                        <button class="small-group-card-action" onclick="SmallGroupManager.showSmallGroupWords('${groupId}', '${group.id}')">查看</button>
+                        <div class="small-group-card-actions">
+                            <button class="small-group-card-action" onclick="SmallGroupManager.showSmallGroupWords('${groupId}', '${group.id}')">查看</button>
+                            <button class="small-group-card-action" onclick="SmallGroupManager.practiceSmallGroup('${groupId}', '${group.id}')">练习</button>
+                        </div>
                     </div>
                 </div>
             `;
-        }).join('');
+        }).join('') || '<div class="empty-state">没有符合条件的小分组</div>';
     },
 
     // 显示小分组的单词列表
@@ -204,20 +259,44 @@ const SmallGroupManager = {
 
         const smallGroup = settings.groups.find(g => g.id === smallGroupId);
         if (!smallGroup) return;
+        this.activeSmallGroupId = smallGroupId;
 
         const grid = DOM.smallGroupsCardGrid;
         const wordsList = DOM.groupWordsList;
         const header = DOM.groupDetailHeader;
         const backBtn = DOM.backToSmallGroupsListBtn;
+        const pagination = DOM.groupPagination;
 
         // 隐藏小分组卡片，显示单词列表
         grid.style.display = 'none';
         wordsList.style.display = 'block';
-        if (header) header.style.display = 'none';
+        if (pagination) { pagination.style.display = 'none'; pagination.innerHTML = ''; }
+        if (header) header.style.display = 'block';
         if (backBtn) backBtn.style.display = 'inline-block';
+        if (DOM.showAllGroupWordsBtn) DOM.showAllGroupWordsBtn.style.display = 'inline-block';
+        if (DOM.smallGroupSettings) DOM.smallGroupSettings.style.display = 'none';
 
         // 渲染单词列表
         this.renderSmallGroupWordsList(groupId, smallGroup);
+    },
+
+    // 从卡片直接开始当前小分组练习
+    practiceSmallGroup(groupId, smallGroupId) {
+        const words = this.getSmallGroupWords(groupId, smallGroupId);
+        if (!words || words.length === 0) {
+            Utils.showNotification('该小分组没有可练习的单词', 'warning');
+            return;
+        }
+        if (!DOM.practiceScope || !DOM.practiceGroupSelect || !DOM.practiceSmallGroupSelect) return;
+        DOM.practiceScope.value = 'small-group';
+        GroupManager.updateGroupSelections();
+        DOM.practiceGroupSelect.value = String(groupId);
+        DOM.practiceGroupSelect.dispatchEvent(new Event('change'));
+        DOM.practiceSmallGroupSelect.value = String(smallGroupId);
+        if (DOM.practiceCount) DOM.practiceCount.value = String(words.length);
+        if (DOM.groupManageModal) DOM.groupManageModal.classList.remove('active');
+        if (typeof switchTab === 'function') switchTab('practice');
+        if (typeof PracticeManager !== 'undefined') PracticeManager.startPractice();
     },
 
     // 渲染小分组单词列表
@@ -258,7 +337,10 @@ const SmallGroupManager = {
             </div>
         `;
 
-        smallGroup.words.forEach((word, index) => {
+        const query = this.searchQuery.toLowerCase();
+        const visibleWords = smallGroup.words.filter(word => !query || `${word.word} ${word.translation}`.toLowerCase().includes(query));
+        if (DOM.groupViewSummary) DOM.groupViewSummary.textContent = `本组 ${smallGroup.words.length} 词 · 匹配 ${visibleWords.length} 词`;
+        visibleWords.forEach((word, index) => {
             let statusBadge = '';
             if (word.learned) {
                 statusBadge = '<span class="word-status-badge learned">✓ 已掌握</span>';
@@ -286,7 +368,7 @@ const SmallGroupManager = {
             `;
         });
 
-        wordsList.innerHTML = wordsHTML;
+        wordsList.innerHTML = visibleWords.length ? wordsHTML : `${wordsHTML}<div class="empty-state">没有符合条件的单词</div>`;
 
         // 小分组单词发音按钮 + 点击单词发音
         wordsList.querySelectorAll('.small-group-speak-btn').forEach(btn => {
@@ -314,6 +396,7 @@ const SmallGroupManager = {
         const wordsList = DOM.groupWordsList;
         const header = DOM.groupDetailHeader;
         const backBtn = DOM.backToSmallGroupsListBtn;
+        const pagination = DOM.groupPagination;
         const group = AppState.groups.find(g => g.id === groupId);
         const title = DOM.groupManageTitle;
 
@@ -322,8 +405,11 @@ const SmallGroupManager = {
         // 显示小分组卡片，隐藏单词列表
         grid.style.display = 'grid';
         wordsList.style.display = 'none';
-        if (header) header.style.display = 'none';
+        if (pagination) { pagination.style.display = 'none'; pagination.innerHTML = ''; }
+        if (pagination) { pagination.style.display = 'none'; pagination.innerHTML = ''; }
+        if (header) header.style.display = 'block';
         if (backBtn) backBtn.style.display = 'none';
+        if (DOM.showAllGroupWordsBtn) DOM.showAllGroupWordsBtn.style.display = 'none';
 
         // 恢复单词计数
         if (group) {
@@ -387,6 +473,7 @@ const SmallGroupManager = {
                 const groups = SmallGroupManager.generateGroups(AppState.managingGroupId, method, groupSize);
                 if (groups.length > 0) {
                     Utils.showNotification(`已生成 ${groups.length} 个小分组`, 'success');
+                    if (DOM.smallGroupSettings) DOM.smallGroupSettings.style.display = 'none';
                     SmallGroupManager.renderSmallGroupCards(AppState.managingGroupId);
                 }
             });
@@ -402,23 +489,65 @@ const SmallGroupManager = {
             });
         }
 
+        if (DOM.groupSearchInput) {
+            DOM.groupSearchInput.addEventListener('input', Utils.debounce(() => {
+                this.searchQuery = DOM.groupSearchInput.value.trim();
+                if (AppState.managingGroupId) {
+                    if (this.activeSmallGroupId) this.showSmallGroupWords(AppState.managingGroupId, this.activeSmallGroupId);
+                    else this.renderSmallGroupCards(AppState.managingGroupId);
+                }
+            }, 180));
+        }
+        if (DOM.clearGroupSearchBtn) {
+            DOM.clearGroupSearchBtn.addEventListener('click', () => {
+                this.searchQuery = '';
+                if (DOM.groupSearchInput) DOM.groupSearchInput.value = '';
+                if (AppState.managingGroupId) this.renderSmallGroupCards(AppState.managingGroupId);
+            });
+        }
+        if (DOM.showAllGroupWordsBtn) {
+            DOM.showAllGroupWordsBtn.addEventListener('click', () => {
+                this.activeSmallGroupId = null;
+                this.searchQuery = '';
+                if (DOM.groupSearchInput) DOM.groupSearchInput.value = '';
+                const group = AppState.groups.find(g => g.id === AppState.managingGroupId);
+                if (group) {
+                    DOM.smallGroupsCardGrid.style.display = 'none';
+                    DOM.groupWordsList.style.display = 'block';
+                    if (DOM.groupDetailHeader) DOM.groupDetailHeader.style.display = 'block';
+                    if (DOM.backToSmallGroupsListBtn) DOM.backToSmallGroupsListBtn.style.display = 'none';
+                    GroupManager.renderGroupWordsList(group);
+                }
+            });
+        }
+
         // 撤回小分组按钮
         const undoBtn = DOM.undoGenerateGroupsBtn;
         if (undoBtn) {
+            const refreshUndoState = () => {
+                const hasUndo = this._undoStack.some(item => String(item.groupId) === String(AppState.managingGroupId));
+                undoBtn.disabled = !hasUndo;
+                undoBtn.title = hasUndo ? '撤回当前词表上一次分组' : '当前词表暂无可撤回的分组';
+            };
+            refreshUndoState();
             undoBtn.addEventListener('click', () => {
                 SmallGroupManager.undoLastGroup();
+                refreshUndoState();
             });
         }
     },
 
     // 撤回最后一次生成小分组
     undoLastGroup() {
-        if (this._undoStack.length === 0) {
-            Utils.showNotification('没有可以撤回的操作', 'info');
+        const currentGroupId = AppState.managingGroupId;
+        let stackIndex = this._undoStack.length - 1;
+        while (stackIndex >= 0 && String(this._undoStack[stackIndex].groupId) !== String(currentGroupId)) stackIndex--;
+        if (stackIndex < 0) {
+            Utils.showNotification('当前词表没有可以撤回的操作', 'info');
             return;
         }
 
-        const last = this._undoStack.pop();
+        const last = this._undoStack.splice(stackIndex, 1)[0];
         if (last.oldSettings) {
             this.saveGroupSettings(last.groupId, last.oldSettings);
         } else {
@@ -426,6 +555,7 @@ const SmallGroupManager = {
         }
 
         this.renderSmallGroupCards(last.groupId);
+        this.updateUndoButton();
         Utils.showNotification('已撤回上次生成小分组', 'success');
     }
 };

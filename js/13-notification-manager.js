@@ -229,7 +229,7 @@ const NotificationManager = {
         timers.dailyTimer = setTimeout(() => {
             // 检查今天是否学习过
             const history = AppState.learningHistory || [];
-            const today = new Date().toISOString().split('T')[0];
+            const today = Utils.formatDateKey();
             const hasStudied = history.some(s => s.date && s.date.startsWith(today));
 
             if (!hasStudied) {

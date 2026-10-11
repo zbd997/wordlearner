@@ -55,13 +55,20 @@ const VoiceManager = {
         if (savedVoiceSettings) {
             try {
                 const settings = JSON.parse(savedVoiceSettings);
-                AppState.voiceSettings = { ...AppState.voiceSettings, ...settings };
+                AppState.voiceSettings = {
+                    ...AppState.voiceSettings,
+                    ...settings,
+                    browser: { ...AppState.voiceSettings.browser, ...(settings.browser || {}) },
+                    youdao: { ...AppState.voiceSettings.youdao, ...(settings.youdao || {}) },
+                    google: { ...AppState.voiceSettings.google, ...(settings.google || {}) }
+                };
                 
                 if (DOM.browserRate) DOM.browserRate.value = AppState.voiceSettings.browser.rate;
                 if (DOM.browserPitch) DOM.browserPitch.value = AppState.voiceSettings.browser.pitch;
                 if (DOM.browserVolume) DOM.browserVolume.value = AppState.voiceSettings.browser.volume;
                 if (DOM.youdaoAccent) DOM.youdaoAccent.value = AppState.voiceSettings.youdao.accent;
                 if (DOM.youdaoSpeed) DOM.youdaoSpeed.value = AppState.voiceSettings.youdao.speed;
+                this.updateYoudaoSpeedLabel();
                 if (DOM.googleLang) DOM.googleLang.value = AppState.voiceSettings.google.lang;
                 if (DOM.googleSpeed) DOM.googleSpeed.value = AppState.voiceSettings.google.speed;
                 
@@ -82,6 +89,9 @@ const VoiceManager = {
                 console.error('加载语音设置失败:', error);
             }
         }
+        // 没有历史设置时也要立即同步默认有道引擎的参数面板。
+        this.updateVoiceEngineUI();
+        this.updateYoudaoSpeedLabel();
     },
     
     saveVoiceSettings() {
@@ -120,7 +130,7 @@ const VoiceManager = {
         voiceParams.forEach(param => {
             const element = document.getElementById(param.id);
             if (element) {
-                element.addEventListener('change', function() {
+                const updateSetting = function() {
                     const keys = param.key.split('.');
                     let target = AppState.voiceSettings;
                     for (let i = 0; i < keys.length - 1; i++) {
@@ -130,7 +140,11 @@ const VoiceManager = {
                         parseFloat(this.value) : param.type === 'int' ? 
                         parseInt(this.value) : this.value;
                     VoiceManager.saveVoiceSettings();
-                });
+                    if (param.id === 'youdao-speed') VoiceManager.updateYoudaoSpeedLabel();
+                };
+                element.addEventListener('change', updateSetting);
+                // range 控件拖动时立即生效，避免必须松开或重新播放才更新。
+                if (element.type === 'range') element.addEventListener('input', updateSetting);
             }
         });
         
@@ -146,6 +160,12 @@ const VoiceManager = {
         if (DOM.testVoiceBtn) {
             DOM.testVoiceBtn.addEventListener('click', () => this.testVoice());
         }
+    },
+
+    updateYoudaoSpeedLabel() {
+        const output = document.getElementById('youdao-speed-value');
+        const value = Number(DOM.youdaoSpeed?.value || AppState.voiceSettings.youdao.speed || 5);
+        if (output) output.textContent = value < 4 ? '偏慢' : value > 6 ? '偏快' : '正常';
     },
     
     updateVoiceEngineUI() {
@@ -422,7 +442,8 @@ const VoiceManager = {
 
             this._youdaoOnReady = () => {
                 this._cancelYoudaoLoad();
-                
+                const speed = Number(AppState.voiceSettings.youdao.speed) || 5;
+                audio.playbackRate = Math.max(0.5, Math.min(1.8, 0.5 + speed * 0.1));
                 const playPromise = audio.play();
                 
                 if (playPromise !== undefined) {
@@ -455,6 +476,11 @@ const VoiceManager = {
             
             audio.pause();
             audio.src = url;
+            // 有道接口本身不提供稳定的语速参数，使用 HTMLAudioElement 的
+            // playbackRate 在本地调整播放速度，确保“发音速度”设置真实生效。
+            const speed = Number(AppState.voiceSettings.youdao.speed) || 5;
+            audio.playbackRate = Math.max(0.5, Math.min(1.8, 0.5 + speed * 0.1));
+            audio.defaultPlaybackRate = audio.playbackRate;
             audio.volume = 1.0;
             audio.load();
             

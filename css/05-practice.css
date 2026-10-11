@@ -152,7 +152,7 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
-    backdrop-filter: blur(4px);
+    /* 避免滚动练习页面时持续执行背景模糊合成。 */
 }
 
 .practice-modal.active {

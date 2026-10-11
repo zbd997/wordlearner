@@ -1,5 +1,5 @@
 // ==================== 单词学习 PWA - Service Worker ====================
-const CACHE_NAME = 'wordlearner-v1.22';
+const CACHE_NAME = 'wordlearner-v1.28';
 const STATIC_ASSETS = [
   '/index.html',
   '/manifest.json',
@@ -13,12 +13,14 @@ const STATIC_ASSETS = [
   '/css/08-wrongbook.css',
   '/css/09-voice.css',
   '/css/10-responsive.css',
+  '/css/11-polish.css',
   '/js/module-registry.js',
   '/js/00-app-state.js',
   '/js/01-utils.js',
   '/js/virtual-list.js',
   '/js/02-word-manager.js',
   '/js/03-group-manager.js',
+  '/js/embedded-presets.js',
   '/js/preset-manager-full.js',
   '/js/04-practice-manager.js',
   '/js/small-group-manager.js',
@@ -56,7 +58,7 @@ self.addEventListener('install', event => {
     caches.open(CACHE_NAME)
       .then(cache => {
         const promises = STATIC_ASSETS.map(url =>
-          cache.add(url).catch(() => {})
+          fetch(url, { cache: 'reload' }).then(response => response.ok ? cache.put(url, response) : null).catch(() => {})
         );
         return Promise.all(promises);
       })

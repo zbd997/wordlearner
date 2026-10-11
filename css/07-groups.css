@@ -903,6 +903,62 @@
    ============================================ */
 
 /* ==================== 小分组面板 ==================== */
+#groupManageModal .modal-content {
+    display: flex; flex-direction: column;
+    max-width: 860px; height: 88vh; height: 88dvh; max-height: 920px;
+    padding: 0; margin: 0; overflow: hidden;
+}
+#groupManageModal { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.group-workspace-heading {
+    flex-shrink: 0; position: relative;
+    padding: 20px 58px 14px 22px; border-bottom: 1px solid var(--border-color);
+    background: var(--card-bg);
+}
+#groupManageTitle { text-align: left !important; margin: 0 !important; font-size: 21px; overflow-wrap: anywhere; }
+.group-context-label { margin-top: 4px; color: var(--text-secondary); font-size: 13px; }
+.group-workspace-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px; }
+.group-workspace-footer {
+    flex-shrink: 0; display: flex; justify-content: space-between; gap: 12px;
+    padding: 14px 22px; padding-bottom: max(14px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border-color); background: var(--card-bg);
+}
+.group-workspace-footer .btn { min-height: 44px; }
+.group-search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+#groupSearchInput { width: 100%; min-width: 0; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; color: var(--text-color); background: var(--bg-color); }
+.group-view-summary, .group-settings-hint { color: var(--text-secondary); font-size: 12px; margin: 10px 0; }
+.group-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 0; }
+#groupManageModal .group-words-list { max-height: none; overflow: visible; }
+#groupManageModal .small-group-card { background: var(--card-bg); }
+.small-group-card-actions { display: flex; gap: 6px; }
+#groupManageModal button:focus-visible, #groupManageModal input:focus-visible, #groupManageModal select:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
+#groupManageModal #removeSelectedWordsBtn:disabled { opacity: .55; cursor: not-allowed; filter: saturate(.45); }
+#groupManageModal #undoGenerateGroupsBtn:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 600px) {
+    #groupManageModal { padding: 8px; }
+    #groupManageModal .modal-content { height: 94vh; height: 94dvh; max-height: none; border-radius: 16px; }
+    .group-workspace-heading { padding-left: 16px; }
+    .group-workspace-body { padding: 14px 16px; }
+    .group-workspace-footer { padding-left: 16px; padding-right: 16px; }
+    .group-workspace-footer .btn { flex: 1; }
+    #groupManageModal .small-groups-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    #groupManageModal .small-group-card { padding: 12px; }
+    .small-group-card-footer { flex-wrap: wrap; gap: 8px; }
+}
+#closeGroupManageTopBtn {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+#closeGroupManageTopBtn:hover { background: var(--border-color); color: var(--text-color); }
 
 .small-groups-panel {
     padding: 5px;
