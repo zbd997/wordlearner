@@ -45,7 +45,7 @@
         <header>
             <div class="header-inner">
                 <div class="header-title"><h1>智能单词学习系统 v1.00</h1><p class="subtitle">轻松记词，持续进步</p></div>
-                <div class="header-controls"><button class="theme-toggle" id="themeToggle" title="切换主题" aria-label="切换主题"><span class="theme-icon">🌙</span><span class="theme-label">深色模式</span></button></div>
+                <div class="header-controls"><button class="appearance-toggle" id="appearanceToggle" title="自定义背景" aria-label="自定义背景">🎨</button><button class="theme-toggle" id="themeToggle" title="切换主题" aria-label="切换主题"><span class="theme-icon">🌙</span><span class="theme-label">深色模式</span></button></div>
             </div>
             <div class="header-summary" aria-label="学习概况">
                 <div class="summary-chip"><span class="summary-chip-icon">📚</span><span><b id="headerTotalWords">0</b><small>词库总量</small></span></div>
@@ -733,6 +733,27 @@ at hand,在手边"></textarea>
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- 自定义背景设置 -->
+    <div class="modal" id="appearanceModal" role="dialog" aria-modal="true" aria-labelledby="appearanceTitle">
+        <div class="modal-content appearance-modal-content">
+            <div class="appearance-heading"><div><h2 id="appearanceTitle">自定义外观</h2><p>调整页面背景和内容卡片，让它更像你的学习空间。</p></div><button id="closeAppearanceBtn" class="modal-close-btn" type="button" aria-label="关闭">×</button></div>
+            <div class="appearance-grid">
+                <label class="appearance-field"><span>页面背景色</span><input type="color" id="customBgColor" value="#eef2ff"></label>
+                <label class="appearance-field"><span>普通卡片颜色</span><input type="color" id="customCardColor" value="#ffffff"></label>
+                <label class="appearance-field"><span>统计卡片颜色</span><input type="color" id="customStatColor" value="#f8fafc"></label>
+                <label class="appearance-field"><span>练习卡片颜色</span><input type="color" id="customPracticeColor" value="#ffffff"></label>
+                <label class="appearance-field"><span>卡片透明度 <output id="customCardOpacityValue">88%</output></span><input type="range" id="customCardOpacity" min="35" max="100" value="88"></label>
+                <label class="appearance-field appearance-wide"><span>背景图片（本地选择，不会上传）</span><input type="file" id="customBgImage" accept="image/*"><small id="customBgImageName">未选择图片</small></label>
+                <label class="appearance-field appearance-wide"><span>图片可见度 <output id="customBgOpacityValue">35%</output></span><input type="range" id="customBgOpacity" min="0" max="80" value="35"></label>
+                <label class="appearance-field"><span>图片显示方式</span><select id="customBgSize"><option value="cover">宽度铺满（稳定滚动）</option><option value="contain">完整显示</option><option value="auto">原始大小</option></select></label>
+                <label class="appearance-field"><span>图片重复</span><select id="customBgRepeat"><option value="no-repeat">不重复</option><option value="repeat">平铺</option><option value="repeat-x">横向重复</option><option value="repeat-y">纵向重复</option></select></label>
+                <label class="appearance-field"><span>背景滚动方式</span><select id="customBgMotion"><option value="fixed">固定背景（切换稳定）</option><option value="scroll">随页面滚动</option></select></label>
+            </div>
+            <div class="appearance-preview" id="appearancePreview"><span>背景预览</span></div>
+            <div class="appearance-actions"><button id="resetAppearanceBtn" class="btn btn-secondary">恢复默认</button><button id="saveAppearanceBtn" class="btn btn-primary">保存外观</button></div>
         </div>
     </div>
 

@@ -79,6 +79,119 @@ function getPracticePoolCount() {
     return AppState.wordList.filter(w => w.selected).length || AppState.wordList.length;
 }
 
+// ==================== 自定义外观 ====================
+const DEFAULT_APPEARANCE = { bgColor: '#eef2ff', cardColor: '#ffffff', statColor: '#f8fafc', practiceColor: '#ffffff', cardOpacity: 88, image: '', opacity: 35, size: 'cover', repeat: 'no-repeat', motion: 'fixed' };
+function hexToRgba(hex, alpha) {
+    const value = String(hex || '#ffffff').replace('#', '');
+    const normalized = value.length === 3 ? value.split('').map(c => c + c).join('') : value;
+    const number = parseInt(normalized, 16);
+    if (Number.isNaN(number)) return `rgba(255,255,255,${alpha})`;
+    return `rgba(${number >> 16 & 255},${number >> 8 & 255},${number & 255},${alpha})`;
+}
+function getAppearanceSettings() {
+    try { return { ...DEFAULT_APPEARANCE, ...(JSON.parse(localStorage.getItem('wordLearnerAppearance') || '{}')) }; }
+    catch (e) { return { ...DEFAULT_APPEARANCE }; }
+}
+function applyAppearance(settings) {
+    const s = { ...DEFAULT_APPEARANCE, ...(settings || {}) };
+    const cardAlpha = Math.max(35, Math.min(100, Number(s.cardOpacity) || 88)) / 100;
+    // 保留 --card-bg 作为不透明的基础色，透明度只应用到主要内容表面，
+    // 避免按钮、统计数字、弹窗等所有组件一起变淡。
+    document.documentElement.style.setProperty('--custom-card-bg', s.cardColor);
+    document.body.style.setProperty('--card-bg', s.cardColor);
+    document.body.style.setProperty('--custom-surface-bg', hexToRgba(s.cardColor, cardAlpha));
+    document.body.style.setProperty('--custom-stat-bg', hexToRgba(s.statColor, cardAlpha));
+    document.body.style.setProperty('--custom-practice-bg', hexToRgba(s.practiceColor, cardAlpha));
+    document.body.style.backgroundColor = s.bgColor;
+    // cover 按页面宽度缩放，而不是按 body 高度 cover，避免切换标签页后
+    // 页面高度变化导致背景图重新缩放、跳动。
+    document.body.style.backgroundSize = s.size === 'cover' ? '100% auto' : s.size;
+    document.body.style.backgroundRepeat = s.repeat;
+    document.body.style.backgroundPosition = 'top center';
+    // 背景随页面滚动，长页面浏览时可以看到图片的连续内容。
+    document.body.style.backgroundAttachment = s.image ? (s.motion || 'fixed') : '';
+    const opacity = Math.max(0, Math.min(60, Number(s.opacity) || 0)) / 100;
+    // 默认主题使用了 background 简写渐变；自定义纯色时必须显式清除它，
+    // 否则 background-color 会被不透明渐变遮住，看起来像设置无效。
+    document.body.style.backgroundImage = s.image
+        ? `linear-gradient(rgba(255,255,255,${1 - opacity}),rgba(255,255,255,${1 - opacity})),url(${s.image})`
+        : 'none';
+    document.documentElement.style.setProperty('--card-bg', s.cardColor);
+}
+function syncAppearanceForm(settings) {
+    const s = { ...DEFAULT_APPEARANCE, ...(settings || {}) };
+    if (DOM.customBgColor) DOM.customBgColor.value = s.bgColor;
+    if (DOM.customCardColor) DOM.customCardColor.value = s.cardColor;
+    if (DOM.customStatColor) DOM.customStatColor.value = s.statColor;
+    if (DOM.customPracticeColor) DOM.customPracticeColor.value = s.practiceColor;
+    if (DOM.customCardOpacity) DOM.customCardOpacity.value = s.cardOpacity;
+    if (DOM.customCardOpacityValue) DOM.customCardOpacityValue.textContent = `${s.cardOpacity}%`;
+    if (DOM.customBgOpacity) DOM.customBgOpacity.value = s.opacity;
+    if (DOM.customBgOpacityValue) DOM.customBgOpacityValue.textContent = `${s.opacity}%`;
+    if (DOM.customBgSize) DOM.customBgSize.value = s.size;
+    if (DOM.customBgRepeat) DOM.customBgRepeat.value = s.repeat;
+    if (DOM.customBgMotion) DOM.customBgMotion.value = s.motion;
+    const name = document.getElementById('customBgImageName');
+    if (name) name.textContent = s.image ? '已保存本地背景图片' : '未选择图片';
+}
+function compressAppearanceImage(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('读取图片失败'));
+        reader.onload = () => {
+            const image = new Image();
+            image.onerror = () => reject(new Error('图片格式无法读取'));
+            image.onload = () => {
+                const maxSide = 1600;
+                const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                // JPEG 在本地背景场景下体积更小，避免 localStorage 因原图过大而失败。
+                resolve(canvas.toDataURL('image/jpeg', 0.78));
+            };
+            image.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+function setupAppearanceControls() {
+    let settings = getAppearanceSettings();
+    applyAppearance(settings); syncAppearanceForm(settings);
+    const preview = () => {
+        const draft = { ...settings, bgColor: DOM.customBgColor?.value || settings.bgColor, cardColor: DOM.customCardColor?.value || settings.cardColor, statColor: DOM.customStatColor?.value || settings.statColor, practiceColor: DOM.customPracticeColor?.value || settings.practiceColor, cardOpacity: DOM.customCardOpacity?.value || settings.cardOpacity, opacity: DOM.customBgOpacity?.value || settings.opacity, size: DOM.customBgSize?.value || settings.size, repeat: DOM.customBgRepeat?.value || settings.repeat, motion: DOM.customBgMotion?.value || settings.motion };
+        applyAppearance(draft);
+        if (DOM.customBgOpacityValue) DOM.customBgOpacityValue.textContent = `${draft.opacity}%`;
+        if (DOM.customCardOpacityValue) DOM.customCardOpacityValue.textContent = `${draft.cardOpacity}%`;
+        if (DOM.appearancePreview) DOM.appearancePreview.style.backgroundColor = draft.bgColor;
+    };
+    [DOM.customBgColor, DOM.customCardColor, DOM.customStatColor, DOM.customPracticeColor, DOM.customCardOpacity, DOM.customBgOpacity, DOM.customBgSize, DOM.customBgRepeat, DOM.customBgMotion].forEach(el => { if (el) el.addEventListener('input', preview); if (el) el.addEventListener('change', preview); });
+    if (DOM.customBgImage) DOM.customBgImage.addEventListener('change', () => {
+        const file = DOM.customBgImage.files?.[0]; if (!file) return;
+        if (file.size > 5 * 1024 * 1024) { Utils.showNotification('图片不能超过5MB', 'warning'); DOM.customBgImage.value = ''; return; }
+        compressAppearanceImage(file).then(dataUrl => {
+            settings.image = dataUrl;
+            preview();
+            const name = document.getElementById('customBgImageName');
+            if (name) name.textContent = `${file.name}（已压缩）`;
+        }).catch(error => Utils.showNotification(error.message, 'error'));
+    });
+    if (DOM.appearanceToggle) DOM.appearanceToggle.addEventListener('click', () => { syncAppearanceForm(settings); DOM.appearanceModal?.classList.add('active'); });
+    if (DOM.closeAppearanceBtn) DOM.closeAppearanceBtn.addEventListener('click', () => DOM.appearanceModal?.classList.remove('active'));
+    if (DOM.saveAppearanceBtn) DOM.saveAppearanceBtn.addEventListener('click', () => {
+        settings = { ...settings, bgColor: DOM.customBgColor.value, cardColor: DOM.customCardColor.value, statColor: DOM.customStatColor.value, practiceColor: DOM.customPracticeColor.value, cardOpacity: Number(DOM.customCardOpacity.value), opacity: Number(DOM.customBgOpacity.value), size: DOM.customBgSize.value, repeat: DOM.customBgRepeat.value, motion: DOM.customBgMotion.value };
+        try {
+            localStorage.setItem('wordLearnerAppearance', JSON.stringify(settings));
+            applyAppearance(settings); DOM.appearanceModal?.classList.remove('active'); Utils.showNotification('外观设置已保存', 'success');
+        } catch (e) {
+            Utils.showNotification('外观保存失败：浏览器存储空间不足，请换一张更小的图片', 'error');
+        }
+    });
+    if (DOM.resetAppearanceBtn) DOM.resetAppearanceBtn.addEventListener('click', () => { settings = { ...DEFAULT_APPEARANCE }; try { localStorage.removeItem('wordLearnerAppearance'); } catch (e) {} applyAppearance(settings); syncAppearanceForm(settings); Utils.showNotification('已恢复默认外观', 'success'); });
+}
+
 // 绘制学习趋势图
 function drawTrendChart() {
     const canvas = DOM.trendChart;
@@ -283,6 +396,7 @@ function initializeApp() {
     if (typeof initDOM === 'function') {
         initDOM();
     }
+    setupAppearanceControls();
 
     // 恢复上次练习设置，减少每次进入练习页的重复操作。
     const practiceSettingIds = ['practiceMode', 'practiceCount', 'enableTimer', 'timerDuration', 'enableAutoAdvance', 'autoAdvanceDelay', 'enableVoice', 'practiceDirection', 'practiceOrder', 'practiceScope', 'excludeMastered'];

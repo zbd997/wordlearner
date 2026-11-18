@@ -183,6 +183,24 @@ function initDOM() {
     
     // 主题切换
     DOM.themeToggle = document.getElementById('themeToggle');
+    DOM.appearanceToggle = document.getElementById('appearanceToggle');
+    DOM.appearanceModal = document.getElementById('appearanceModal');
+    DOM.closeAppearanceBtn = document.getElementById('closeAppearanceBtn');
+    DOM.customBgColor = document.getElementById('customBgColor');
+    DOM.customCardColor = document.getElementById('customCardColor');
+    DOM.customStatColor = document.getElementById('customStatColor');
+    DOM.customPracticeColor = document.getElementById('customPracticeColor');
+    DOM.customCardOpacity = document.getElementById('customCardOpacity');
+    DOM.customCardOpacityValue = document.getElementById('customCardOpacityValue');
+    DOM.customBgImage = document.getElementById('customBgImage');
+    DOM.customBgOpacity = document.getElementById('customBgOpacity');
+    DOM.customBgOpacityValue = document.getElementById('customBgOpacityValue');
+    DOM.customBgSize = document.getElementById('customBgSize');
+    DOM.customBgRepeat = document.getElementById('customBgRepeat');
+    DOM.customBgMotion = document.getElementById('customBgMotion');
+    DOM.appearancePreview = document.getElementById('appearancePreview');
+    DOM.resetAppearanceBtn = document.getElementById('resetAppearanceBtn');
+    DOM.saveAppearanceBtn = document.getElementById('saveAppearanceBtn');
     
     // 键盘快捷键相关
     DOM.searchInput = document.getElementById('searchInput');
