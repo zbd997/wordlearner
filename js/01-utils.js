@@ -62,6 +62,7 @@ const Utils = {
         return {
             word: w.word,
             translation: w.translation,
+            phonetic: w.phonetic || undefined,
             selected: w.selected !== false ? undefined : false,
             learned: w.learned || undefined,
             reviewCount: w.reviewCount || undefined,
@@ -99,7 +100,7 @@ const Utils = {
                 // 尝试只保存最必要的数据
                 try {
                     const miniData = {
-                        slimWordList: AppState.wordList.map(w => ({ word: w.word, translation: w.translation, id: w.id })),
+                        slimWordList: AppState.wordList.map(w => ({ word: w.word, translation: w.translation, phonetic: w.phonetic, id: w.id })),
                         groups: AppState.groups,
                         wrongWordsBook: AppState.wrongWordsBook,
                         learningHistory: AppState.learningHistory.slice(0, 5),
@@ -160,11 +161,13 @@ const Utils = {
                             if (slim.id !== undefined && existing.id === undefined) existing.id = slim.id;
                             if (slim.addedAt !== undefined) existing.addedAt = slim.addedAt;
                             if (slim.source !== undefined) existing.source = slim.source;
+                            if (slim.phonetic !== undefined) existing.phonetic = slim.phonetic;
                         } else {
                             // 如果单词不存在（用户自定义词），作为完整词条添加
                             const fullWord = {
                                 word: slim.word,
                                 translation: slim.translation,
+                                phonetic: slim.phonetic || "",
                                 selected: slim.selected !== false,
                                 learned: slim.learned || false,
                                 reviewCount: slim.reviewCount || 0,
@@ -192,11 +195,12 @@ const Utils = {
                     }
                     return true;
                 });
+                GroupManager.repairGroupIds();
                 AppState.wrongWordsBook = data.wrongWordsBook || [];
                 AppState.learningHistory = data.learningHistory || [];
                 AppState.voiceSettings = data.voiceSettings || AppState.voiceSettings;
                 AppState.currentVoiceEngine = data.currentVoiceEngine || 'youdao';
-                AppState.currentGroupId = data.currentGroupId || 1;
+                AppState.currentGroupId = Math.max(Number(data.currentGroupId) || 1, ...AppState.groups.map(g => (Number(g.id) || 0) + 1));
                 AppState.currentWordId = data.currentWordId || (AppState.wordList.reduce((max, w) => Math.max(max, w.id || 0), 0) + 1);
                 AppState.currentTheme = data.currentTheme || 'light';
                 

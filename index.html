@@ -25,6 +25,9 @@
     <link rel="stylesheet" href="css/09-voice.css">
     <link rel="stylesheet" href="css/10-responsive.css">
     <link rel="stylesheet" href="css/11-polish.css">
+    <link rel="stylesheet" href="css/12-notebook-layout.css">
+    <link rel="stylesheet" href="css/13-workbench.css">
+    <link rel="stylesheet" href="css/14-background-wrongbook.css">
 
     <!-- 尽早注册 Service Worker，确保通知通道就绪 -->
     <script>
@@ -133,24 +136,12 @@ at hand,在手边"></textarea>
                                     <span id="presetCount-gaokaoData" class="preset-count" data-prefix="包含" data-suffix="个高考核心词汇">包含3,743个高考核心词汇</span>
                                 </button>
                                 <button id="loadCET4Btn" class="btn btn-info" style="flex: 1; min-width: 200px; padding: 12px;">
-                                    <span style="font-size: 18px;">📘</span> CET4四级词
-                                    <span id="presetCount-cet4Data" class="preset-count" data-prefix="原始词表 " data-suffix=" 个四级核心词汇">原始词表 3,208 个四级核心词汇</span>
+                                    <span style="font-size: 18px;">📘</span> CET4 四级高频词
+                                    <span id="presetCount-cet4Data" class="preset-count" data-prefix="PDF 高频词 " data-suffix=" 个词条">PDF 高频词 1,742 个词条</span>
                                 </button>
                                 <button id="loadCET6Btn" class="btn btn-primary" style="flex: 1; min-width: 200px; padding: 12px;">
                                     <span style="font-size: 18px;">📕</span> CET6六级词
-                                    <span id="presetCount-cet6Data" class="preset-count" data-prefix="原始词表 " data-suffix=" 个六级核心词汇">原始词表 2,663 个六级核心词汇</span>
-                                </button>
-                                <button id="loadKaoyanBtn" class="btn btn-warning" style="flex: 1; min-width: 200px; padding: 12px;">
-                                    <span style="font-size: 18px;">📖</span> 考研词
-                                    <span id="presetCount-kaoyanData" class="preset-count" data-prefix="原始词表 " data-suffix=" 个考研核心词汇">原始词表 2,509 个考研核心词汇</span>
-                                </button>
-                                <button id="loadToeflBtn" class="btn btn-info" style="flex: 1; min-width: 200px; padding: 12px;">
-                                    <span style="font-size: 18px;">🌎</span> 托福词
-                                    <span id="presetCount-toeflData" class="preset-count" data-prefix="原始词表 " data-suffix=" 个托福核心词汇">原始词表 7,663 个托福核心词汇</span>
-                                </button>
-                                <button id="loadSatBtn" class="btn btn-secondary" style="flex: 1; min-width: 200px; padding: 12px;">
-                                    <span style="font-size: 18px;">🚀</span> SAT词
-                                    <span id="presetCount-satData" class="preset-count" data-prefix="原始词表 " data-suffix=" 个SAT核心词汇">原始词表 3,996 个SAT核心词汇</span>
+                                    <span id="presetCount-cet6Data" class="preset-count" data-prefix="原始词表 " data-suffix=" 个六级核心词汇">原始词表 2,648 个六级核心词汇</span>
                                 </button>
                             </div>
                         </div>
@@ -957,7 +948,7 @@ at hand,在手边"></textarea>
                     <span class="result-wrong-title">📝 错误回顾 (<span id="finalWrongCount">0</span>)</span>
                     <button id="reviewWrongBtn" class="btn btn-warning btn-small">↻ 复习错题</button>
                 </div>
-                <div id="wrongWordsList" class="result-wrong-list">
+                <div id="resultWrongWordsList" class="result-wrong-list">
                     <div class="result-wrong-empty">没有错误单词 🎉</div>
                 </div>
             </div>
@@ -1083,6 +1074,7 @@ at hand,在手边"></textarea>
                     <input type="text" id="editWordInput" required autocomplete="off" spellcheck="false" autocapitalize="off">
                 </div>
 
+                <div class="edit-form-group"><label for="editPhoneticInput">音标（选填）：</label><input type="text" id="editPhoneticInput" maxlength="180"></div>
                 <div class="edit-form-group">
                     <label for="editTranslationInput">翻译：</label>
                     <input type="text" id="editTranslationInput" required autocomplete="off">
@@ -1172,10 +1164,12 @@ at hand,在手边"></textarea>
     <script src="js/12-smart-importer.js"></script>
     <script src="js/13-notification-manager.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/notebook.js"></script>
+    <script src="js/responsive-layout.js"></script>
+    <script src="js/word-workbench.js"></script>
+    <script src="js/wrongbook-viewer.js"></script>
     
-    <!-- Service Worker 注册 -->
-    <script>
-    <!-- Service Worker 更新监听（注册已在 <head> 中提前完成） -->
+    <!-- Service Worker 更新监听 -->
     <script>
       if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
         navigator.serviceWorker.ready.then(registration => {
@@ -1189,7 +1183,6 @@ at hand,在手边"></textarea>
           setInterval(() => registration.update(), 30 * 60 * 1000);
         }).catch(() => {});
       }
-    </script>
     </script>
 </body>
 </html>

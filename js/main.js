@@ -103,21 +103,55 @@ function applyAppearance(settings) {
     document.body.style.setProperty('--custom-stat-bg', hexToRgba(s.statColor, cardAlpha));
     document.body.style.setProperty('--custom-practice-bg', hexToRgba(s.practiceColor, cardAlpha));
     document.body.style.backgroundColor = s.bgColor;
-    // cover 按页面宽度缩放，而不是按 body 高度 cover，避免切换标签页后
-    // 页面高度变化导致背景图重新缩放、跳动。
-    document.body.style.backgroundSize = s.size === 'cover' ? '100% auto' : s.size;
-    document.body.style.backgroundRepeat = s.repeat;
-    document.body.style.backgroundPosition = 'top center';
-    // 背景随页面滚动，长页面浏览时可以看到图片的连续内容。
-    document.body.style.backgroundAttachment = s.image ? (s.motion || 'fixed') : '';
-    const opacity = Math.max(0, Math.min(60, Number(s.opacity) || 0)) / 100;
-    // 默认主题使用了 background 简写渐变；自定义纯色时必须显式清除它，
-    // 否则 background-color 会被不透明渐变遮住，看起来像设置无效。
-    document.body.style.backgroundImage = s.image
-        ? `linear-gradient(rgba(255,255,255,${1 - opacity}),rgba(255,255,255,${1 - opacity})),url(${s.image})`
-        : 'none';
+    // 图层不再以 body 内容高度为缩放依据；移动端地址栏伸缩也不重设尺寸。
+    document.body.style.backgroundImage = 'none';
+    document.body.style.backgroundAttachment = '';
+    StableBackground.apply(s);
     document.documentElement.style.setProperty('--card-bg', s.cardColor);
 }
+const StableBackground = {
+    apply(settings) {
+        this.settings=settings;
+        if(!this.layer) {
+            this.layer=document.createElement('div'); this.layer.id='appBackground';
+            this.layer.setAttribute('aria-hidden','true');document.body.prepend(this.layer);
+            this.width=0;this.height=0;
+            let frame;
+            window.addEventListener('resize',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>this.layout());},{passive:true});
+            window.addEventListener('orientationchange',()=>{this.width=0;requestAnimationFrame(()=>this.layout());},{passive:true});
+        }
+        this.layer.hidden=!settings.image;
+        this.layer.style.backgroundImage=settings.image?`url(${settings.image})`:'none';
+        this.layer.style.opacity=String(Math.max(0,Math.min(80,Number(settings.opacity)||0))/100);
+        this.layer.style.backgroundRepeat=settings.repeat;
+        this.layer.style.position=settings.motion==='scroll'?'absolute':'fixed';
+        if(this.imageSource!==settings.image) {
+            this.imageSource=settings.image;this.imageWidth=0;this.imageHeight=0;
+            if(settings.image) {
+                const source=settings.image, image=new Image();
+                image.onload=()=>{if(this.imageSource!==source)return;this.imageWidth=image.naturalWidth;this.imageHeight=image.naturalHeight;this.layout();};
+                image.src=source;
+            }
+        }
+        this.layout();
+    },
+    layout() {
+        if(!this.layer)return;
+        const width=document.documentElement.clientWidth;
+        const mobile=matchMedia('(max-width: 900px)').matches||document.body.dataset.layout==='mobile';
+        // 手机只在宽度/方向改变时重算高度，忽略地址栏和键盘带来的高度 resize。
+        if(!this.height||width!==this.width||!mobile) {
+            this.width=width;this.height=Math.max(document.documentElement.clientHeight,window.innerHeight);
+        }
+        const settings=this.settings;
+        this.layer.style.width=`${this.width}px`;
+        this.layer.style.height=settings.motion==='scroll'?'100%':`${this.height}px`;
+        if(settings.size==='contain'&&this.imageWidth) {
+            const scale=Math.min(this.width/this.imageWidth,this.height/this.imageHeight);
+            this.layer.style.backgroundSize=`${this.imageWidth*scale}px ${this.imageHeight*scale}px`;
+        } else this.layer.style.backgroundSize=settings.size==='auto'?'auto':`${this.width}px auto`;
+    }
+};
 function syncAppearanceForm(settings) {
     const s = { ...DEFAULT_APPEARANCE, ...(settings || {}) };
     if (DOM.customBgColor) DOM.customBgColor.value = s.bgColor;
@@ -293,34 +327,21 @@ function setPracticeAll() {
 // 标签页切换
 function switchTab(tabId) {
     if (!tabId) return;
+    if (typeof ResponsiveLayout !== 'undefined') ResponsiveLayout.selectTab(tabId);
     // 重复点击当前标签不再触发整页 class/style 重排。
     if (switchTab.current === tabId) return;
     switchTab.current = tabId;
     // 切换所有标签页按钮状态
-    document.querySelectorAll('.tab-link').forEach(btn => {
+    const side = document.getElementById(`${tabId}-tab`) ? '.left-column' : '.right-column';
+    document.querySelectorAll(`${side} .tab-link`).forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
     });
 
-    // 切换左侧标签页内容 (格式: ${tabId}-tab)
-    document.querySelectorAll('.left-column .tab-content').forEach(content => {
-        if (content.id === `${tabId}-tab`) {
-            content.classList.add('active');
-            content.style.display = '';
-        } else {
-            content.classList.remove('active');
-            content.style.display = 'none';
-        }
-    });
-
-    // 切换右侧标签页内容 (格式: tab-${tabId})
-    document.querySelectorAll('.right-column .tab-content').forEach(content => {
-        if (content.id === `tab-${tabId}`) {
-            content.classList.add('active');
-            content.style.display = '';
-        } else {
-            content.classList.remove('active');
-            content.style.display = 'none';
-        }
+    // 桌面左右两栏独立切换，手机由布局导航选择显示哪一栏。
+    document.querySelectorAll(`${side} .tab-content`).forEach(content => {
+        const active = content.id === `${tabId}-tab` || content.id === `tab-${tabId}`;
+        content.classList.toggle('active', active);
+        content.style.display = active ? '' : 'none';
     });
 
     // 通知标签页:渲染设置

@@ -1,7 +1,22 @@
 // ==================== 分组管理器 ====================
 const GroupManager = {
+    // 修复旧版本已保存的重复编号；保留各组原来的词条成员。
+    repairGroupIds() {
+        let next = Math.max(1, ...AppState.groups.map(g => (Number(g.id) || 0) + 1));
+        const seen = new Set();
+        AppState.groups.forEach(group => {
+            let id = Number(group.id);
+            if (!Number.isSafeInteger(id) || id < 1 || seen.has(id)) {
+                id = next++;
+                if (typeof SmallGroupManager !== 'undefined') SmallGroupManager.removeGroupSettings(id);
+            }
+            group.id = id; seen.add(id);
+        });
+        AppState.currentGroupId = Math.max(next, Number(AppState.currentGroupId) || 1);
+    },
     // 创建新分组
     createNewGroup() {
+        AppState.currentGroupId = Math.max(Number(AppState.currentGroupId) || 1, ...AppState.groups.map(g => (Number(g.id) || 0) + 1));
         const nameInput = DOM.newGroupName;
         let groupName = nameInput ? nameInput.value.trim() : '';
         
@@ -24,6 +39,7 @@ const GroupManager = {
         };
         
         AppState.groups.push(newGroup);
+        if (typeof SmallGroupManager !== "undefined") SmallGroupManager.removeGroupSettings(newGroup.id);
         Utils.saveToLocalStorage();
         
         if (nameInput) {
@@ -183,6 +199,7 @@ const GroupManager = {
                     ${group.wordIndexes.length === 0 ? '暂无单词，添加单词开始学习' : 
                       `包含 ${group.wordIndexes.length} 个单词`}
                 </div>
+                <button type="button" class="btn btn-primary btn-small open-notebook">打开笔记 / 添加单词</button>
                 ${group.wordIndexes.length > 0 ? `
                     <div class="group-stats">
                         <div class="group-stats-bar">
@@ -214,6 +231,8 @@ const GroupManager = {
         DOM.groupsGrid.querySelectorAll('.group-card').forEach(card => {
             const groupId = parseInt(card.dataset.groupId);
             
+            const openNote = card.querySelector('.open-notebook');
+            if (openNote) openNote.onclick = e => { e.stopPropagation(); GroupManager.viewGroupDetails(groupId); };
             // 查看分组
             const viewBtn = card.querySelector('.view-group');
             if (viewBtn) {
@@ -348,6 +367,8 @@ const GroupManager = {
             return;
         }
         
+        const subgroupWords = new Set((SmallGroupManager.getGroupSettings(group.id)?.groups || []).flatMap(g => g.words));
+        const groupedCount = group.wordIndexes.filter(i => subgroupWords.has(AppState.wordList[i])).length;
         // 添加筛选标签
         let filterHTML = `
             <div class="group-filter-tabs">
@@ -363,9 +384,12 @@ const GroupManager = {
                 <button class="group-filter-tab ${filter === 'unreviewed' ? 'active' : ''}" data-filter="unreviewed">
                     未练习 (${group.wordIndexes.length - stats.reviewedCount})
                 </button>
+                <button class="group-filter-tab ${filter === 'unlearned' ? 'active' : ''}" data-filter="unlearned">未掌握 (${group.wordIndexes.length - stats.learnedCount})</button>
+                <button class="group-filter-tab ${filter === 'grouped' ? 'active' : ''}" data-filter="grouped">已分小组 (${groupedCount})</button>
+                <button class="group-filter-tab ${filter === 'ungrouped' ? 'active' : ''}" data-filter="ungrouped">未分小组 (${group.wordIndexes.length - groupedCount})</button>
             </div>
         `;
-        
+
         // 根据筛选条件过滤单词
         const filteredWordIndexes = group.wordIndexes.filter((wordIndex, index) => {
             const word = AppState.wordList[wordIndex];
@@ -374,6 +398,9 @@ const GroupManager = {
             if (filter === 'all') return true;
             if (filter === 'reviewed') return word.reviewCount && word.reviewCount > 0;
             if (filter === 'learned') return word.learned;
+            if (filter === 'unlearned') return !word.learned;
+            if (filter === 'grouped') return subgroupWords.has(word);
+            if (filter === 'ungrouped') return !subgroupWords.has(word);
             if (filter === 'unreviewed') return !word.reviewCount || word.reviewCount === 0;
             return true;
         });
@@ -434,6 +461,7 @@ const GroupManager = {
                         <div class="group-word-content">
                             <div class="group-word-text">
                                 <span class="group-word-english">${Utils.escapeHtml(word.word)}</span>
+                                ${word.phonetic ? `<span class="word-phonetic">${Utils.escapeHtml(word.phonetic)}</span>` : ""}
                                 <button class="btn btn-secondary btn-small voice-play-btn" 
                                     style="margin-left: 6px; padding: 2px 6px; min-width: auto;"
                                     data-word="${Utils.escapeHtml(word.word)}"

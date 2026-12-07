@@ -1,0 +1,19 @@
+/* 图层尺寸独立于标签页内容，滚动条出现/消失也不改变布局宽度。 */
+html { scrollbar-gutter:stable; }
+body { position:relative; isolation:isolate; }
+#appBackground { top:0; left:0; z-index:-1; pointer-events:none; background-position:top center; }
+#appBackground[hidden] { display:none; }
+#wrongWordsList.is-empty { max-height:none!important; height:auto!important; overflow:visible!important; }
+#wrongWordsList.is-empty .empty-state { padding:24px 12px; }
+#wrongWordsList.is-empty .empty-state-icon { line-height:1.3; margin-bottom:12px; }
+#expandWrongBookBtn { margin-bottom:12px; }
+.wrong-viewer-table { min-width:1100px; width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; font-size:14px; }
+.wrong-viewer-table th,.wrong-viewer-table td { padding:10px; text-align:left; border-right:1px solid var(--border-color); border-bottom:1px solid var(--border-color); overflow-wrap:anywhere; }
+.wrong-viewer-table th { position:sticky; top:0; background:var(--bg-color); z-index:1; }
+.wrong-viewer-table th:first-child { width:56px; }.wrong-viewer-table th:nth-child(2) { width:160px; }.wrong-viewer-table th:nth-child(3) { width:24%; }.wrong-viewer-table th:nth-child(5) { width:88px; }.wrong-viewer-table th:nth-child(7) { width:90px; }
+.wrong-viewer-table tr:nth-child(even) { background:var(--bg-color); }.wrong-viewer-table tr:hover { background:rgba(52,152,219,.08); }
+.wrong-viewer-table button { border:0; color:var(--primary-color); background:transparent; cursor:pointer; padding:6px 2px; }
+#wrongViewerSummary { margin:0; font-size:13px; color:var(--text-secondary); }
+#wrongBookViewer.viewer-empty .wb-table-scroll { overflow:hidden; }
+#wrongBookViewer.viewer-empty .wrong-viewer-table { min-width:0; table-layout:auto; }
+#wrongBookViewer.viewer-empty thead { display:none; }

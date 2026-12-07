@@ -31,7 +31,8 @@ const SmallGroupManager = {
                     return { ...sg, words: refs.map(ref => byId.get(String(ref.id)) || byKey.get(ref.key)).filter(Boolean) };
                 });
                 // 旧版可能只保存了小分组索引，没有保存词条引用；这种数据回退到整组列表。
-                settings.groups = settings.groups.filter(sg => Array.isArray(sg.words) && sg.words.length > 0);
+                settings.groups = settings.groups.filter(sg => Array.isArray(sg.words) &&
+                    (sg.words.length > 0 || sg.keepEmpty || sg.type === 'manual' || sg.type === 'builtin-day'));
             }
             if (!settings || !Array.isArray(settings.groups) || settings.groups.length === 0) {
                 // 清掉无法恢复的旧数据，避免每次打开分组都重复进入空小分组状态。

@@ -64,9 +64,11 @@ jobs:
     - name: Build Android APK
       working-directory: android
       env:
-        VERSION_CODE: ${{ github.run_number }}
         VERSION_NAME: 0.1.${{ github.run_number }}
-      run: ./gradlew assembleDebug --no-daemon --console=plain
+      run: |
+        # 保证每次 GitHub 构建的 versionCode 都递增，安卓会将其识别为更新包。
+        export VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
+        ./gradlew assembleDebug --no-daemon --console=plain
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4

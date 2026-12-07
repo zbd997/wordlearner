@@ -1,0 +1,68 @@
+const {chromium}=require('playwright');
+const {pathToFileURL}=require('url');const path=require('path');const assert=require('assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+ try {
+ const p=await browser.newPage({viewport:{width:1440,height:960}}); const errors=[]; p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(pathToFileURL(path.resolve('index.html')).href); await p.waitForTimeout(800);
+ await p.evaluate(()=>PresetManager.loadCET4Words());
+ const gid=await p.evaluate(()=>AppState.groups.find(g=>g.name==='CET4四级词').id);
+ assert.ok(await p.locator('#wordListContainer').evaluate(el=>el.clientHeight>100),'virtual list has a visible viewport');
+ assert.ok(await p.locator('#wordListContainer .virtual-list-item').count()>0);
+ const days=await p.evaluate(id=>{const g=SmallGroupManager.getGroupSettings(id).groups;return {names:g.map(s=>s.name),count:new Set(g.flatMap(s=>s.words.map(w=>w.id))).size};},gid);
+ assert.equal(days.names.length,15);assert.equal(days.names[0],'DAY 1');assert.equal(days.names[14],'DAY 15');assert.equal(days.count,1742);
+ await p.locator('#expandWordListBtn').click();await p.locator('#wbSource').selectOption(String(gid));
+ await p.locator('#wbGroupName').fill('手动易混词');await p.locator('#wbCreate').click();
+ const sid=await p.locator('#wbTarget').inputValue();
+ assert.match(sid,/^manual_/);
+ assert.equal(await p.evaluate(([id,sid])=>SmallGroupManager.getGroupSettings(id).groups.find(g=>g.id===sid).words.length,[gid,sid]),0);
+ await p.locator('#wbRows input[type="checkbox"]').nth(0).check();
+ await p.locator('#wbNext').click();await p.locator('#wbRows input[type="checkbox"]').nth(0).check();
+ await p.locator('#wbAdd').click();await p.locator('#wbAdd').click();
+ assert.equal(await p.evaluate(([id,sid])=>SmallGroupManager.getGroupSettings(id).groups.find(g=>g.id===sid).words.length,[gid,sid]),2);
+ await p.locator('#wbViewGroup').selectOption(sid);assert.equal(await p.locator('#wbRows tr').count(),2);
+ await p.locator('#wbGroupName').fill('易混词已重命名');await p.locator('#wbRename').click();
+ await p.locator('#wbRemove').click();
+ assert.equal(await p.evaluate(([id,sid])=>SmallGroupManager.getGroupSettings(id).groups.find(g=>g.id===sid).words.length,[gid,sid]),0);
+ assert.equal(await p.evaluate(id=>AppState.groups.find(g=>g.id===id).wordIndexes.length,gid),1742);
+ await p.locator('#wbViewGroup').selectOption('');await p.locator('#wbClearSelection').click();
+ await p.locator('#wbMastery').selectOption('learned');assert.equal(await p.locator('#wbRows input[type="checkbox"]').count(),0);
+ await p.locator('#wbMastery').selectOption('unlearned');assert.ok(await p.locator('#wbRows input[type="checkbox"]').count()>0);
+ await p.locator('#wbMembership').selectOption('ungrouped');assert.equal(await p.locator('#wbRows input[type="checkbox"]').count(),0);
+ await p.locator('#wbMembership').selectOption('all');await p.locator('#wbSearch').fill('nuisance');await p.waitForTimeout(200);
+ assert.equal(await p.locator('#wbRows input[type="checkbox"]').count(),1);
+ await p.locator('#wbRows button[data-edit]').click();await p.locator('#wbEditPhonetic').fill('/test/');await p.locator('#wbEditor button').first().click();
+ await p.screenshot({path:'tools/workbench-desktop-review.png'});
+ await p.locator('#wbClose').click();
+ await p.evaluate(id=>{GroupManager.viewGroupDetails(id);DOM.smallGroupsCardGrid.style.display='none';DOM.groupWordsList.style.display='block';GroupManager.renderGroupWordsList(AppState.groups.find(g=>g.id===id));},gid);
+ await p.locator('#groupWordsList [data-filter="unlearned"]').click();
+ assert.ok(await p.locator('.group-word-item').count()>0);
+ await p.locator('#groupWordsList [data-filter="ungrouped"]').click();assert.equal(await p.locator('.group-word-item').count(),0);
+ await p.locator('#groupWordsList [data-filter="all"]').click();assert.ok(await p.locator('.group-word-item').count()>0);
+ await p.reload(); await p.waitForTimeout(500);
+ assert.equal(await p.evaluate(id=>SmallGroupManager.getGroupSettings(id).groups.filter(g=>g.type==='builtin-day').length,gid),15);
+ assert.equal(await p.evaluate(([id,sid])=>SmallGroupManager.getGroupSettings(id).groups.find(g=>g.id===sid).name,[gid,sid]),'易混词已重命名');
+ assert.equal(await p.evaluate(()=>AppState.wordList.find(w=>w.word==='nuisance').phonetic),'/test/');
+ await p.setViewportSize({width:390,height:844});await p.locator('#expandWordListBtn').click();
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.ok(await p.locator('#wordWorkbench .wb-table-scroll').evaluate(el=>el.scrollWidth>el.clientWidth),'mobile table can scroll sideways');
+ await p.screenshot({path:'tools/workbench-mobile-review.png'});
+ await p.locator('#wbClose').click();
+ const backupHasGroups=await p.evaluate(async()=>{
+    const original=URL.createObjectURL;let backup;
+    URL.createObjectURL=blob=>{backup=blob;return original(blob);};
+    ExportManager.backupData();URL.createObjectURL=original;
+    window.savedWorkbenchBackup=await backup.text();
+    return Object.keys(JSON.parse(window.savedWorkbenchBackup).smallGroupSettings).length>0;
+ }); assert.equal(backupHasGroups,true);
+ await p.evaluate(id=>{
+    localStorage.removeItem('smallGroups_'+id);
+    window.confirm=()=>true;
+    ExportManager.restoreData({target:{files:[new File([window.savedWorkbenchBackup],'backup.json',{type:'application/json'})],value:'backup'}});
+ },gid);
+ await p.waitForFunction(([id,sid])=>SmallGroupManager.getGroupSettings(id)?.groups.some(g=>g.id===sid),[gid,sid]);
+ assert.equal(await p.evaluate(id=>SmallGroupManager.getGroupSettings(id).groups.filter(g=>g.type==='builtin-day').length,gid),15);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: visible large virtual list; 15 DAY groups; empty manual group; cross-page selection; add/remove/rename; duplicate prevention; empty-result filters; table edit/search; refresh persistence; mobile horizontal table');
+ } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1);});

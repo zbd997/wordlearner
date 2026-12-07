@@ -136,6 +136,7 @@ function initDOM() {
     DOM.enableTimer = document.getElementById('enableTimer');
     DOM.excludeMastered = document.getElementById('excludeMastered');
     DOM.wrongWordsList = document.getElementById('wrongWordsList');
+    DOM.resultWrongWordsList = document.getElementById('resultWrongWordsList');
     DOM.timerDuration = document.getElementById('timerDuration');
     DOM.enableAutoAdvance = document.getElementById('enableAutoAdvance');
     DOM.autoAdvanceDelay = document.getElementById('autoAdvanceDelay');

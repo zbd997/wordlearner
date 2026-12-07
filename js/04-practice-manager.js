@@ -983,7 +983,7 @@ const PracticeManager = {
         if (DOM.finalWrongCount) DOM.finalWrongCount.textContent = wrongWords.length;
 
         if (wrongWords.length === 0) {
-            DOM.wrongWordsList.innerHTML = '<div class="result-wrong-empty">没有更多错词 🎉</div>';
+            DOM.resultWrongWordsList.innerHTML = '<div class="result-wrong-empty">没有更多错词 🎉</div>';
         } else {
             let html = '';
             wrongWords.forEach((item, index) => {
@@ -996,10 +996,10 @@ const PracticeManager = {
                     </div>
                 `;
             });
-            DOM.wrongWordsList.innerHTML = html;
+            DOM.resultWrongWordsList.innerHTML = html;
 
             // 点击错词复习 - 将错词加入练习队列
-            DOM.wrongWordsList.querySelectorAll('.result-wrong-item').forEach(el => {
+            DOM.resultWrongWordsList.querySelectorAll('.result-wrong-item').forEach(el => {
                 el.addEventListener('click', () => {
                     const index = parseInt(el.dataset.index);
                     const wrongItem = wrongWords[index];

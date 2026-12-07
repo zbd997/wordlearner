@@ -9,6 +9,8 @@ android {
         applicationId "zn.zbd997.wordlearner"
         minSdkVersion 21
         targetSdkVersion 34
+        // CI 使用递增的 VERSION_CODE；本地首次安装保持兼容旧版本。
+        // 后续通过 Android Studio 运行时会使用 adb install -r 覆盖安装。
         versionCode System.getenv('VERSION_CODE')?.toInteger() ?: 1
         versionName System.getenv('VERSION_NAME') ?: "1.0.0"
 

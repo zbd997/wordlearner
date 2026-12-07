@@ -14,6 +14,7 @@ const WordEditor = {
         
         if (wordInput && translationInput && modal) {
             wordInput.value = word.word;
+            document.getElementById("editPhoneticInput").value = word.phonetic || "";
             translationInput.value = word.translation;
             wordInput.focus();
             
@@ -42,6 +43,7 @@ const WordEditor = {
         // 更新单词
         AppState.wordList[wordIndex].word = wordValue;
         AppState.wordList[wordIndex].translation = translationValue;
+        AppState.wordList[wordIndex].phonetic = document.getElementById("editPhoneticInput").value.trim();
         
         Utils.saveToLocalStorage();
         

@@ -6,6 +6,8 @@ const ExportManager = {
             const data = {
                 wordList: AppState.wordList,
                 groups: AppState.groups,
+                smallGroupSettings: Object.fromEntries(AppState.groups.map(group => [String(group.id),
+                    JSON.parse(localStorage.getItem('smallGroups_' + group.id) || 'null')]).filter(([, value]) => value)),
                 wrongWordsBook: AppState.wrongWordsBook,
                 learningHistory: AppState.learningHistory,
                 voiceSettings: AppState.voiceSettings,
@@ -59,11 +61,21 @@ const ExportManager = {
                     AppState.wordList = data.wordList || [];
                     if (typeof WordManager !== 'undefined' && WordManager._markIndexMapDirty) WordManager._markIndexMapDirty();
                     AppState.groups = data.groups || [];
+                    GroupManager.repairGroupIds();
+                    AppState.groups.forEach(group => {
+                        const settings = data.smallGroupSettings?.[String(group.id)];
+                        if (settings && Array.isArray(settings.groups)) {
+                            localStorage.setItem('smallGroups_' + group.id, JSON.stringify({...settings, ownerGroupId: group.id}));
+                        } else {
+                            localStorage.removeItem('smallGroups_' + group.id);
+                            delete group.builtinDayVersion;
+                        }
+                    });
                     AppState.wrongWordsBook = data.wrongWordsBook || [];
                     AppState.learningHistory = data.learningHistory || [];
                     AppState.voiceSettings = data.voiceSettings || AppState.voiceSettings;
                     AppState.currentVoiceEngine = data.currentVoiceEngine || 'youdao';
-                    AppState.currentGroupId = data.currentGroupId || 1;
+                    AppState.currentGroupId = Math.max(Number(data.currentGroupId) || 1, ...AppState.groups.map(g => (Number(g.id) || 0) + 1));
                     AppState.currentTheme = data.currentTheme || 'light';
                     
                     Utils.applyTheme(AppState.currentTheme);

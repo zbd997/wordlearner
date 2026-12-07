@@ -27,6 +27,7 @@ const WrongBookManager = {
     // 渲染错题列表
     renderWrongWordsList() {
                 if (!DOM.wrongWordsList) return;
+        DOM.wrongWordsList.classList.toggle("is-empty", AppState.wrongWordsBook.length === 0);
         
         if (AppState.wrongWordsBook.length === 0) {
             this.destroyVirtualList();

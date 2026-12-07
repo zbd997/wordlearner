@@ -192,13 +192,31 @@ const PresetManager = {
                     AppState.groups = AppState.groups.filter(g => g !== existingGroup);
                     if (typeof SmallGroupManager !== 'undefined') SmallGroupManager.removeGroupSettings(existingGroup.id);
                 } else {
+                    if (typeof WordWorkbench !== 'undefined') WordWorkbench.installDays(existingGroup, data);
+                    WordManager.renderWordList();
                     Utils.showNotification(`${groupName}已加载，请勿重复添加`, 'warning');
                     return;
                 }
             }
             const count = this._createGroup(groupName, data, extraOptions?.deDupeAgainst || null);
 
+            // 更新预设成员时保留原组身份、双向链接和用户后来写入的笔记。
+            if (count > 0 && existingGroup) {
+                const replacement = AppState.groups.find(g => g.name === groupName);
+                if (replacement) {
+                    replacement.id = existingGroup.id;
+                    replacement.createdAt = existingGroup.createdAt || replacement.createdAt;
+                    replacement.linkedGroupIds = existingGroup.linkedGroupIds || [];
+                    const notes = (existingGroup.wordIndexes || []).filter(i => AppState.wordList[i]?.source === 'notebook');
+                    replacement.wordIndexes = [...new Set([...replacement.wordIndexes, ...notes])];
+                    Utils.saveToLocalStorage();
+                    GroupManager.updateGroupSelections(); GroupManager.renderGroupsList();
+                }
+            }
+
+            if (count > 0 && typeof WordWorkbench !== 'undefined') WordWorkbench.installDays(AppState.groups.find(g => g.name === groupName), data);
             if (count > 0) {
+                updateStatistics(); updatePracticeCountMax();
                 Utils.showNotification(`成功加载${displayName}·${count} 个词条${extraOptions?.successSuffix || ''}`, 'success');
             }
         } catch (e) {

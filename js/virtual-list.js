@@ -72,7 +72,8 @@ const VirtualList = {
         phantom.className = 'virtual-list-phantom';
         phantom.style.height = '0px';
         phantom.style.width = '100%';
-        phantom.style.position = 'absolute';
+        // 占位层参与普通布局，撑起只有 max-height 的滚动容器。
+        phantom.style.position = 'relative';
         phantom.style.top = '0';
         phantom.style.left = '0';
         phantom.style.pointerEvents = 'none';

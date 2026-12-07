@@ -244,7 +244,7 @@
 
 /* ==================== 结果模态框错误列表 ==================== */
 
-#wrongWordsList {
+#resultWrongWordsList {
     max-height: 120px;
     overflow-y: auto;
     margin-top: 8px;
@@ -254,30 +254,30 @@
     scrollbar-width: thin;
 }
 
-#wrongWordsList::-webkit-scrollbar {
+#resultWrongWordsList::-webkit-scrollbar {
     width: 4px;
 }
 
-#wrongWordsList::-webkit-scrollbar-track {
+#resultWrongWordsList::-webkit-scrollbar-track {
     background: transparent;
     border-radius: 2px;
 }
 
-#wrongWordsList::-webkit-scrollbar-thumb {
+#resultWrongWordsList::-webkit-scrollbar-thumb {
     background: rgba(0, 0, 0, 0.1);
     border-radius: 2px;
 }
 
-#wrongWordsList::-webkit-scrollbar-thumb:hover {
+#resultWrongWordsList::-webkit-scrollbar-thumb:hover {
     background: rgba(0, 0, 0, 0.2);
 }
 
 /* 暗色主题下的结果列表滚动条 */
-.dark-theme #wrongWordsList::-webkit-scrollbar-thumb {
+.dark-theme #resultWrongWordsList::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.1);
 }
 
-.dark-theme #wrongWordsList::-webkit-scrollbar-thumb:hover {
+.dark-theme #resultWrongWordsList::-webkit-scrollbar-thumb:hover {
     background: rgba(255, 255, 255, 0.2);
 }
 
