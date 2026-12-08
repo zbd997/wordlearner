@@ -352,7 +352,18 @@ const PracticeManager = {
         DOM.feedback.textContent = '';
         DOM.feedback.className = 'feedback';
 
-                if (DOM.markAsNotMasteredContainer) {
+        // 切换不同练习模式前重置所有模式专属区域，避免残留上一个模式的 UI。
+        if (DOM.flashcardContainer) DOM.flashcardContainer.style.display = 'none';
+        if (DOM.flashcardVoiceRow) DOM.flashcardVoiceRow.style.display = 'none';
+        if (DOM.dictationArea) DOM.dictationArea.style.display = 'none';
+        if (DOM.currentWord) {
+            DOM.currentWord.style.display = '';
+            DOM.currentWord.style.fontSize = '';
+            DOM.currentWord.style.opacity = '';
+        }
+        if (DOM.voiceBtn) DOM.voiceBtn.style.display = '';
+
+        if (DOM.markAsNotMasteredContainer) {
             DOM.markAsNotMasteredContainer.style.display = 'none';
         }
 

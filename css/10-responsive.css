@@ -34,9 +34,12 @@
     }
     
     .theme-toggle {
-        width: 32px;
-        height: 32px;
-        font-size: 16px;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        justify-content: center;
+        gap: 0;
+        font-size: 17px;
     }
     
     /* 内容区域调整 */
@@ -160,18 +163,7 @@
         font-size: 1.2rem;
     }
     
-    /* 通知调整 */
-    .notification {
-        top: 10px;
-        right: 10px;
-        left: 10px;
-        max-width: none;
-        transform: translateY(-100%);
-    }
-    
-    .notification.show {
-        transform: translateY(0);
-    }
+    /* 通知调整交由 #notificationContainer 统一控制 */
     
     /* 分组网格调整 */
     .groups-grid {
@@ -653,22 +645,31 @@
     
     .group-actions,
     .wrong-word-actions,
+    .word-item .word-actions,
+    .group-word-actions,
     .voice-engine-option:hover,
     .group-io-option:hover,
     .voice-library-item:hover {
         opacity: 1;
     }
     
-    /* 增加触摸目标大小 */
-    .tab-link,
+    /* 增加触摸目标大小（不拉伸原生复选框/单选框尺寸） */
+    .tab-link {
+        min-height: 40px;
+        min-width: 40px;
+    }
+    .parse-option,
+    .practice-option label,
+    .voice-engine-option {
+        min-height: 42px;
+    }
     .word-checkbox,
     .wrong-word-checkbox,
-    .group-word-checkbox,
-    .voice-engine-option input[type="radio"],
-    .parse-option input[type="radio"],
-    .practice-option input[type="checkbox"] {
-        min-height: 44px;
-        min-width: 44px;
+    .group-word-checkbox {
+        width: 20px;
+        height: 20px;
+        min-width: 20px;
+        min-height: 20px;
     }
     
     .tab-link {

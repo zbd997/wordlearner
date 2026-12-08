@@ -211,10 +211,14 @@ const GroupManager = {
                         </div>
                     </div>
                 ` : ''}
-                <div style="font-size: 11px; color: var(--secondary-color); margin-top: 8px;">
-                    创建于 ${new Date(group.createdAt).toLocaleDateString()}
-                    ${group.updatedAt !== group.createdAt ? `，更新于 ${new Date(group.updatedAt).toLocaleDateString()}` : ''}
-                </div>
+                ${(() => {
+                    const createdValid = group.createdAt && !Number.isNaN(Date.parse(group.createdAt));
+                    const updatedValid = group.updatedAt && !Number.isNaN(Date.parse(group.updatedAt));
+                    const createdText = createdValid ? `创建于 ${new Date(group.createdAt).toLocaleDateString()}` : '';
+                    const updatedText = (updatedValid && group.updatedAt !== group.createdAt) ? `${createdText ? '，' : ''}更新于 ${new Date(group.updatedAt).toLocaleDateString()}` : '';
+                    const metaText = createdText + updatedText;
+                    return metaText ? `<div class="group-card-meta">${metaText}</div>` : '';
+                })()}
             `;
             
             fragment.appendChild(card);

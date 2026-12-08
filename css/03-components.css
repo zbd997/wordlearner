@@ -655,13 +655,12 @@
 .answer-input {
     width: 100%;
     padding: 18px;
-    font-size: 1.1rem;
+    font-size: 16px;
     border: 2px solid var(--border-color);
     border-radius: 10px;
     background: rgba(0, 0, 0, 0.03);
     transition: all 0.3s ease;
     -webkit-appearance: none;
-    font-size: 16px;
     color: var(--text-color);
 }
 

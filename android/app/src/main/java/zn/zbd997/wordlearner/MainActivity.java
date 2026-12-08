@@ -10,12 +10,16 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Log;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -84,13 +88,17 @@ public class MainActivity extends AppCompatActivity {
         webSettings.setUseWideViewPort(true);
         webSettings.setLoadWithOverviewMode(true);
         webSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        webSettings.setTextZoom(100);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setBackgroundColor(Color.parseColor("#f4f6fb"));
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
         }
 
-        // 注入原生通知桥
+        // 注入原生通知桥与界面桥
         webView.addJavascriptInterface(new NotificationBridge(), "AndroidNotification");
+        webView.addJavascriptInterface(new UIBridge(), "AndroidUI");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -180,6 +188,46 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(MainActivity.this, "文件将开始下载", Toast.LENGTH_SHORT).show();
         });
 
+    }
+
+    // ==================== 原生界面桥 ====================
+    private class UIBridge {
+        @JavascriptInterface
+        public void setSystemBars(String hexColor, boolean isDark) {
+            runOnUiThread(() -> {
+                try {
+                    int color = Color.parseColor(isDark ? "#0b1120" : "#eef2ff");
+                    if (webView != null) {
+                        webView.setBackgroundColor(Color.parseColor(isDark ? "#0b1120" : "#f4f6fb"));
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        Window window = getWindow();
+                        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+                        window.setStatusBarColor(color);
+                        window.setNavigationBarColor(Color.parseColor(isDark ? "#0f172a" : "#ffffff"));
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        View decor = getWindow().getDecorView();
+                        int flags = decor.getSystemUiVisibility();
+                        if (isDark) {
+                            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        } else {
+                            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            if (isDark) {
+                                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                            } else {
+                                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                            }
+                        }
+                        decor.setSystemUiVisibility(flags);
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "setSystemBars error", e);
+                }
+            });
+        }
     }
 
     // ==================== 原生通知桥 ====================
@@ -376,11 +424,23 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
+        if (webView != null) {
+            webView.evaluateJavascript(
+                "(function(){return !!(window.__handleAndroidBack && window.__handleAndroidBack());})()",
+                value -> {
+                    if ("true".equals(value)) {
+                        return;
+                    }
+                    if (webView.canGoBack()) {
+                        webView.goBack();
+                    } else {
+                        MainActivity.super.onBackPressed();
+                    }
+                }
+            );
+            return;
         }
+        super.onBackPressed();
     }
 
     @Override

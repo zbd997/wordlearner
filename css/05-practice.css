@@ -319,7 +319,7 @@
 
 .practice-progress-bar {
     height: 100%;
-    background: linear-gradient(90deg, var(--primary-color), #5dade2);
+    background: linear-gradient(90deg, #4f46e5, #8b5cf6, #10b981);
     border-radius: 3px;
     transition: width 0.4s ease;
     width: 0%;
@@ -372,21 +372,35 @@
 }
 
 .choice-option-btn {
-    padding: 12px 14px;
+    padding: 14px 16px;
     border: 1.5px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--card-bg);
     color: var(--text-color);
-    font-size: 14px;
+    font-size: 14.5px;
+    font-weight: 500;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
     text-align: center;
-    line-height: 1.4;
+    line-height: 1.45;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .choice-option-btn:hover {
     border-color: var(--primary-color);
-    background: rgba(52, 152, 219, 0.04);
+    background: rgba(79, 70, 229, 0.06);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+}
+
+.choice-option-btn:active {
+    transform: scale(0.98);
+}
+
+@media (max-width: 520px) {
+    #choiceOptions {
+        grid-template-columns: 1fr;
+    }
 }
 
 .choice-option-btn.correct {
@@ -614,7 +628,8 @@
 
 #endPracticeBtn {
     flex: 0 0 auto;
-    min-width: 70px;
+    width: auto;
+    min-width: 78px;
 }
 
 /* ==================== 闪卡模式 ==================== */
@@ -670,22 +685,24 @@
 }
 
 .flashcard-front {
-    background: linear-gradient(135deg, var(--primary-color), #2980b9);
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
     color: #fff;
+    box-shadow: 0 12px 32px rgba(79, 70, 229, 0.28);
 }
 
 .flashcard-back {
     background: var(--card-bg);
     color: var(--text-color);
     transform: rotateY(180deg);
-    border: 1px solid var(--border-color);
+    border: 1.5px solid var(--border-color);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
 }
 
 .flashcard-word {
-    font-size: 1.5rem;
-    font-weight: bold;
+    font-size: 1.85rem;
+    font-weight: 800;
     color: #fff;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
     word-break: break-word;
 }
 
@@ -1022,7 +1039,7 @@
 }
 
 .dark-theme .word-flashcard .flashcard-front {
-    background: linear-gradient(135deg, #1a5276, #2c3e50);
+    background: linear-gradient(135deg, #3730a3, #5b21b6);
 }
 
 .dark-theme .flashcard-back {

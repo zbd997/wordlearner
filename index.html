@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <meta name="theme-color" content="#667eea">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="theme-color" content="#4f46e5">
     <meta name="description" content="一款高效的单词学习应用，支持多种练习模式和智能错题本">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon.svg">
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-    <link rel="mask-icon" href="icons/icon.svg" color="#667eea">
+    <link rel="mask-icon" href="icons/icon.svg" color="#4f46e5">
     <!-- 引入外部 CSS 文件（按模块顺序） -->
     <link rel="stylesheet" href="css/01-base.css">
     <link rel="stylesheet" href="css/02-layout.css">
@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="css/12-notebook-layout.css">
     <link rel="stylesheet" href="css/13-workbench.css">
     <link rel="stylesheet" href="css/14-background-wrongbook.css">
+    <link rel="stylesheet" href="css/15-ui-enhancements.css">
 
     <!-- 尽早注册 Service Worker，确保通知通道就绪 -->
     <script>
@@ -126,21 +127,21 @@ at hand,在手边"></textarea>
                         </div>
 
                         <!-- 预设单词组区域 -->
-                        <div class="panel-section preset-groups-section" style="margin-top: 15px; padding: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 10px; color: white;">
-                            <h4 style="margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px;">
-                                <span style="font-size: 20px;">📚</span> 预设单词组
+                        <div class="panel-section preset-groups-section">
+                            <h4 class="preset-groups-title">
+                                <span class="preset-groups-title-icon">📚</span> 预设单词组
                             </h4>
-                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                <button id="loadGaokaoBtn" class="btn btn-warning" style="flex: 1; min-width: 200px; padding: 12px;">
-                                    <span style="font-size: 18px;">🎓</span> 高考3500词
+                            <div class="preset-groups-grid">
+                                <button id="loadGaokaoBtn" class="btn preset-card-btn preset-gaokao">
+                                    <span class="preset-card-head"><span class="preset-card-icon">🎓</span><strong>高考3500词</strong></span>
                                     <span id="presetCount-gaokaoData" class="preset-count" data-prefix="包含" data-suffix="个高考核心词汇">包含3,743个高考核心词汇</span>
                                 </button>
-                                <button id="loadCET4Btn" class="btn btn-info" style="flex: 1; min-width: 200px; padding: 12px;">
-                                    <span style="font-size: 18px;">📘</span> CET4 四级高频词
+                                <button id="loadCET4Btn" class="btn preset-card-btn preset-cet4">
+                                    <span class="preset-card-head"><span class="preset-card-icon">📘</span><strong>CET4 四级高频词</strong></span>
                                     <span id="presetCount-cet4Data" class="preset-count" data-prefix="PDF 高频词 " data-suffix=" 个词条">PDF 高频词 1,742 个词条</span>
                                 </button>
-                                <button id="loadCET6Btn" class="btn btn-primary" style="flex: 1; min-width: 200px; padding: 12px;">
-                                    <span style="font-size: 18px;">📕</span> CET6六级词
+                                <button id="loadCET6Btn" class="btn preset-card-btn preset-cet6">
+                                    <span class="preset-card-head"><span class="preset-card-icon">📕</span><strong>CET6六级词</strong></span>
                                     <span id="presetCount-cet6Data" class="preset-count" data-prefix="原始词表 " data-suffix=" 个六级核心词汇">原始词表 2,648 个六级核心词汇</span>
                                 </button>
                             </div>
@@ -439,11 +440,10 @@ at hand,在手边"></textarea>
 
                 <!-- 单词列表面板 -->
                 <div class="panel">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                    <div class="list-header">
                         <h2 style="margin-bottom: 0;">单词列表</h2>
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <input type="text" id="searchInput" placeholder="🔍 搜索..." inputmode="search" enterkeyhint="search" autocomplete="off"
-                                   style="padding: 8px 12px; border: 2px solid var(--border-color); border-radius: 6px; min-width: 150px; flex: 1; color: var(--text-color); background: rgba(0, 0, 0, 0.03);">
+                        <div class="list-search-box">
+                            <input type="text" id="searchInput" placeholder="🔍 搜索单词或释义..." inputmode="search" enterkeyhint="search" autocomplete="off">
                             <button id="clearSearchBtn" class="btn btn-secondary btn-small">清除</button>
                         </div>
                     </div>
@@ -469,23 +469,23 @@ at hand,在手边"></textarea>
             <!-- 右侧列 -->
             <div class="right-column">
                 <!-- 标签页导航 -->
-                <div class="tab-nav" style="display: flex; margin-bottom: 0; border-bottom: 2px solid var(--border-color);">
-                    <button class="tab-link active" data-tab="stats" style="flex: 1; padding: 12px; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: 600;">
+                <div class="tab-nav">
+                    <button class="tab-link active" data-tab="stats">
                         📊 统计
                     </button>
-                    <button class="tab-link" data-tab="practice" style="flex: 1; padding: 12px; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: 600;">
+                    <button class="tab-link" data-tab="practice">
                         ⚡ 练习
                     </button>
-                    <button class="tab-link" data-tab="dictionary" style="flex: 1; padding: 12px; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: 600;">
+                    <button class="tab-link" data-tab="dictionary">
                         📖 词典
                     </button>
-                    <button class="tab-link" data-tab="history" style="flex: 1; padding: 12px; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: 600;">
+                    <button class="tab-link" data-tab="history">
                         📝 记录
                     </button>
                 </div>
                 
                 <!-- 统计标签页 -->
-                <div class="tab-content active" id="tab-stats" style="padding: 15px; background: var(--bg-color);">
+                <div class="tab-content active right-tab-pane" id="tab-stats">
                     <div class="panel" style="margin-top: 0;">
                         <h2>学习统计</h2>
                         <div class="stats-container">
@@ -576,7 +576,7 @@ at hand,在手边"></textarea>
                 </div>
                 
                 <!-- 练习标签页 -->
-                <div class="tab-content" id="tab-practice" style="padding: 15px; background: var(--bg-color); display: none;">
+                <div class="tab-content right-tab-pane" id="tab-practice" style="display: none;">
                     <div class="panel" style="margin-top: 0;">
                         <h2>练习设置</h2>
                         <div class="practice-settings-grid">
@@ -694,7 +694,7 @@ at hand,在手边"></textarea>
                 </div>
                 
                 <!-- 词典标签页 -->
-                <div class="tab-content" id="tab-dictionary" style="padding: 15px; background: var(--bg-color); display: none;">
+                <div class="tab-content right-tab-pane" id="tab-dictionary" style="display: none;">
                     <div class="panel" style="margin-top: 0;">
                         <h2>在线词典</h2>
                         <div class="dictionary-search-bar">
@@ -713,7 +713,7 @@ at hand,在手边"></textarea>
                 </div>
                 
                 <!-- 记录标签页 -->
-                <div class="tab-content" id="tab-history" style="padding: 15px; background: var(--bg-color); display: none;">
+                <div class="tab-content right-tab-pane" id="tab-history" style="display: none;">
                     <div class="panel" style="margin-top: 0;">
                         <h2>最近练习</h2>
                         <div id="historyList" style="max-height: 300px; overflow-y: auto;">

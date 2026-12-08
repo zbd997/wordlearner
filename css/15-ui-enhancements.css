@@ -1,0 +1,1475 @@
+/* ============================================
+   15-ui-enhancements.css
+   全面 UI 美化：排版、间距、动效、暗色适配
+   覆盖桌面端 / 移动网页 / Android 应用
+   ============================================ */
+
+/* ==================== 字体渲染与全局细节 ==================== */
+
+html {
+    scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+/* ==================== 自定义滚动条（全局） ==================== */
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.28);
+    border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.48);
+}
+
+.dark-theme ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.22);
+}
+
+.dark-theme ::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.42);
+}
+
+/* ==================== 顶部 header 增强 ==================== */
+
+.main-container > header {
+    background: linear-gradient(135deg,
+        rgba(238, 242, 255, 0.98) 0%,
+        rgba(245, 243, 255, 0.95) 52%,
+        rgba(236, 254, 255, 0.95) 100%) !important;
+    border-bottom: 1px solid rgba(79, 70, 229, 0.10) !important;
+}
+
+.dark-theme .main-container > header {
+    background: linear-gradient(135deg,
+        rgba(30, 27, 60, 0.95) 0%,
+        rgba(26, 23, 51, 0.90) 52%,
+        rgba(22, 30, 50, 0.90) 100%) !important;
+    border-bottom: 1px solid rgba(99, 102, 241, 0.14) !important;
+}
+
+.header-title h1 {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 60%, #0ea5e9 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+}
+
+.dark-theme .header-title h1 {
+    background: linear-gradient(135deg, #818cf8 0%, #a78bfa 55%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* summary chips 增强 */
+.summary-chip {
+    background: rgba(255, 255, 255, 0.86) !important;
+    border: 1px solid rgba(79, 70, 229, 0.12) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 2px 10px rgba(79, 70, 229, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.summary-chip:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.12) !important;
+}
+
+.dark-theme .summary-chip {
+    background: rgba(30, 41, 59, 0.88) !important;
+    border-color: rgba(99, 102, 241, 0.18) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3) !important;
+}
+
+.summary-chip-icon {
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.14), rgba(139, 92, 246, 0.10)) !important;
+    border-radius: 10px !important;
+}
+
+/* ==================== panel 面板增强 ==================== */
+
+.panel {
+    border-radius: 20px !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+    transition: box-shadow 0.22s ease !important;
+    padding: 24px !important;
+}
+
+.panel:hover {
+    transform: none !important;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07) !important;
+}
+
+.dark-theme .panel {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.15) !important;
+}
+
+.dark-theme .panel:hover {
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38) !important;
+}
+
+/* panel 标题装饰线增强 */
+.panel h2::before {
+    background: linear-gradient(to bottom, #4f46e5, #8b5cf6, #0ea5e9) !important;
+    border-radius: 99px;
+    width: 4px;
+    height: 20px;
+}
+
+/* ==================== 标签页导航增强 ==================== */
+
+.tabs,
+.tab-nav {
+    background: var(--bg-secondary) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 15px !important;
+    padding: 5px !important;
+    gap: 3px !important;
+}
+
+.tabs .tab-link,
+.tab-nav .tab-link {
+    border-radius: 11px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    transition: color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease !important;
+    white-space: nowrap;
+}
+
+.tabs .tab-link.active,
+.tab-nav .tab-link.active {
+    background: var(--card-bg) !important;
+    color: #4f46e5 !important;
+    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.15), 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+}
+
+.dark-theme .tabs .tab-link.active,
+.dark-theme .tab-nav .tab-link.active {
+    color: #a5b4fc !important;
+    background: rgba(99, 102, 241, 0.18) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* ==================== 按钮全面增强 ==================== */
+
+.btn {
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+    transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.18s ease !important;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+}
+
+.btn:active {
+    transform: scale(0.97) !important;
+    filter: brightness(0.96);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28) !important;
+}
+
+.btn-primary:hover,
+.btn-primary:active {
+    background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%) !important;
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.38) !important;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28) !important;
+}
+
+.btn-success:hover,
+.btn-success:active {
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.38) !important;
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.26) !important;
+}
+
+.btn-danger:hover,
+.btn-danger:active {
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.36) !important;
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.26) !important;
+}
+
+.btn-secondary {
+    background: var(--bg-secondary) !important;
+    color: var(--text-color) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+}
+
+.btn-secondary:hover,
+.btn-secondary:active {
+    background: var(--border-color) !important;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.10) !important;
+}
+
+/* 波纹动效优化 */
+.btn::after {
+    background: rgba(255, 255, 255, 0.25) !important;
+    transition: width 0.5s ease, height 0.5s ease !important;
+}
+
+/* ==================== 单词列表项增强 ==================== */
+
+.word-item {
+    transition: background-color 0.14s ease !important;
+    padding: 13px 18px !important;
+    border-bottom: 1px solid var(--border-color) !important;
+}
+
+.word-item:first-child {
+    border-radius: 12px 12px 0 0;
+}
+
+.word-item:last-child {
+    border-bottom: none;
+    border-radius: 0 0 12px 12px;
+}
+
+.word-item:hover {
+    background: rgba(79, 70, 229, 0.045) !important;
+}
+
+.word-item.selected {
+    background: rgba(16, 185, 129, 0.07) !important;
+    border-left: 3px solid var(--success-color) !important;
+}
+
+.dark-theme .word-item:hover {
+    background: rgba(99, 102, 241, 0.08) !important;
+}
+
+.dark-theme .word-item.selected {
+    background: rgba(16, 185, 129, 0.12) !important;
+}
+
+.word-text {
+    font-weight: 650;
+    color: var(--text-color);
+    font-size: 15px;
+    letter-spacing: 0.01em;
+}
+
+.word-phonetic {
+    color: var(--success-color);
+    font-size: 11.5px;
+    opacity: 0.85;
+}
+
+.word-translation {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+/* ==================== 分组卡片增强 ==================== */
+
+.group-card {
+    border-radius: 18px !important;
+    border: 1.5px solid var(--border-color) !important;
+    padding: 18px !important;
+    box-shadow: 0 3px 14px rgba(15, 23, 42, 0.05) !important;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
+}
+
+.group-card:hover {
+    transform: translateY(-3px) !important;
+    border-color: rgba(79, 70, 229, 0.42) !important;
+    box-shadow: 0 10px 28px rgba(79, 70, 229, 0.12) !important;
+}
+
+.group-card.active {
+    background: linear-gradient(135deg,
+        rgba(79, 70, 229, 0.06),
+        rgba(139, 92, 246, 0.06)) !important;
+    border-color: rgba(79, 70, 229, 0.38) !important;
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.12) !important;
+}
+
+.dark-theme .group-card:hover {
+    border-color: rgba(99, 102, 241, 0.42) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+}
+
+.dark-theme .group-card.active {
+    background: linear-gradient(135deg,
+        rgba(99, 102, 241, 0.12),
+        rgba(167, 139, 250, 0.10)) !important;
+    border-color: rgba(99, 102, 241, 0.42) !important;
+}
+
+.group-name {
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+}
+
+.group-count {
+    background: rgba(79, 70, 229, 0.10) !important;
+    color: #4f46e5 !important;
+    font-weight: 700 !important;
+    font-size: 11.5px !important;
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+    letter-spacing: 0.02em;
+}
+
+.dark-theme .group-count {
+    background: rgba(99, 102, 241, 0.2) !important;
+    color: #a5b4fc !important;
+}
+
+/* ==================== 统计卡片增强 ==================== */
+
+.stat-card,
+.wrong-stat-card,
+.wrongbook-stat-card {
+    border-radius: 16px !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04) !important;
+    transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+    padding: 18px !important;
+}
+
+.stat-card:hover,
+.wrong-stat-card:hover,
+.wrongbook-stat-card:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09) !important;
+}
+
+.dark-theme .stat-card:hover,
+.dark-theme .wrong-stat-card:hover,
+.dark-theme .wrongbook-stat-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+.stat-number,
+.wrong-stat-number,
+.wrongbook-stat-value {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+/* 顶部颜色条增强 */
+.stat-card.correct { border-top: 3px solid var(--success-color) !important; }
+.stat-card.incorrect { border-top: 3px solid var(--danger-color) !important; }
+.stat-card.remaining,
+.stat-card.total { border-top: 3px solid var(--primary-color) !important; }
+
+/* ==================== 输入框与表单增强 ==================== */
+
+.word-input-area,
+.answer-input,
+.create-group-input,
+.filename-input,
+#searchInput,
+.dictionary-search-input {
+    border-radius: 12px !important;
+    border: 1.5px solid var(--border-color) !important;
+    background: var(--bg-color) !important;
+    color: var(--text-color) !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
+}
+
+.word-input-area:focus,
+.answer-input:focus,
+.create-group-input:focus,
+.filename-input:focus,
+#searchInput:focus,
+.dictionary-search-input:focus {
+    border-color: var(--primary-color) !important;
+    background: var(--card-bg) !important;
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12) !important;
+    outline: none !important;
+}
+
+.dark-theme .word-input-area:focus,
+.dark-theme .answer-input:focus,
+.dark-theme .create-group-input:focus,
+.dark-theme #searchInput:focus,
+.dark-theme .dictionary-search-input:focus {
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2) !important;
+}
+
+/* ==================== 进度条增强 ==================== */
+
+.progress-container {
+    height: 8px !important;
+    border-radius: 99px !important;
+    background: var(--border-color) !important;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: linear-gradient(90deg, #4f46e5 0%, #8b5cf6 55%, #10b981 100%) !important;
+    border-radius: 99px !important;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 1px 4px rgba(79, 70, 229, 0.3);
+}
+
+/* ==================== 模态框增强 ==================== */
+
+.modal {
+    background: rgba(15, 23, 42, 0.52) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+}
+
+.modal-content {
+    border-radius: 22px !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26) !important;
+    padding: 28px !important;
+}
+
+.dark-theme .modal {
+    background: rgba(5, 10, 24, 0.68) !important;
+}
+
+.dark-theme .modal-content {
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+}
+
+.modal-title {
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    font-size: 1.45rem !important;
+}
+
+/* ==================== 通知增强 ==================== */
+
+.notification {
+    border-radius: 14px !important;
+    padding: 12px 16px !important;
+    box-shadow: 0 10px 32px rgba(15, 23, 42, 0.16) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    border: 1px solid var(--border-color) !important;
+    font-size: 13.5px !important;
+}
+
+.dark-theme .notification {
+    background: rgba(22, 30, 50, 0.96) !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* ==================== 练习界面增强 ==================== */
+
+.practice-container {
+    border-radius: 22px !important;
+    box-shadow: 0 28px 70px rgba(15, 23, 42, 0.26) !important;
+}
+
+.dark-theme .practice-container {
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6) !important;
+}
+
+.current-word {
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.25 !important;
+}
+
+.practice-word-display {
+    border-radius: 20px !important;
+}
+
+/* 答题反馈 */
+.feedback {
+    border-radius: 14px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em;
+}
+
+.feedback.correct {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(5, 150, 105, 0.06)) !important;
+    border: 1.5px solid rgba(16, 185, 129, 0.35) !important;
+    color: #059669 !important;
+}
+
+.feedback.incorrect {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(220, 38, 38, 0.06)) !important;
+    border: 1.5px solid rgba(239, 68, 68, 0.35) !important;
+    color: #dc2626 !important;
+}
+
+.dark-theme .feedback.correct {
+    color: #34d399 !important;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(5, 150, 105, 0.10)) !important;
+}
+
+.dark-theme .feedback.incorrect {
+    color: #f87171 !important;
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.14), rgba(220, 38, 38, 0.10)) !important;
+}
+
+/* 计时器 */
+.timer {
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    font-variant-numeric: tabular-nums !important;
+    border-radius: 999px !important;
+    padding: 6px 16px !important;
+    font-size: 1.1rem !important;
+}
+
+/* ==================== 预设词库卡片增强 ==================== */
+
+.preset-groups-section {
+    background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 55%, #0284c7 100%) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 12px 32px rgba(79, 70, 229, 0.28) !important;
+    padding: 20px !important;
+}
+
+.preset-card-btn {
+    border-radius: 15px !important;
+    border: 1px solid rgba(255, 255, 255, 0.20) !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease !important;
+    padding: 14px !important;
+}
+
+.preset-card-btn:hover {
+    background: rgba(255, 255, 255, 0.24) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22) !important;
+}
+
+.preset-card-btn:active {
+    transform: scale(0.97) !important;
+}
+
+/* ==================== 解析格式选项增强 ==================== */
+
+.parse-options {
+    border-radius: 13px !important;
+    padding: 8px 10px !important;
+    gap: 6px !important;
+}
+
+.parse-option {
+    border-radius: 9px !important;
+    padding: 7px 11px !important;
+    transition: background-color 0.14s ease;
+}
+
+.parse-option:hover {
+    background: rgba(79, 70, 229, 0.07);
+}
+
+.parse-option label {
+    font-size: 13px !important;
+    font-weight: 500;
+}
+
+/* ==================== 错题本增强 ==================== */
+
+.wrongbook-stat-card {
+    border-radius: 16px !important;
+}
+
+.wrong-word-item {
+    transition: background-color 0.14s ease !important;
+    padding: 14px 18px !important;
+}
+
+.wrong-word-item:hover {
+    background: rgba(79, 70, 229, 0.04) !important;
+}
+
+.dark-theme .wrong-word-item:hover {
+    background: rgba(99, 102, 241, 0.08) !important;
+}
+
+.wrong-word-status.review {
+    background: rgba(239, 68, 68, 0.10) !important;
+    color: #dc2626 !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.wrong-word-status.mastered {
+    background: rgba(16, 185, 129, 0.10) !important;
+    color: #059669 !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+}
+
+.dark-theme .wrong-word-status.review {
+    background: rgba(239, 68, 68, 0.18) !important;
+    color: #f87171 !important;
+}
+
+.dark-theme .wrong-word-status.mastered {
+    background: rgba(16, 185, 129, 0.18) !important;
+    color: #34d399 !important;
+}
+
+/* ==================== 移动端底部导航栏增强 ==================== */
+
+.mobile-dock {
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(16px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+    border-top: 1px solid rgba(79, 70, 229, 0.08) !important;
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08) !important;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) !important;
+    gap: 6px !important;
+}
+
+.dark-theme .mobile-dock {
+    background: rgba(11, 17, 32, 0.94) !important;
+    border-top-color: rgba(99, 102, 241, 0.14) !important;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.42) !important;
+}
+
+.mobile-dock button {
+    border-radius: 14px !important;
+    min-height: 52px !important;
+    transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease !important;
+    padding: 4px 6px !important;
+}
+
+.mobile-dock button.active {
+    background: rgba(79, 70, 229, 0.12) !important;
+    color: #4f46e5 !important;
+}
+
+.mobile-dock .dock-icon {
+    font-size: 20px !important;
+    line-height: 1.1 !important;
+    display: block;
+    transition: transform 0.16s ease;
+}
+
+.mobile-dock button.active .dock-icon {
+    transform: scale(1.12);
+}
+
+.mobile-dock .dock-label {
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em;
+    margin-top: 2px;
+}
+
+.dark-theme .mobile-dock button.active {
+    background: rgba(99, 102, 241, 0.22) !important;
+    color: #a5b4fc !important;
+}
+
+/* ==================== 移动端 header 增强 ==================== */
+
+body[data-layout="mobile"] .main-container > header {
+    padding: max(16px, env(safe-area-inset-top)) 16px 18px !important;
+}
+
+body[data-layout="mobile"] .summary-chip {
+    border-radius: 14px !important;
+    padding: 9px 10px !important;
+}
+
+/* ==================== 工作台（Workbench）增强 ==================== */
+
+.word-workbench {
+    border-radius: 24px !important;
+    box-shadow: 0 0 0 20px rgba(15, 23, 42, 0.42), 0 24px 80px rgba(15, 23, 42, 0.38) !important;
+}
+
+.dark-theme .word-workbench {
+    box-shadow: 0 0 0 20px rgba(0, 0, 0, 0.6), 0 24px 80px rgba(0, 0, 0, 0.5) !important;
+}
+
+.wb-table th {
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    color: var(--text-secondary) !important;
+}
+
+.wb-table tbody tr:hover {
+    background: rgba(79, 70, 229, 0.06) !important;
+}
+
+.dark-theme .wb-table tbody tr:hover {
+    background: rgba(99, 102, 241, 0.10) !important;
+}
+
+/* ==================== 空状态增强 ==================== */
+
+.empty-state {
+    padding: 50px 20px !important;
+}
+
+.empty-state-icon {
+    font-size: 52px !important;
+    opacity: 0.4 !important;
+    display: block;
+    margin-bottom: 16px !important;
+}
+
+.empty-state-text {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: var(--text-secondary) !important;
+    margin-bottom: 8px !important;
+}
+
+.empty-state-subtext {
+    font-size: 13px !important;
+    color: var(--secondary-color) !important;
+}
+
+/* ==================== 搜索高亮增强 ==================== */
+
+mark.search-highlight {
+    background: rgba(245, 158, 11, 0.28) !important;
+    color: var(--text-color) !important;
+    border-radius: 3px !important;
+    padding: 1px 3px !important;
+    font-weight: 600;
+}
+
+.dark-theme mark.search-highlight {
+    background: rgba(245, 158, 11, 0.32) !important;
+    color: #fcd34d !important;
+}
+
+/* ==================== 每日目标面板增强 ==================== */
+
+.daily-goal-panel {
+    border-radius: 16px !important;
+    padding: 16px 18px !important;
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(139, 92, 246, 0.07)) !important;
+    border: 1px solid rgba(79, 70, 229, 0.18) !important;
+}
+
+.dark-theme .daily-goal-panel {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(167, 139, 250, 0.10)) !important;
+    border-color: rgba(99, 102, 241, 0.24) !important;
+}
+
+.daily-goal-track {
+    height: 8px !important;
+    border-radius: 99px !important;
+    background: rgba(79, 70, 229, 0.12) !important;
+}
+
+.daily-goal-progress {
+    border-radius: 99px !important;
+    background: linear-gradient(90deg, #4f46e5, #8b5cf6) !important;
+    box-shadow: 0 1px 4px rgba(79, 70, 229, 0.3) !important;
+}
+
+/* ==================== 语音引擎卡片增强 ==================== */
+
+.voice-engine-option {
+    border-radius: 13px !important;
+    padding: 13px 15px !important;
+    border: 1.5px solid var(--border-color) !important;
+    transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.voice-engine-option:hover {
+    background: rgba(79, 70, 229, 0.04) !important;
+    border-color: rgba(79, 70, 229, 0.24) !important;
+}
+
+.voice-engine-option.selected {
+    border-color: var(--primary-color) !important;
+    background: rgba(79, 70, 229, 0.06) !important;
+    box-shadow: 0 2px 10px rgba(79, 70, 229, 0.10) !important;
+}
+
+.dark-theme .voice-engine-option.selected {
+    background: rgba(99, 102, 241, 0.14) !important;
+}
+
+/* ==================== 笔记本（notebook）增强 ==================== */
+
+.notebook {
+    border-radius: 16px !important;
+    border: 1px solid var(--border-color) !important;
+    padding: 18px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+}
+
+.note-form input,
+.note-links-form select {
+    border-radius: 10px !important;
+    border: 1.5px solid var(--border-color) !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.note-form input:focus {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12) !important;
+}
+
+/* ==================== 加载启动屏增强 ==================== */
+
+#app-splash {
+    background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 50%, #0284c7 100%) !important;
+}
+
+.splash-spinner {
+    width: 44px !important;
+    height: 44px !important;
+    border-width: 3px !important;
+    border-color: rgba(255, 255, 255, 0.25) !important;
+    border-top-color: #fff !important;
+}
+
+.splash-text {
+    font-size: 15px !important;
+    font-weight: 500 !important;
+    letter-spacing: 2px !important;
+    margin-top: 20px !important;
+    opacity: 0.92 !important;
+}
+
+/* ==================== 多项练习（选择题）增强 ==================== */
+
+.choice-option {
+    border-radius: 13px !important;
+    border: 1.5px solid var(--border-color) !important;
+    padding: 14px 18px !important;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease !important;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.choice-option:hover {
+    border-color: rgba(79, 70, 229, 0.38) !important;
+    background: rgba(79, 70, 229, 0.04) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.10) !important;
+}
+
+.choice-option.correct {
+    border-color: var(--success-color) !important;
+    background: rgba(16, 185, 129, 0.08) !important;
+    color: #059669 !important;
+    font-weight: 700;
+}
+
+.choice-option.incorrect {
+    border-color: var(--danger-color) !important;
+    background: rgba(239, 68, 68, 0.08) !important;
+    color: #dc2626 !important;
+}
+
+.dark-theme .choice-option.correct {
+    color: #34d399 !important;
+    background: rgba(16, 185, 129, 0.14) !important;
+}
+
+.dark-theme .choice-option.incorrect {
+    color: #f87171 !important;
+    background: rgba(239, 68, 68, 0.14) !important;
+}
+
+/* ==================== 练习完成卡片增强 ==================== */
+
+.practice-complete {
+    border-radius: 20px !important;
+}
+
+.practice-completed-icon {
+    font-size: 60px;
+    display: block;
+    text-align: center;
+    margin-bottom: 10px;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes popIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* ==================== 分隔线与小细节 ==================== */
+
+.panel > h2 {
+    border-bottom: 1px solid var(--border-color) !important;
+    padding-bottom: 14px !important;
+    margin-bottom: 18px !important;
+}
+
+/* 每日目标 / 学习打卡等内嵌标题不加分隔线 */
+.daily-goal-panel h2,
+.daily-goal-heading h2 {
+    border-bottom: 0 !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 3px !important;
+    font-size: 1.05rem !important;
+}
+
+/* hint box */
+.hint-box {
+    border-radius: 12px !important;
+    border-left: 3px solid var(--primary-color) !important;
+    background: rgba(79, 70, 229, 0.05) !important;
+    padding: 12px 16px !important;
+}
+
+.dark-theme .hint-box {
+    background: rgba(99, 102, 241, 0.09) !important;
+}
+
+/* 格式提示 */
+.format-hint {
+    border-radius: 10px !important;
+    border-left: 3px solid var(--primary-color) !important;
+    background: rgba(79, 70, 229, 0.05) !important;
+}
+
+.dark-theme .format-hint {
+    background: rgba(99, 102, 241, 0.09) !important;
+}
+
+/* ==================== 外观设置面板 ==================== */
+
+.appearance-panel {
+    border-radius: 20px !important;
+}
+
+.appearance-field input[type="color"] {
+    border-radius: 10px !important;
+    cursor: pointer;
+}
+
+/* ==================== 过渡动画细节 ==================== */
+
+.tab-content {
+    animation: tabFadeIn 0.18s ease-out forwards;
+}
+
+@keyframes tabFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==================== 平板端适配增强 ==================== */
+
+@media (min-width: 769px) and (max-width: 1024px) {
+    .panel {
+        padding: 20px !important;
+    }
+    .summary-chip {
+        min-width: 0;
+    }
+}
+
+/* ==================== 手机端（≤600px）增强 ==================== */
+
+@media (max-width: 600px) {
+    .panel {
+        border-radius: 18px !important;
+        padding: 16px !important;
+    }
+    .modal-content {
+        border-radius: 20px !important;
+        padding: 22px !important;
+        margin: 8px !important;
+    }
+    .btn {
+        min-height: 44px !important;
+    }
+    .word-item {
+        padding: 12px 15px !important;
+    }
+    .group-card {
+        border-radius: 16px !important;
+        padding: 15px !important;
+    }
+    .stat-card,
+    .wrong-stat-card {
+        border-radius: 14px !important;
+    }
+    .summary-chip {
+        border-radius: 14px !important;
+    }
+    .preset-groups-section {
+        border-radius: 18px !important;
+        padding: 16px !important;
+    }
+}
+
+/* ==================== 极小屏（≤375px）增强 ==================== */
+
+@media (max-width: 375px) {
+    .panel {
+        border-radius: 16px !important;
+        padding: 13px !important;
+    }
+    .modal-content {
+        border-radius: 18px !important;
+        padding: 18px !important;
+        margin: 4px !important;
+    }
+    .mobile-dock {
+        gap: 4px !important;
+    }
+    .mobile-dock button {
+        border-radius: 12px !important;
+    }
+}
+
+/* ==================== 触屏设备优化 ==================== */
+
+@media (hover: none) and (pointer: coarse) {
+    .btn:hover {
+        transform: none;
+        filter: none;
+    }
+    .btn:active {
+        transform: scale(0.96) !important;
+    }
+    .panel:hover {
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+    }
+    .group-card:hover {
+        transform: none !important;
+    }
+    .group-card:active {
+        transform: scale(0.98) !important;
+    }
+    .summary-chip:hover {
+        transform: none;
+    }
+    .stat-card:hover,
+    .wrong-stat-card:hover,
+    .wrongbook-stat-card:hover {
+        transform: none !important;
+    }
+    .stat-card:active,
+    .wrong-stat-card:active,
+    .wrongbook-stat-card:active {
+        transform: scale(0.97) !important;
+    }
+}
+
+/* ==================== 练习弹窗精修 ==================== */
+
+.practice-container {
+    background: var(--card-bg) !important;
+    overflow: hidden;
+}
+
+.practice-header {
+    padding: 16px 22px !important;
+    background: linear-gradient(135deg,
+        rgba(79, 70, 229, 0.045),
+        rgba(139, 92, 246, 0.03)) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.dark-theme .practice-header {
+    background: linear-gradient(135deg,
+        rgba(99, 102, 241, 0.10),
+        rgba(139, 92, 246, 0.06)) !important;
+}
+
+.practice-header h2 {
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em;
+}
+
+.practice-stats-row {
+    gap: 8px !important;
+}
+
+.practice-stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    background: rgba(100, 116, 139, 0.08) !important;
+    border: 1px solid transparent;
+    min-height: 30px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.practice-stat-chip > span:first-child {
+    opacity: 0.7;
+    font-size: 11px;
+    line-height: 1;
+}
+
+.practice-stat-chip .stat-number {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.practice-stat-chip.correct {
+    background: rgba(16, 185, 129, 0.10) !important;
+    border-color: rgba(16, 185, 129, 0.20);
+}
+
+.practice-stat-chip.incorrect {
+    background: rgba(239, 68, 68, 0.10) !important;
+    border-color: rgba(239, 68, 68, 0.20);
+}
+
+.practice-stat-chip.remaining {
+    background: rgba(79, 70, 229, 0.10) !important;
+    border-color: rgba(79, 70, 229, 0.20);
+}
+
+.practice-stat-chip.accuracy {
+    background: rgba(14, 165, 233, 0.10) !important;
+    border-color: rgba(14, 165, 233, 0.20);
+}
+
+.dark-theme .practice-stat-chip {
+    background: rgba(148, 163, 184, 0.12) !important;
+}
+
+.dark-theme .practice-stat-chip.correct {
+    background: rgba(16, 185, 129, 0.16) !important;
+    border-color: rgba(16, 185, 129, 0.28);
+}
+
+.dark-theme .practice-stat-chip.incorrect {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border-color: rgba(239, 68, 68, 0.28);
+}
+
+.dark-theme .practice-stat-chip.remaining {
+    background: rgba(99, 102, 241, 0.18) !important;
+    border-color: rgba(99, 102, 241, 0.30);
+}
+
+.dark-theme .practice-stat-chip.accuracy {
+    background: rgba(14, 165, 233, 0.16) !important;
+    border-color: rgba(14, 165, 233, 0.28);
+}
+
+/* 练习进度条 */
+.practice-progress-wrap {
+    height: 6px !important;
+    background: rgba(100, 116, 139, 0.14) !important;
+    border-radius: 999px !important;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.practice-progress-bar {
+    background: linear-gradient(90deg, #4f46e5, #8b5cf6, #10b981) !important;
+    border-radius: 999px !important;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 0 8px rgba(79, 70, 229, 0.35);
+}
+
+/* 当前单词与提示 */
+.current-word-display,
+.current-word {
+    letter-spacing: -0.02em;
+    color: var(--text-color);
+}
+
+#practiceHint {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 6px;
+    letter-spacing: 0.01em;
+}
+
+/* 练习按钮统一 */
+.practice-controls {
+    gap: 10px !important;
+}
+
+.practice-controls .btn {
+    border-radius: 13px !important;
+    min-height: 46px;
+    font-weight: 650 !important;
+}
+
+#checkAnswerBtn,
+#showAnswerBtn,
+#speakWordBtn,
+#skipBtn {
+    letter-spacing: 0.01em;
+}
+
+#endPracticeBtn {
+    border-radius: 13px !important;
+}
+
+/* 作答区 */
+#answerInput,
+.answer-input {
+    border-radius: 14px !important;
+    border: 1.5px solid var(--border-color) !important;
+    background: var(--bg-color) !important;
+    padding: 16px 18px !important;
+    font-size: 16px !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
+}
+
+#answerInput:focus,
+.answer-input:focus {
+    border-color: var(--primary-color) !important;
+    background: var(--card-bg) !important;
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12) !important;
+}
+
+.dark-theme #answerInput,
+.dark-theme .answer-input {
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.dark-theme #answerInput:focus,
+.dark-theme .answer-input:focus {
+    background: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.22) !important;
+}
+
+/* 拼写提示 */
+.spelling-hint-text,
+#spellingHint {
+    letter-spacing: 0.16em;
+    font-weight: 700;
+}
+
+/* ==================== 表单控件统一 ==================== */
+
+/* 复选框 / 单选框统一强调色 */
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--primary-color);
+}
+
+/* 下拉框统一样式 + 自绘箭头 */
+select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px 8px;
+    padding-right: 34px !important;
+    cursor: pointer;
+}
+
+.dark-theme select {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%2394a3b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
+}
+
+/* 下拉框本身的容器圆角 */
+.practice-card-option select,
+.group-select,
+.daily-goal-picker select,
+.layout-picker select {
+    border-radius: 10px;
+}
+
+.layout-picker select {
+    background-position: right 4px center;
+    padding-right: 22px !important;
+}
+
+/* 数字输入框：隐藏原生上下箭头，保留输入手感 */
+.practice-card-option input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.practice-card-option input[type="number"]::-webkit-outer-spin-button,
+.practice-card-option input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* ==================== 移动端头部紧凑化 ==================== */
+
+@media (max-width: 600px) {
+    body[data-layout="mobile"] .header-title h1,
+    .header-title h1 {
+        font-size: 17px !important;
+        line-height: 1.3;
+    }
+
+    .header-title .subtitle {
+        font-size: 11.5px !important;
+        margin-top: 2px !important;
+    }
+
+    .header-summary {
+        gap: 6px !important;
+    }
+
+    .summary-chip {
+        padding: 8px 9px !important;
+        gap: 7px !important;
+        min-width: 0 !important;
+    }
+
+    .summary-chip-icon {
+        width: 26px !important;
+        height: 26px !important;
+        font-size: 13px !important;
+    }
+
+    .summary-chip b {
+        font-size: 13.5px !important;
+    }
+
+    .summary-chip small {
+        font-size: 9.5px !important;
+        white-space: nowrap;
+        letter-spacing: -0.01em;
+    }
+
+    /* 让三个概览块等宽且不换行错位 */
+    .header-summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        align-items: stretch;
+    }
+
+    .summary-chip > span:last-child {
+        min-width: 0;
+        overflow: hidden;
+    }
+}
+
+/* ==================== 移动端标签栏滚动提示 ==================== */
+
+body[data-layout="mobile"] .tabs {
+    position: relative;
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+}
+
+/* 标签栏滚到最右端时取消渐隐 */
+body[data-layout="mobile"] .tabs.scrolled-end {
+    mask-image: none;
+    -webkit-mask-image: none;
+}
+
+/* ==================== 列表容器圆角统一 ==================== */
+
+.word-list-container,
+.group-words-list,
+.wrong-words-list,
+#historyList {
+    border-radius: 16px !important;
+    border: 1px solid var(--border-color) !important;
+    overflow: hidden;
+}
+
+/* ==================== 分组页顶部操作条 ==================== */
+
+.groups-header,
+.list-header {
+    gap: 10px;
+}
+
+.group-card {
+    will-change: transform;
+}
+
+/* ==================== 链接与工具栏按钮 ==================== */
+
+.header-controls .theme-toggle,
+.header-controls .appearance-toggle,
+.header-controls .layout-picker {
+    transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
+}
+
+.header-controls .theme-toggle:active,
+.header-controls .appearance-toggle:active {
+    transform: scale(0.95) !important;
+}
+
+/* ==================== 暗色模式细节补全 ==================== */
+
+.dark-theme .word-list-container,
+.dark-theme .group-words-list,
+.dark-theme .wrong-words-list,
+.dark-theme #historyList {
+    border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+.dark-theme .progress-container {
+    background: rgba(148, 163, 184, 0.16) !important;
+}
+
+.dark-theme .empty-state-icon {
+    opacity: 0.55 !important;
+}
+
+.dark-theme .daily-goal-track {
+    background: rgba(99, 102, 241, 0.18) !important;
+}
+
+/* ==================== 减少动画适配 ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .tab-content {
+        animation: none;
+    }
+    .practice-completed-icon {
+        animation: none;
+    }
+    .summary-chip,
+    .group-card,
+    .stat-card {
+        transition: none !important;
+    }
+}

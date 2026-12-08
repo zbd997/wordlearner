@@ -94,20 +94,25 @@ function getAppearanceSettings() {
 }
 function applyAppearance(settings) {
     const s = { ...DEFAULT_APPEARANCE, ...(settings || {}) };
+    const isDark = document.body.classList.contains('dark-theme');
     const cardAlpha = Math.max(35, Math.min(100, Number(s.cardOpacity) || 88)) / 100;
+    const bgColor = isDark ? '#0b1120' : s.bgColor;
+    const cardColor = isDark ? '#111827' : s.cardColor;
+    const statColor = isDark ? '#1e293b' : s.statColor;
+    const practiceColor = isDark ? '#111827' : s.practiceColor;
     // 保留 --card-bg 作为不透明的基础色，透明度只应用到主要内容表面，
     // 避免按钮、统计数字、弹窗等所有组件一起变淡。
-    document.documentElement.style.setProperty('--custom-card-bg', s.cardColor);
-    document.body.style.setProperty('--card-bg', s.cardColor);
-    document.body.style.setProperty('--custom-surface-bg', hexToRgba(s.cardColor, cardAlpha));
-    document.body.style.setProperty('--custom-stat-bg', hexToRgba(s.statColor, cardAlpha));
-    document.body.style.setProperty('--custom-practice-bg', hexToRgba(s.practiceColor, cardAlpha));
-    document.body.style.backgroundColor = s.bgColor;
+    document.documentElement.style.setProperty('--custom-card-bg', cardColor);
+    document.body.style.setProperty('--card-bg', cardColor);
+    document.body.style.setProperty('--custom-surface-bg', hexToRgba(cardColor, cardAlpha));
+    document.body.style.setProperty('--custom-stat-bg', hexToRgba(statColor, cardAlpha));
+    document.body.style.setProperty('--custom-practice-bg', hexToRgba(practiceColor, cardAlpha));
+    document.body.style.backgroundColor = bgColor;
     // 图层不再以 body 内容高度为缩放依据；移动端地址栏伸缩也不重设尺寸。
     document.body.style.backgroundImage = 'none';
     document.body.style.backgroundAttachment = '';
     StableBackground.apply(s);
-    document.documentElement.style.setProperty('--card-bg', s.cardColor);
+    document.documentElement.style.setProperty('--card-bg', cardColor);
 }
 const StableBackground = {
     apply(settings) {
@@ -233,74 +238,106 @@ function drawTrendChart() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const w = canvas.width;
-    const h = canvas.height;
-    const padding = { top: 10, bottom: 20, left: 30, right: 10 };
+    const isDark = document.body.classList.contains('dark-theme');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = 360;
+    const h = 160;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padding = { top: 14, bottom: 24, left: 32, right: 14 };
     const chartW = w - padding.left - padding.right;
     const chartH = h - padding.top - padding.bottom;
 
     ctx.clearRect(0, 0, w, h);
 
-    // 背景
-    ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--bg-secondary') || '#f9f9f9';
+    // 主题感知背景
+    ctx.fillStyle = isDark ? '#1e293b' : '#f8fafc';
     ctx.fillRect(0, 0, w, h);
 
     const history = AppState.learningHistory || [];
     if (history.length === 0) {
-        ctx.fillStyle = '#999';
+        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
         ctx.font = '13px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('暂无学习记录,开始练习吧!', w / 2, h / 2 + 4);
+        ctx.fillText('暂无学习记录，开始练习吧！', w / 2, h / 2 + 4);
         return;
     }
 
     // 取最近10次
     const data = history.slice(0, 10).reverse();
-    const maxVal = Math.max(...data.map(d => d.total), 1);
 
-    // 画网格
-    ctx.strokeStyle = '#e0e0e0';
-    ctx.lineWidth = 0.5;
-    for (let y = 0; y <= chartH; y += chartH / 4) {
+    // 画网格与百分比刻度
+    ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.16)' : '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = isDark ? '#64748b' : '#94a3b8';
+    ctx.font = '9px sans-serif';
+    ctx.textAlign = 'right';
+    [100, 75, 50, 25, 0].forEach((pct, idx) => {
+        const y = padding.top + (idx / 4) * chartH;
         ctx.beginPath();
-        ctx.moveTo(padding.left, padding.top + y);
-        ctx.lineTo(w - padding.right, padding.top + y);
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(w - padding.right, y);
         ctx.stroke();
+        if (pct === 100 || pct === 50 || pct === 0) {
+            ctx.fillText(`${pct}%`, padding.left - 5, y + 3);
+        }
+    });
+
+    const points = data.map((d, i) => ({
+        x: padding.left + (i / Math.max(data.length - 1, 1)) * chartW,
+        y: padding.top + chartH - (Math.max(0, Math.min(100, d.accuracy)) / 100) * chartH,
+        acc: d.accuracy,
+        date: d.date
+    }));
+
+    // 柔和渐变填充
+    if (points.length > 1) {
+        const grad = ctx.createLinearGradient(0, padding.top, 0, padding.top + chartH);
+        grad.addColorStop(0, isDark ? 'rgba(99, 102, 241, 0.35)' : 'rgba(79, 70, 229, 0.22)');
+        grad.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, padding.top + chartH);
+        points.forEach(pt => ctx.lineTo(pt.x, pt.y));
+        ctx.lineTo(points[points.length - 1].x, padding.top + chartH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
     }
 
     // 画正确率折线
     ctx.beginPath();
-    ctx.strokeStyle = '#4caf50';
-    ctx.lineWidth = 2;
-    data.forEach((d, i) => {
-        const x = padding.left + (i / Math.max(data.length - 1, 1)) * chartW;
-        const y = padding.top + chartH - (d.accuracy / 100) * chartH;
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    ctx.strokeStyle = isDark ? '#818cf8' : '#4f46e5';
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    points.forEach((pt, i) => {
+        i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y);
     });
     ctx.stroke();
 
     // 画点
-    data.forEach((d, i) => {
-        const x = padding.left + (i / Math.max(data.length - 1, 1)) * chartW;
-        const y = padding.top + chartH - (d.accuracy / 100) * chartH;
+    points.forEach(pt => {
         ctx.beginPath();
-        ctx.arc(x, y, 3, 0, Math.PI * 2);
-        ctx.fillStyle = d.accuracy >= 70 ? '#4caf50' : '#ff9800';
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = pt.acc >= 70 ? '#10b981' : '#f59e0b';
         ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = isDark ? '#0f172a' : '#ffffff';
+        ctx.stroke();
     });
 
-    // 标签
-    ctx.fillStyle = '#666';
+    // 日期标签
+    ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
     ctx.font = '9px sans-serif';
     ctx.textAlign = 'center';
-    data.forEach((d, i) => {
-        const x = padding.left + (i / Math.max(data.length - 1, 1)) * chartW;
-        const date = new Date(d.date);
-        ctx.fillText(`${date.getMonth()+1}/${date.getDate()}`, x, h - 4);
+    points.forEach(pt => {
+        const date = new Date(pt.date);
+        ctx.fillText(`${date.getMonth() + 1}/${date.getDate()}`, pt.x, h - 6);
     });
 
-    // 当前正确率
-    const last = data[data.length - 1];
     const statsEl = DOM.trendStats;
     if (statsEl) {
         const totalAll = history.reduce((s, d) => s + d.total, 0);
@@ -334,7 +371,11 @@ function switchTab(tabId) {
     // 切换所有标签页按钮状态
     const side = document.getElementById(`${tabId}-tab`) ? '.left-column' : '.right-column';
     document.querySelectorAll(`${side} .tab-link`).forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+        const isActive = btn.getAttribute('data-tab') === tabId;
+        btn.classList.toggle('active', isActive);
+        if (isActive && typeof btn.scrollIntoView === 'function') {
+            try { btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (e) {}
+        }
     });
 
     // 桌面左右两栏独立切换，手机由布局导航选择显示哪一栏。
@@ -1083,3 +1124,35 @@ function updateStreakDisplay() {
 
 // ==================== 启动应用 ====================
 document.addEventListener('DOMContentLoaded', initializeApp);
+
+// Android 原生返回键桥接：优先关闭当前打开的弹窗/工作台
+window.__handleAndroidBack = function() {
+    const activeConfirm = document.getElementById('confirmModal');
+    if (activeConfirm?.classList.contains('active')) {
+        document.getElementById('confirmModalCancel')?.click();
+        return true;
+    }
+    const workbench = document.getElementById('wordWorkbench');
+    if (workbench && !workbench.hidden && typeof WordWorkbench !== 'undefined') {
+        WordWorkbench.close();
+        return true;
+    }
+    const viewer = document.getElementById('wrongBookViewer');
+    if (viewer && !viewer.hidden && typeof WrongBookViewer !== 'undefined') {
+        WrongBookViewer.close();
+        return true;
+    }
+    for (const id of ['appearanceModal', 'editWordModal', 'renameGroupModal', 'exportModal', 'groupManageModal', 'resultModal']) {
+        const modal = document.getElementById(id);
+        if (modal?.classList.contains('active')) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+            return true;
+        }
+    }
+    if (DOM.practiceModal?.classList.contains('active')) {
+        DOM.endPracticeBtn?.click();
+        return true;
+    }
+    return false;
+};

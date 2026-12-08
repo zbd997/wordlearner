@@ -15,11 +15,16 @@ const Utils = {
     showNotification(message, type = 'info') {
         const container = DOM.notificationContainer;
         if (!container) return;
-        
+
+        // 限制同时显示的通知条数，避免遮挡右上角操作按钮
+        while (container.children.length >= 2) {
+            container.removeChild(container.firstChild);
+        }
+
         const notification = document.createElement('div');
         notification.className = `notification ${type}`;
         notification.textContent = message;
-        
+
         container.appendChild(notification);
         
         setTimeout(() => notification.classList.add('show'), 10);
@@ -306,12 +311,10 @@ const Utils = {
         if (AppState.currentTheme === 'light') {
             AppState.currentTheme = 'dark';
             this.applyTheme('dark');
-            DOM.themeToggle.innerHTML = '<span class="theme-icon">☀️</span><span class="theme-label">浅色模式</span>';
             this.showNotification('已切换为暗色主题', 'success');
         } else {
             AppState.currentTheme = 'light';
             this.applyTheme('light');
-            DOM.themeToggle.innerHTML = '<span class="theme-icon">🌙</span><span class="theme-label">深色模式</span>';
             this.showNotification('已切换为亮色主题', 'success');
         }
         
@@ -323,14 +326,34 @@ const Utils = {
         // 切换前临时禁用所有 transition 防卡顿
         document.body.classList.add('no-transitions');
 
-        if (theme === 'dark') {
+        const isDark = theme === 'dark';
+        if (isDark) {
             document.body.classList.add('dark-theme');
             document.body.classList.remove('light-theme');
-            this._updateThemeColor('#1a1a1a');
+            this._updateThemeColor('#0b1120');
         } else {
             document.body.classList.remove('dark-theme');
             document.body.classList.add('light-theme');
-            this._updateThemeColor('#667eea');
+            this._updateThemeColor('#4f46e5');
+        }
+
+        if (DOM.themeToggle) {
+            DOM.themeToggle.innerHTML = isDark
+                ? '<span class="theme-icon">☀️</span><span class="theme-label">浅色模式</span>'
+                : '<span class="theme-icon">🌙</span><span class="theme-label">深色模式</span>';
+            DOM.themeToggle.setAttribute('aria-pressed', String(isDark));
+        }
+
+        if (typeof applyAppearance === 'function' && typeof getAppearanceSettings === 'function') {
+            applyAppearance(getAppearanceSettings());
+        }
+        if (typeof drawTrendChart === 'function') {
+            drawTrendChart();
+        }
+        if (window.AndroidUI && typeof window.AndroidUI.setSystemBars === 'function') {
+            try {
+                window.AndroidUI.setSystemBars(isDark ? '#0b1120' : '#4f46e5', isDark);
+            } catch (e) {}
         }
 
         // 强制浏览器渲染一次后再恢复 transition

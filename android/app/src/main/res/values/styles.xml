@@ -7,7 +7,7 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
-    <color name="colorPrimary">#667eea</color>
-    <color name="colorPrimaryDark">#5a6fd6</color>
-    <color name="colorAccent">#764ba2</color>
+    <color name="colorPrimary">#4f46e5</color>
+    <color name="colorPrimaryDark">#4338ca</color>
+    <color name="colorAccent">#7c3aed</color>
 </resources>

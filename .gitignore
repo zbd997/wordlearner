@@ -61,3 +61,6 @@ NUL2
 .env.local
 # Generated regression screenshots
 tools/*-review.png
+
+# Local UI preview screenshots
+tools/ui-*.png

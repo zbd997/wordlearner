@@ -629,6 +629,8 @@ const WordManager = {
 
                                 if (DOM.editWordModal && DOM.editWordInput && DOM.editTranslationInput) {
             DOM.editWordInput.value = AppState.wordList[index].word;
+            const phoneticInput = document.getElementById('editPhoneticInput');
+            if (phoneticInput) phoneticInput.value = AppState.wordList[index].phonetic || '';
             DOM.editTranslationInput.value = AppState.wordList[index].translation;
             if (DOM.editWordModal) DOM.editWordModal.classList.add('active');
         }
