@@ -7,7 +7,7 @@
     "build": "echo 'Build completed'",
     "capacitor:build": "npx cap sync",
     "android:build": "npx cap run android",
-    "test:ui": "node tools/ui-regression.cjs && node tools/workbench-regression.cjs && node tools/wrongbook-background-regression.cjs",
+    "test:ui": "node tools/ui-regression.cjs && node tools/workbench-regression.cjs && node tools/wrongbook-background-regression.cjs && node tools/study-notes-regression.cjs",
     "test:sr": "node tests/test-sr-algorithm.js"
   },
   "keywords": [

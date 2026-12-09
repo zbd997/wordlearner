@@ -6,10 +6,10 @@ const ResponsiveLayout = {
         try { select.value=localStorage.getItem('wordLearnerLayout')||'auto'; } catch(e) {}
         label.append(select); document.querySelector('.header-controls').prepend(label);
         const dock=document.createElement('nav'); dock.className='mobile-dock'; dock.setAttribute('aria-label','手机快捷导航');
-        [['input','📝','添加'],['groups','📚','词组'],['practice','⚡','练习'],['dictionary','📖','词典'],['stats','📊','统计']].forEach(([id,icon,text])=>{
+        [['input','📝','添加'],['groups','📚','词组'],['study-notes','✎','笔记'],['practice','⚡','练习'],['dictionary','📖','词典'],['stats','📊','统计']].forEach(([id,icon,text])=>{
             const b=document.createElement('button'); b.type='button'; b.dataset.destination=id;
             b.innerHTML=`<span class="dock-icon" aria-hidden="true">${icon}</span><span class="dock-label">${text}</span>`;
-            b.onclick=()=>{switchTab(id); window.scrollTo({top:0,behavior:'auto'});}; dock.append(b);
+            b.onclick=()=>{switchTab(id); window.scrollTo({top:0,behavior:'instant'});}; dock.append(b);
         }); document.body.append(dock);
         document.body.dataset.mobileSection='left';
         this.media=matchMedia('(max-width: 900px)');
@@ -37,7 +37,7 @@ const ResponsiveLayout = {
     selectTab(id) {
         const isLeft = Boolean(document.getElementById(`${id}-tab`));
         document.body.dataset.mobileSection = isLeft ? 'left' : 'right';
-        const dockMap = { file: 'input', 'wrong-book': 'groups', voice: 'input', notification: 'input', history: 'stats' };
+        const dockMap = { file: 'input', 'wrong-book': 'groups', voice: 'input', notification: 'input', history: 'stats', today: 'stats' };
         const matchedDest = document.querySelector(`.mobile-dock button[data-destination="${id}"]`) ? id : (dockMap[id] || '');
         document.querySelectorAll('.mobile-dock button').forEach(b=>{
             const active = b.dataset.destination === matchedDest;

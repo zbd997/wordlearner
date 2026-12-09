@@ -816,10 +816,17 @@
 }
 
 .gs-item {
+    display: block;
+    width: 100%;
     padding: 10px 16px;
     cursor: pointer;
     transition: background 0.15s;
+    border: none;
     border-bottom: 1px solid var(--border-color);
+    background: none;
+    color: inherit;
+    text-align: left;
+    font-size: inherit;
 }
 
 .gs-item:last-child { border-bottom: none; }
@@ -971,7 +978,7 @@
 
 @media (max-width: 768px) {
     .inbox-fab {
-        bottom: 16px;
+        bottom: 72px; /* clear mobile dock */
         right: 16px;
         width: 48px;
         height: 48px;

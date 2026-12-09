@@ -176,7 +176,21 @@ const DailyReview = {
             return s;
         }, 0);
 
-        const totalReview = srDue.length + wrongWords.length + newWords.length;
+        // Build deduplicated review queue: srDue > wrong > new
+        const queueMap = new Map();
+        srDue.forEach(w => queueMap.set(w.word.toLowerCase(), w));
+        wrongWords.forEach(entry => {
+            const w = wordList.find(x => x.word.toLowerCase() === entry.word.toLowerCase());
+            if (w && !queueMap.has(w.word.toLowerCase())) queueMap.set(w.word.toLowerCase(), w);
+        });
+        // Exclude from new: words already counted in srDue or wrong
+        const newWordsFiltered = wordList.filter(w =>
+            !w.reviewCount && !w.learned && !queueMap.has(w.word.toLowerCase())
+        ).slice(0, 20);
+        newWordsFiltered.forEach(w => queueMap.set(w.word.toLowerCase(), w));
+        const reviewQueue = [...queueMap.values()];
+        const totalReview = reviewQueue.length;
+        this._todayReviewQueue = reviewQueue;
 
         let html = '';
 
@@ -246,6 +260,13 @@ const DailyReview = {
     },
 
     startReview(mode) {
+        if (mode === 'all-today') {
+            const queue = this._todayReviewQueue;
+            if (queue && queue.length > 0 && typeof PracticeManager !== 'undefined') {
+                PracticeManager.startPractice(queue);
+            }
+            return;
+        }
         // 切换到练习标签
         const practiceTab = document.querySelector('[data-tab="practice"]');
         if (practiceTab) practiceTab.click();
@@ -256,7 +277,7 @@ const DailyReview = {
                 scopeSelect.value = 'sr-due';
             } else if (mode === 'wrong') {
                 scopeSelect.value = 'wrong';
-            } else if (mode === 'all-today' || mode === 'new') {
+            } else if (mode === 'new') {
                 scopeSelect.value = 'all';
             }
             scopeSelect.dispatchEvent(new Event('change'));
@@ -336,17 +357,28 @@ const DailyReview = {
             return;
         }
         container.innerHTML = results.slice(0, 50).map(r => `
-            <div class="gs-item" data-index="${r.index}">
+            <button type="button" class="gs-item" data-index="${r.index}">
                 <div class="gs-word">${Utils.escapeHtml(r.word.word)} ${r.word.phonetic ? `<span class="gs-phonetic">/${Utils.escapeHtml(r.word.phonetic)}/</span>` : ''}</div>
                 <div class="gs-trans">${Utils.escapeHtml(r.word.translation)}</div>
                 ${r.groups.length > 0 ? `<div class="gs-groups">${r.groups.map(g => `<span class="gs-group-tag">${Utils.escapeHtml(g)}</span>`).join('')}</div>` : ''}
-                ${WordNotes.hasNotesBadge(r.word) ? '<span class="gs-note-badge">📝 有笔记</span>' : ''}
-            </div>
+            </button>
         `).join('');
         container.querySelectorAll('.gs-item').forEach(item => {
             item.onclick = () => {
                 const idx = parseInt(item.dataset.index);
-                WordNotes.open(idx);
+                const word = AppState.wordList[idx];
+                if (typeof StudyNotes !== 'undefined') {
+                    StudyNotes.open();
+                    StudyNotes.openVocabularyWord(word);
+                } else {
+                    WordNotes.open(idx);
+                }
+                // collapse search panel
+                const panel = document.getElementById('globalSearchPanel');
+                if (panel) panel.classList.remove('has-results');
+                const input = document.getElementById('globalSearchInput');
+                if (input) { input.value = ''; input.setAttribute('aria-expanded', 'false'); }
+                container.innerHTML = '';
             };
         });
     },
@@ -542,6 +574,35 @@ banana 香蕉" rows="3"></textarea>
             if (display) display.textContent = txt || '';
         });
         this.initContextReader();
+
+        // 全局搜索输入
+        const searchInput = document.getElementById('globalSearchInput');
+        const searchPanel = document.getElementById('globalSearchPanel');
+        if (searchInput && searchPanel) {
+            searchInput.addEventListener('input', () => {
+                const q = searchInput.value;
+                this.renderGlobalSearch(q);
+                const has = !!q.trim() && this.globalSearch(q).length > 0;
+                searchPanel.classList.toggle('has-results', has);
+                searchInput.setAttribute('aria-expanded', String(has));
+            });
+            searchInput.addEventListener('focus', () => {
+                const q = searchInput.value;
+                const has = !!q.trim() && this.globalSearch(q).length > 0;
+                searchPanel.classList.toggle('has-results', has);
+                searchInput.setAttribute('aria-expanded', String(has));
+            });
+            document.addEventListener('click', e => {
+                if (!e.target.closest('#globalSearchWrap')) {
+                    searchPanel.classList.remove('has-results');
+                    searchInput.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
+        // 顶栏入口按钮
+        document.getElementById('contextReaderEntryBtn')?.addEventListener('click', () => this.openContextReader());
+        document.getElementById('clozePracticeEntryBtn')?.addEventListener('click', () => this.generateNotePractice());
 
         // 渲染今日复习（延迟，等待 AppState 加载）
         setTimeout(() => {

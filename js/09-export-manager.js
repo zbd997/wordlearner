@@ -5,6 +5,7 @@ const ExportManager = {
         try {
             const data = {
                 wordList: AppState.wordList,
+                studyNotes: JSON.parse(localStorage.getItem("wordLearnerStudyNotesV1") || "null"),
                 groups: AppState.groups,
                 smallGroupSettings: Object.fromEntries(AppState.groups.map(group => [String(group.id),
                     JSON.parse(localStorage.getItem('smallGroups_' + group.id) || 'null')]).filter(([, value]) => value)),
@@ -58,6 +59,10 @@ const ExportManager = {
                 }
                 
                 if (confirm('恢复数据将覆盖当前所有数据，确定要恢复吗？')) {
+                    if (data.studyNotes) {
+                        localStorage.setItem('wordLearnerStudyNotesV1', JSON.stringify(data.studyNotes));
+                        if (typeof StudyNotes !== 'undefined') StudyNotes.state = data.studyNotes;
+                    }
                     AppState.wordList = data.wordList || [];
                     if (typeof WordManager !== 'undefined' && WordManager._markIndexMapDirty) WordManager._markIndexMapDirty();
                     AppState.groups = data.groups || [];

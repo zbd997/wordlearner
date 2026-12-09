@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="单词学习">
-    <title>智能单词学习系统 v1.00</title>
+    <title>智能单词学习系统 v1.30</title>
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon.svg">
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
@@ -29,6 +29,8 @@
     <link rel="stylesheet" href="css/13-workbench.css">
     <link rel="stylesheet" href="css/14-background-wrongbook.css">
     <link rel="stylesheet" href="css/15-ui-enhancements.css">
+    <link rel="stylesheet" href="css/16-new-features.css">
+    <link rel="stylesheet" href="css/16-study-notes.css">
 
     <!-- 尽早注册 Service Worker，确保通知通道就绪 -->
     <script>
@@ -49,7 +51,16 @@
         <header>
             <div class="header-inner">
                 <div class="header-title"><h1>智能单词学习系统 v1.00</h1><p class="subtitle">轻松记词，持续进步</p></div>
-                <div class="header-controls"><button class="appearance-toggle" id="appearanceToggle" title="自定义背景" aria-label="自定义背景">🎨</button><button class="theme-toggle" id="themeToggle" title="切换主题" aria-label="切换主题"><span class="theme-icon">🌙</span><span class="theme-label">深色模式</span></button></div>
+                <div class="header-controls">
+                    <div class="global-search-wrap" id="globalSearchWrap">
+                        <input type="search" id="globalSearchInput" placeholder="跨组搜索单词或笔记" aria-label="全局搜索单词" aria-controls="globalSearchPanel" aria-expanded="false" autocomplete="off">
+                        <div class="global-search-results-panel" id="globalSearchPanel">
+                            <div id="globalSearchResults"></div>
+                        </div>
+                    </div>
+                    <button id="contextReaderEntryBtn" class="btn btn-secondary btn-small" type="button" aria-label="在原文中记词" title="在原文中记词">原文</button>
+                    <button id="clozePracticeEntryBtn" class="btn btn-secondary btn-small" type="button" aria-label="例句挖空练习" title="例句挖空练习">挖空</button>
+                    <button class="appearance-toggle" id="appearanceToggle" title="自定义背景" aria-label="自定义背景">🎨</button><button class="theme-toggle" id="themeToggle" title="切换主题" aria-label="切换主题"><span class="theme-icon">🌙</span><span class="theme-label">深色模式</span></button></div>
             </div>
             <div class="header-summary" aria-label="学习概况">
                 <div class="summary-chip"><span class="summary-chip-icon">📚</span><span><b id="headerTotalWords">0</b><small>词库总量</small></span></div>
@@ -57,6 +68,7 @@
                 <div class="summary-chip"><span class="summary-chip-icon">🔥</span><span><b id="headerStreak">0</b><small>连续学习天数</small></span></div>
                 <div class="summary-spacer"></div><span class="header-tip">每天练一点，记得更牢</span>
             </div>
+            <button id="openStudyNotesBtn" class="btn btn-primary study-notes-entry" type="button" aria-controls="studyNotes" aria-expanded="false">学习笔记</button>
         </header>
 
         <!-- 主要内容区域 -->
@@ -77,6 +89,7 @@
 
                     <!-- 输入单词标签页 -->
                     <div class="tab-content active" id="input-tab">
+                        <details id="studyInboxPanel" class="sn-utility"><summary>每日收集箱</summary></details>
                         <div class="parse-options">
                             <div class="parse-option">
                                 <input type="radio" id="format-auto" name="parse-format" value="auto" checked>
@@ -473,6 +486,9 @@ at hand,在手边"></textarea>
                     <button class="tab-link active" data-tab="stats">
                         📊 统计
                     </button>
+                    <button class="tab-link" data-tab="today">
+                        📅 今日
+                    </button>
                     <button class="tab-link" data-tab="practice">
                         ⚡ 练习
                     </button>
@@ -569,6 +585,7 @@ at hand,在手边"></textarea>
                             </button>
                         </div>
                         <input type="file" id="backupFileInput" accept=".json" style="display: none;">
+                        <details id="studyHistoryPanel" class="sn-utility"><summary>笔记历史与撤销</summary></details>
                         <div class="format-hint" style="margin-top: 10px; font-size: 12px;">
                             <strong>💡 建议：</strong>定期导出备份，换设备或清浏览器后可通过导入恢复所有数据。
                         </div>
@@ -720,6 +737,15 @@ at hand,在手边"></textarea>
                             <div style="text-align: center; padding: 15px; color: var(--text-secondary);">
                                 暂无练习记录
                             </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- 今日复习标签页 -->
+                <div class="tab-content right-tab-pane" id="tab-today" style="display: none;">
+                    <div class="panel" style="margin-top: 0;">
+                        <h2>📅 今日复习 <span id="todayInboxCount" style="font-size:13px;font-weight:400;color:var(--text-secondary);"></span></h2>
+                        <div id="todayReviewContainer">
+                            <div style="text-align:center;padding:20px;color:var(--text-secondary);">加载中...</div>
                         </div>
                     </div>
                 </div>
@@ -1168,6 +1194,8 @@ at hand,在手边"></textarea>
     <script src="js/responsive-layout.js"></script>
     <script src="js/word-workbench.js"></script>
     <script src="js/wrongbook-viewer.js"></script>
+    <script src="js/study-notes.js"></script>
+    <script src="js/daily-review.js"></script>
     
     <!-- Service Worker 更新监听 -->
     <script>

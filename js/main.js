@@ -364,6 +364,14 @@ function setPracticeAll() {
 // 标签页切换
 function switchTab(tabId) {
     if (!tabId) return;
+    if (tabId === 'study-notes') {
+        StudyNotes.open();
+        return;
+    }
+    if (tabId === 'today') DailyReview.renderTodayReview();
+    if (typeof StudyNotes !== 'undefined' && StudyNotes.page && !StudyNotes.page.hidden) {
+        StudyNotes.hide();
+    }
     if (typeof ResponsiveLayout !== 'undefined') ResponsiveLayout.selectTab(tabId);
     // 重复点击当前标签不再触发整页 class/style 重排。
     if (switchTab.current === tabId) return;
@@ -1152,6 +1160,10 @@ window.__handleAndroidBack = function() {
     }
     if (DOM.practiceModal?.classList.contains('active')) {
         DOM.endPracticeBtn?.click();
+        return true;
+    }
+    if (typeof StudyNotes !== 'undefined' && StudyNotes.page && !StudyNotes.page.hidden) {
+        StudyNotes.close();
         return true;
     }
     return false;

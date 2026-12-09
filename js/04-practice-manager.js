@@ -1,7 +1,11 @@
 // ==================== 练习管理器 ====================
 const PracticeManager = {
     // 开始练习
-    startPractice() {
+    startPractice(reviewQueue = null) {
+        if (reviewQueue) {
+            this.startWords(reviewQueue, reviewQueue.length);
+            return;
+        }
         const scope = DOM.practiceScope.value;
         let selectedWords = [];
 
@@ -95,6 +99,10 @@ const PracticeManager = {
 
         const practiceCount = Math.max(1, Math.min(parseInt(DOM.practiceCount.value) || 10, selectedWords.length));
         if (DOM.practiceCount) DOM.practiceCount.value = String(practiceCount);
+        this.startWords(selectedWords, practiceCount);
+    },
+
+    startWords(selectedWords, practiceCount) {
         AppState.practiceWords = [...selectedWords];
 
         const practiceOrder = DOM.practiceOrder?.value || 'sequential';

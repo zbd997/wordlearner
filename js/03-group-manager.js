@@ -484,7 +484,7 @@ const GroupManager = {
                         </div>
                         <div class="group-word-actions">
                             <button class="btn btn-success btn-small edit-word-btn" data-index="${originalIndex}">
-                                ✏️ 编辑
+                                编辑详情
                             </button>
                         </div>
                     `;
