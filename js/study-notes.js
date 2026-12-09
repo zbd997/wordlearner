@@ -9,6 +9,7 @@ const StudyNotes = {
         page.hidden = true;
         page.setAttribute('aria-labelledby', 'snTitle');
         page.innerHTML=`<header><h2 id="snTitle">学习笔记</h2><button id="snClose" class="btn btn-secondary" type="button">返回学习台</button></header>
+        <div class="sn-toolbar"><button class="sn-tool-btn" id="contextReaderEntryBtn" type="button">📖 阅读原文</button><button class="sn-tool-btn" id="clozePracticeEntryBtn" type="button">⚡ 挖空练习</button></div>
         <nav class="sn-nav" aria-label="学习笔记导航">
             <button type="button" data-pane="notes">单词笔记</button>
             <button type="button" data-pane="article">原文</button>
@@ -79,6 +80,9 @@ const StudyNotes = {
         document.getElementById('snDetail').onsubmit=e=>{e.preventDefault();this.saveNote(false);};document.getElementById('snFile').onclick=()=>{if(document.getElementById('snDetail').reportValidity())this.saveNote(true);};
         document.getElementById('snStartQuiz').onclick=()=>this.startQuiz();document.getElementById('snAnswerForm').onsubmit=e=>{e.preventDefault();this.checkAnswer();};document.getElementById('snNext').onclick=()=>{this.quizIndex++;this.question();};
         document.getElementById('snUndo').onclick=()=>{if(this.state.history.length)this.restore(this.state.history.length-1);};
+        this._migrateWordNotes();
+        this._migrateFabInbox();
+        this._patchWordManager();
     },
     snapshot(){return JSON.parse(JSON.stringify({notes:this.state.notes,inbox:this.state.inbox,articles:this.state.articles}));},
     commit(label,change) {
@@ -508,6 +512,133 @@ const StudyNotes = {
     question(){const q=this.quiz?.[this.quizIndex];document.getElementById('snFeedback').textContent='';document.getElementById('snAnswer').value='';document.getElementById('snAnswerForm').hidden=!q;document.getElementById('snQuestion').textContent=q?q.prompt:(this.quiz?.length?`已完成，首次作答正确 ${this.correct} / ${this.quiz.length}`:'没有可生成的例句。先在单词笔记中写入包含该词的例句。');document.getElementById('snQuizCount').textContent=q?`第 ${this.quizIndex+1} / ${this.quiz.length} 题 · ${q.translation||''}`:'';this.checked=false;if(q)document.getElementById('snAnswer').focus();},
     checkAnswer(){const q=this.quiz?.[this.quizIndex];if(!q)return;const good=document.getElementById('snAnswer').value.trim().toLowerCase()===q.answer.toLowerCase();if(!this.checked&&good)this.correct++;this.checked=true;document.getElementById('snFeedback').textContent=good?'回答正确':`正确答案：${q.answer}`;},
     history(){const host=document.getElementById('snHistory');host.replaceChildren();this.state.history.forEach((h,i)=>host.prepend(this.row(`${new Date(h.at).toLocaleString()} · ${h.label}`,[['恢复到操作前',()=>this.restore(i)]])));document.getElementById('snUndo').disabled=!this.state.history.length;if(!host.children.length)host.textContent='暂时没有笔记修改记录。';},
-    restore(index){const item=this.state.history[index];if(!item)return;showConfirm(`恢复到“${item.label}”之前？仅恢复笔记、收集箱与文章。`).then(ok=>{if(ok&&this.commit('恢复历史 '+item.label,()=>{const d=JSON.parse(JSON.stringify(item.data));this.state.notes=d.notes;this.state.inbox=d.inbox;this.state.articles=d.articles;})){document.getElementById('snDetail').hidden=true;this.editing=null;this.history();this.renderInbox();this.renderNotes();this.articles();this.examples();}});}
+    restore(index){const item=this.state.history[index];if(!item)return;showConfirm(`恢复到“${item.label}”之前？仅恢复笔记、收集箱与文章。`).then(ok=>{if(ok&&this.commit('恢复历史 '+item.label,()=>{const d=JSON.parse(JSON.stringify(item.data));this.state.notes=d.notes;this.state.inbox=d.inbox;this.state.articles=d.articles;})){document.getElementById('snDetail').hidden=true;this.editing=null;this.history();this.renderInbox();this.renderNotes();this.articles();this.examples();}});},
+    // ===== 旧数据迁移与词表按钮 =====
+    _persistState() {
+        try { localStorage.setItem(this.key, JSON.stringify(this.state)); }
+        catch (e) { console.warn('[StudyNotes] 保存失败', e); }
+    },
+    _migrateWordNotes() {
+        if (localStorage.getItem('wordNotesV1Migrated')) return;
+        let count = 0;
+        (AppState.wordList || []).forEach(w => {
+            if (!w.notes) return;
+            const n = w.notes;
+            const hasContent = n.memMethod || n.roots || n.errorNotes
+                || (n.tags && n.tags.length) || (n.examples && n.examples.length) || (n.confusable && n.confusable.length);
+            if (!hasContent) { delete w.notes; delete w.notesUpdatedAt; return; }
+            const dup = Object.values(this.state.notes)
+                .find(sn => sn.word && w.word && sn.word.toLowerCase() === w.word.toLowerCase());
+            if (dup) { delete w.notes; delete w.notesUpdatedAt; return; }
+            const uid = `note:migration_${Date.now()}_${count}`;
+            this.state.notes[uid] = {
+                word: w.word,
+                translation: w.translation || '',
+                phonetic: w.phonetic || '',
+                example: (n.examples && n.examples[0] && n.examples[0].en) || '',
+                memo: [n.memMethod, n.roots, n.errorNotes].filter(Boolean).join('\n\n'),
+                tags: (n.tags || []).join(', '),
+                extraExamples: (n.examples || []).map((ex, i) =>
+                    ({ id: uid + '_ex' + i, text: ex.en || '', translation: ex.cn || '' })),
+                related: (n.confusable || []).map(c => ({ word: c.word, type: c.type })),
+                source: (n.examples && n.examples[0] && n.examples[0].source) || 'wordnotes-migration',
+                updatedAt: w.notesUpdatedAt || new Date().toISOString()
+            };
+            delete w.notes;
+            delete w.notesUpdatedAt;
+            count++;
+        });
+        if (count > 0) {
+            this._persistState();
+            if (typeof Utils !== 'undefined' && Utils.saveToLocalStorage) Utils.saveToLocalStorage();
+            console.log(`[StudyNotes] 已迁移 ${count} 条旧单词笔记`);
+        }
+        localStorage.setItem('wordNotesV1Migrated', '1');
+    },
+    _migrateFabInbox() {
+        if (localStorage.getItem('fabInboxMigrated')) return;
+        const raw = localStorage.getItem('wordLearnerInbox');
+        if (!raw) { localStorage.setItem('fabInboxMigrated', '1'); return; }
+        try {
+            let moved = 0;
+            JSON.parse(raw).forEach(item => {
+                if (item.processed) return;
+                const rawText = (item.raw || '').trim();
+                if (!rawText) return;
+                const spIdx = rawText.search(/[\s,，、]/);
+                const word = spIdx > 0 ? rawText.slice(0, spIdx).trim() : rawText;
+                const translation = spIdx > 0 ? rawText.slice(spIdx + 1).trim() : '';
+                if (!word) return;
+                const dup = this.state.inbox.some(x => x.word && x.word.toLowerCase() === word.toLowerCase());
+                if (dup) return;
+                this.state.inbox.push({
+                    id: this.uid(), word, translation, example: '',
+                    source: 'fab-migration', articleId: null,
+                    createdAt: item.addedAt || new Date().toISOString()
+                });
+                moved++;
+            });
+            if (moved > 0) {
+                this._persistState();
+                console.log(`[StudyNotes] 已迁移 ${moved} 条旧收集箱词条`);
+            }
+            localStorage.removeItem('wordLearnerInbox');
+        } catch (e) { console.warn('[StudyNotes] 旧收集箱迁移失败', e); }
+        localStorage.setItem('fabInboxMigrated', '1');
+    },
+    _patchWordManager() {
+        if (typeof WordManager === 'undefined') return;
+        // 虚拟列表：在删除按钮前注入 📝
+        const origHtml = WordManager.renderWordItemHtml.bind(WordManager);
+        WordManager.renderWordItemHtml = (word, index, ...args) => {
+            let html = origHtml(word, index, ...args);
+            html = html.replace(
+                /<button class="word-action-btn delete-btn"/,
+                '<button class="word-action-btn notes-btn" title="编辑笔记">📝</button><button class="word-action-btn delete-btn"'
+            );
+            return html;
+        };
+        // 普通列表：DOM 节点路径注入
+        const origCreate = WordManager.createWordItem.bind(WordManager);
+        WordManager.createWordItem = (word, index, ...args) => {
+            const item = origCreate(word, index, ...args);
+            const actionsDiv = item.querySelector('.word-actions');
+            const deleteBtn = actionsDiv && actionsDiv.querySelector('.delete-btn');
+            if (actionsDiv && deleteBtn) {
+                const noteBtn = document.createElement('button');
+                noteBtn.className = 'word-action-btn notes-btn';
+                noteBtn.title = '编辑笔记';
+                noteBtn.textContent = '📝';
+                actionsDiv.insertBefore(noteBtn, deleteBtn);
+            }
+            return item;
+        };
+        // 虚拟列表点击
+        const origClick = WordManager.handleVirtualListItemClick.bind(WordManager);
+        WordManager.handleVirtualListItemClick = (word, index, e) => {
+            if (e.target.closest('.notes-btn')) {
+                WordManager._ensureIndexMap();
+                const realIndex = WordManager._indexMap[word.word + '|' + word.translation] ?? index;
+                const w = AppState.wordList[realIndex];
+                if (w) { this.open(); this.openVocabularyWord(w); }
+                return;
+            }
+            origClick(word, index, e);
+        };
+        // 普通列表事件委托
+        const container = (typeof DOM !== 'undefined') && DOM.wordListContainer;
+        if (container) {
+            container.addEventListener('click', e => {
+                const btn = e.target.closest('.notes-btn');
+                if (!btn) return;
+                e.stopPropagation();
+                const item = btn.closest('.word-item');
+                if (!item) return;
+                const idx = parseInt(item.dataset.index);
+                const w = AppState.wordList[idx];
+                if (w) { this.open(); this.openVocabularyWord(w); }
+            });
+        }
+    },
 };
 document.addEventListener('DOMContentLoaded',()=>StudyNotes.init());

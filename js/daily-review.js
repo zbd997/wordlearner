@@ -12,17 +12,22 @@ const DailyReview = {
     },
     addToInbox(text) {
         if (!text.trim()) return false;
-        const inbox = this.getInbox();
-        // 允许多行批量添加
+        if (typeof StudyNotes === 'undefined') return false;
         const lines = text.split(/[\n；;]+/).map(l => l.trim()).filter(l => l.length > 0);
         let added = 0;
         lines.forEach(line => {
-            if (!inbox.some(i => i.raw.toLowerCase() === line.toLowerCase())) {
-                inbox.unshift({ id: Date.now() + Math.random(), raw: line, addedAt: new Date().toISOString(), processed: false });
+            const spIdx = line.search(/[\s,，、]/);
+            const word = spIdx > 0 ? line.slice(0, spIdx).trim() : line;
+            const translation = spIdx > 0 ? line.slice(spIdx + 1).trim() : '';
+            const dup = StudyNotes.state.inbox.some(x => x.word && x.word.toLowerCase() === word.toLowerCase());
+            if (!dup && word) {
+                StudyNotes.commit('速记 ' + word, () => StudyNotes.state.inbox.unshift({
+                    id: StudyNotes.uid(), word, translation, example: '',
+                    source: 'quick-add', articleId: null, createdAt: new Date().toISOString()
+                }));
                 added++;
             }
         });
-        this.saveInbox(inbox);
         this.renderInboxCount();
         return added;
     },
@@ -70,7 +75,9 @@ const DailyReview = {
         this.renderInboxCount();
     },
     renderInboxCount() {
-        const count = this.getInbox().filter(i => !i.processed).length;
+        const count = (typeof StudyNotes !== 'undefined')
+            ? StudyNotes.state.inbox.filter(i => !i.processed).length
+            : this.getInbox().filter(i => !i.processed).length;
         const badge = document.getElementById('inboxBadge');
         if (badge) {
             badge.textContent = count > 0 ? count : '';
@@ -288,18 +295,15 @@ const DailyReview = {
 
     // ===== 笔记生成练习 =====
     generateNotePractice() {
-        // 收集所有有例句的单词
-        const candidates = AppState.wordList.filter(w => w.notes && w.notes.examples && w.notes.examples.length > 0);
-        if (candidates.length === 0) {
-            Utils.showNotification('暂无笔记例句，请先为单词添加例句', 'warning');
+        if (typeof StudyNotes === 'undefined') return;
+        const questions = StudyNotes.questions();
+        if (!questions.length) {
+            Utils.showNotification('笔记中暂无例句，先在单词笔记里添加例句', 'info');
             return;
         }
-        // 随机选一个
-        const word = candidates[Math.floor(Math.random() * candidates.length)];
-        const ex = word.notes.examples[Math.floor(Math.random() * word.notes.examples.length)];
-        // 在例句中挖去单词
-        const cloze = ex.en.replace(new RegExp(word.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '______');
-        this.showClozeModal(word, ex, cloze);
+        StudyNotes.open();
+        StudyNotes.pane('quiz');
+        StudyNotes.startQuiz();
     },
 
     showClozeModal(word, ex, cloze) {
@@ -420,7 +424,7 @@ const DailyReview = {
     },
     addWordFromContext() {
         const word = document.getElementById('crSelectedWord').value.trim();
-        const translation = document.getElementById('crTranslation').value.trim() || '待补充释义';
+        const translation = document.getElementById('crTranslation').value.trim();
         const source = document.getElementById('crArticleTitle').value.trim();
         const articleArea = document.getElementById('crArticle');
         // 找原句
@@ -434,33 +438,25 @@ const DailyReview = {
             }
         }
         if (!word) return;
+        // 加入词库（若不存在）
         const exists = AppState.wordList.some(w => w.word.toLowerCase() === word.toLowerCase());
-        if (exists) {
-            // Find it and add example sentence to notes
-            const idx = AppState.wordList.findIndex(w => w.word.toLowerCase() === word.toLowerCase());
-            if (idx >= 0) {
-                const notes = WordNotes.get(idx) || {};
-                if (!notes.examples) notes.examples = [];
-                if (sourceSentence && !notes.examples.some(e => e.en === sourceSentence)) {
-                    notes.examples.push({ en: sourceSentence, cn: '', source });
-                    WordNotes.save(idx, notes);
-                }
-                Utils.showNotification(`已为 "${word}" 添加例句`, 'success');
-            } else {
-                Utils.showNotification(`"${word}" 已在词库中`, 'info');
-            }
-        } else {
+        if (!exists) {
             const newWord = {
-                word, translation, phonetic: '', selected: true, learned: false,
-                reviewCount: 0, addedAt: new Date().toISOString(),
-                notes: sourceSentence ? { examples: [{ en: sourceSentence, cn: '', source }] } : {}
+                word, translation: translation || '待补充释义', phonetic: '',
+                selected: true, learned: false,
+                reviewCount: 0, addedAt: new Date().toISOString(), source: 'context-reader'
             };
+            if (typeof SpacedRepetition !== 'undefined') SpacedRepetition.initReviewData([newWord]);
             AppState.wordList.push(newWord);
             Utils.saveToLocalStorage();
             if (typeof WordManager !== 'undefined') WordManager.renderWordList();
             if (typeof updateStatistics !== 'undefined') updateStatistics();
-            Utils.showNotification(`"${word}" 已加入词库，附带原句`, 'success');
         }
+        // 存入 StudyNotes 收集箱（含原句）
+        if (typeof StudyNotes !== 'undefined') {
+            StudyNotes.capture(word, translation, sourceSentence, source, null);
+        }
+        Utils.showNotification(`"${word}" 已${exists ? '存入笔记收集箱' : '加入词库并存入收集箱'}`, 'success');
         document.getElementById('crSelectionPopup').style.display = 'none';
         document.getElementById('crTranslation').value = '';
         document.getElementById('crSelectedWord').value = '';
@@ -474,7 +470,10 @@ const DailyReview = {
         fab.className = 'inbox-fab';
         fab.title = '快速收集生词';
         fab.innerHTML = `<span class="inbox-fab-icon">📥</span><span class="inbox-badge" id="inboxBadge" style="display:none"></span>`;
-        fab.onclick = () => this.toggleInboxPanel();
+        fab.onclick = () => {
+            if (typeof StudyNotes !== 'undefined') StudyNotes.open();
+            else this.toggleInboxPanel();
+        };
         document.body.appendChild(fab);
 
         // 收集箱输入面板
