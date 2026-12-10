@@ -4,9 +4,7 @@
     display: none !important;
 }
 
-.study-notes-entry {
-    margin-top: 14px;
-}
+/* .study-notes-entry 样式已移至 17-mobile-list-entry.css（按钮并入 header-controls） */
 
 .study-notes {
     max-width: 1320px;
@@ -187,9 +185,7 @@
     margin-top: 12px;
 }
 
-body[data-layout="mobile"] .study-notes-entry {
-    display: none;
-}
+/* body[data-layout="mobile"] .study-notes-entry — 移至 17-mobile-list-entry.css */
 
 body[data-layout="mobile"] .study-notes {
     margin: 10px;

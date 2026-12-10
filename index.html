@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="css/15-ui-enhancements.css">
     <link rel="stylesheet" href="css/16-new-features.css">
     <link rel="stylesheet" href="css/16-study-notes.css">
+    <link rel="stylesheet" href="css/17-mobile-list-entry.css">
 
     <!-- 尽早注册 Service Worker，确保通知通道就绪 -->
     <script>
@@ -58,7 +59,7 @@
                             <div id="globalSearchResults"></div>
                         </div>
                     </div>
-                    <button class="appearance-toggle" id="appearanceToggle" title="自定义背景" aria-label="自定义背景">🎨</button><button class="theme-toggle" id="themeToggle" title="切换主题" aria-label="切换主题"><span class="theme-icon">🌙</span><span class="theme-label">深色模式</span></button></div>
+                    <button id="openStudyNotesBtn" class="study-notes-entry" type="button" aria-controls="studyNotes" aria-expanded="false" title="打开学习笔记"><span class="sne-icon">📝</span><span class="sne-label">笔记</span></button><button class="appearance-toggle" id="appearanceToggle" title="自定义背景" aria-label="自定义背景">🎨</button><button class="theme-toggle" id="themeToggle" title="切换主题" aria-label="切换主题"><span class="theme-icon">🌙</span><span class="theme-label">深色模式</span></button></div>
             </div>
             <div class="header-summary" aria-label="学习概况">
                 <div class="summary-chip"><span class="summary-chip-icon">📚</span><span><b id="headerTotalWords">0</b><small>词库总量</small></span></div>
@@ -66,7 +67,6 @@
                 <div class="summary-chip"><span class="summary-chip-icon">🔥</span><span><b id="headerStreak">0</b><small>连续学习天数</small></span></div>
                 <div class="summary-spacer"></div><span class="header-tip">每天练一点，记得更牢</span>
             </div>
-            <button id="openStudyNotesBtn" class="btn btn-primary study-notes-entry" type="button" aria-controls="studyNotes" aria-expanded="false">学习笔记</button>
         </header>
 
         <!-- 主要内容区域 -->
