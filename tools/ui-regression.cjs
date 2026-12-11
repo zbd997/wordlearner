@@ -68,5 +68,75 @@ const assert=require('assert/strict');
  assert.equal(await page.locator('#practiceModal').isVisible(),true);
  assert.equal(await page.evaluate(()=>AppState.practiceWords.length),1);
  assert.deepEqual(errors,[]);
- await browser.close(); console.log('PASS: empty group, unique IDs, notebook persistence, bidirectional links, independent desktop tabs, mobile navigation, layout override, no runtime errors');
+ const phone=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ phone.on('pageerror',error=>errors.push(error.message));
+ await phone.goto(pathToFileURL(path.resolve('index.html')).href);
+ const preset=phone.locator('#loadCET4Btn');
+ await preset.scrollIntoViewIfNeeded();
+ const bounds=await preset.boundingBox();
+ const cdp=await phone.context().newCDPSession(phone);
+ const x=Math.round(bounds.x+bounds.width/2), y=Math.round(bounds.y+bounds.height/2);
+ const before=await phone.evaluate(()=>window.scrollY);
+ const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+ await touch('touchStart',[{x,y}]);
+ for (let distance=25;distance<=175;distance+=25) {
+    await touch('touchMove',[{x,y:y-distance}]);
+ }
+ await touch('touchEnd',[]);
+ await phone.waitForFunction(offset=>window.scrollY>offset,before);
+ assert.equal(await phone.evaluate(()=>AppState.groups.length),0);
+ await preset.tap();
+ await phone.waitForFunction(()=>AppState.groups.some(group=>group.name==='CET4四级词'));
+ assert.equal(await phone.evaluate(()=>AppState.wordList.length),1742);
+
+ await phone.evaluate(()=>{
+    AppState.wordList=[{word:'alpha',translation:'甲'},{word:'beta',translation:'乙'},{word:'gamma',translation:'丙'}]
+        .map((word,index)=>({...word,id:index+1,selected:true,reviewCount:0}));
+    AppState.groups=[{id:1,name:'单词小组',wordIndexes:[0]}];
+    GroupManager.updateGroupSelections();
+    updatePracticeCountMax();
+ });
+ await phone.locator('.mobile-dock [data-destination="practice"]').tap();
+ await phone.locator('#practiceScope').selectOption('group');
+ await phone.locator('#practiceGroupSelect').selectOption('1');
+ assert.equal(await phone.locator('#practiceCount').inputValue(),'1');
+ await phone.locator('#practiceScope').selectOption('all');
+ assert.equal(await phone.locator('#practiceCount').inputValue(),'3');
+ await phone.locator('#enableVoice').uncheck();
+ await phone.locator('#practiceDirection').selectOption('en2zh');
+ await phone.locator('#practiceOrder').selectOption('sequential');
+ for (const [mode,skipId] of [['input','#skipBtn'],['choice','#choiceSkipBtn']]) {
+    await phone.locator('#practiceMode').selectOption(mode);
+    await phone.locator('#startPracticeBtn').tap();
+    const skip=phone.locator(skipId);
+    assert.match(await skip.textContent(),/跳过此词/);
+    await skip.tap();
+    assert.equal(await phone.locator('#currentWord').textContent(),'beta');
+    assert.equal(await phone.locator('#resultModal').isVisible(),false);
+    await skip.tap();
+    assert.equal(await phone.locator('#currentWord').textContent(),'gamma');
+    assert.match(await skip.textContent(),/跳过并结算/);
+    await skip.tap();
+    assert.ok(await phone.locator('#resultModal').isVisible());
+    assert.equal(await phone.locator('#finalSkippedSummary').textContent(),'已跳过 3 题');
+    assert.equal(await phone.locator('#finalIncorrectCount').textContent(),'0');
+    await phone.locator('#closeModalBtn').tap();
+ }
+ assert.deepEqual(await phone.evaluate(()=>AppState.wordList.map(word=>word.reviewCount)),[0,0,0]);
+ await phone.locator('#practiceMode').selectOption('input');
+ await phone.locator('#enableTimer').check();
+ await phone.locator('#timerDuration').fill('5');
+ await phone.clock.install();
+ await phone.locator('#startPracticeBtn').tap();
+ await phone.clock.runFor(5000);
+ assert.equal(await phone.locator('#currentWord').textContent(),'beta');
+ assert.equal(await phone.locator('#timerDisplay').textContent(),'5');
+ await phone.locator('#enableAutoAdvance').evaluate(el=>{el.checked=true;});
+ await phone.evaluate(()=>PracticeManager._scheduleAutoAdvance());
+ await phone.locator('#skipBtn').tap();
+ await phone.clock.runFor(1800);
+ assert.equal(await phone.locator('#currentWord').textContent(),'gamma');
+ assert.equal(await phone.locator('#resultModal').isVisible(),false);
+ assert.deepEqual(errors,[]);
+ await browser.close(); console.log('PASS: empty group, unique IDs, notebook persistence, bidirectional links, independent desktop tabs, mobile navigation, layout override, touch-scroll and preset tap, practice skips and timers, no runtime errors');
 })().catch(e=>{console.error(e);process.exit(1);});

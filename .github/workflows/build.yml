@@ -31,22 +31,18 @@ jobs:
       working-directory: android
       run: gradle wrapper --gradle-version 8.6
 
-    - name: Cache debug keystore (consistent APK signature)
-      id: cache-keystore
-      uses: actions/cache@v4
-      with:
-        path: ~/.android/debug.keystore
-        key: debug-keystore-v2
-
-    - name: Generate debug keystore if not cached
-      if: steps.cache-keystore.outputs.cache-hit != 'true'
+    - name: Restore Android signing key
+      env:
+        ANDROID_SIGNING_STORE_B64: ${{ secrets.ANDROID_SIGNING_STORE_B64 }}
+        ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
       run: |
-        mkdir -p ~/.android
-        keytool -genkey -v -keystore ~/.android/debug.keystore \
-          -storepass android -alias androiddebugkey -keypass android \
-          -keyalg RSA -keysize 2048 -validity 10000 \
-          -dname "CN=Android Debug,O=Android,C=US"
-        echo "Generated new debug.keystore"
+        set -euo pipefail
+        test -n "$ANDROID_SIGNING_STORE_B64" && test -n "$ANDROID_SIGNING_STORE_PASSWORD" || {
+          echo '::error::Configure the Android signing secrets before building a release.'
+          exit 1
+        }
+        umask 077
+        printf '%s' "$ANDROID_SIGNING_STORE_B64" | base64 --decode > "$RUNNER_TEMP/wordlearner-signing.p12"
 
     - name: Sync web files to Android assets
       run: |
@@ -65,24 +61,39 @@ jobs:
       working-directory: android
       env:
         VERSION_NAME: 0.1.${{ github.run_number }}
+        ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
       run: |
         # 保证每次 GitHub 构建的 versionCode 都递增，安卓会将其识别为更新包。
         export VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
-        ./gradlew assembleDebug --no-daemon --console=plain
+        export ANDROID_SIGNING_STORE_FILE="$RUNNER_TEMP/wordlearner-signing.p12"
+        ./gradlew assembleRelease --no-daemon --console=plain
+
+    - name: Verify APK signing certificate
+      env:
+        ANDROID_SIGNING_CERT_SHA256: df2fc5a1c63f2b261bcfea5016d6ab9b442cc7092a0d939e4118d51cb9ef986a
+      run: |
+        set -euo pipefail
+        apk=android/app/build/outputs/apk/release/app-release.apk
+        report=$("$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$apk")
+        actual=$(awk -F ': ' '/^Signer #1 certificate SHA-256 digest:/ { print $2 }' <<< "$report")
+        if [[ "$actual" != "$ANDROID_SIGNING_CERT_SHA256" ]]; then
+          echo '::error::APK signing certificate does not match previous releases.'
+          exit 1
+        fi
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
       with:
         name: wordlearner-apk
-        path: android/app/build/outputs/apk/debug/app-debug.apk
+        path: android/app/build/outputs/apk/release/app-release.apk
 
     - name: Create Release
       uses: softprops/action-gh-release@v2
       with:
         tag_name: build-${{ github.run_number }}
         name: 构建 #${{ github.run_number }}
-        files: android/app/build/outputs/apk/debug/app-debug.apk
+        files: android/app/build/outputs/apk/release/app-release.apk
         generate_release_notes: false
-        make_latest: false
+        make_latest: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

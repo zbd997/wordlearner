@@ -45,24 +45,19 @@ function updateDailyGoalDisplay() {
     DOM.dailyGoalPracticeBtn.classList.toggle('btn-success', !remaining);
 }
 
-// 更新练习数量最大值
-function updatePracticeCountMax() {
-    const scope = DOM.practiceScope?.value;
-    let selectedCount = AppState.wordList.filter(w => w.selected).length;
-    if (scope === 'all') selectedCount = AppState.wordList.length;
-    if (scope === 'group' || scope === 'small-group') {
-        const group = AppState.groups.find(g => g.id === parseInt(DOM.practiceGroupSelect?.value));
-        selectedCount = group ? group.wordIndexes.map(i => AppState.wordList[i]).filter(Boolean).length : 0;
-        if (scope === 'small-group' && DOM.practiceSmallGroupSelect?.value) {
-            selectedCount = SmallGroupManager?.getSmallGroupWords(group?.id, DOM.practiceSmallGroupSelect.value)?.length || 0;
-        }
-    }
-    const practiceCountInput = DOM.practiceCount;
+// 保留用户设定的题数，切回较大的练习范围时恢复。
+let requestedPracticeCount = 10;
 
-    if (practiceCountInput) {
-        practiceCountInput.max = Math.max(1, selectedCount || 1);
-        if (selectedCount > 0) practiceCountInput.value = String(Math.min(parseInt(practiceCountInput.value) || 1, selectedCount));
-    }
+function setPracticeCount(count) {
+    requestedPracticeCount = Math.max(1, parseInt(count) || 10);
+    updatePracticeCountMax();
+}
+
+function updatePracticeCountMax() {
+    if (!DOM.practiceCount) return;
+    const available = getPracticePoolCount();
+    DOM.practiceCount.max = Math.max(1, available);
+    DOM.practiceCount.value = String(available ? Math.min(requestedPracticeCount, available) : requestedPracticeCount);
 }
 
 function getPracticePoolCount() {
@@ -71,10 +66,15 @@ function getPracticePoolCount() {
     if (scope === 'group' || scope === 'small-group') {
         const group = AppState.groups.find(g => g.id === parseInt(DOM.practiceGroupSelect?.value));
         if (!group) return 0;
-        if (scope === 'small-group' && DOM.practiceSmallGroupSelect?.value) {
-            return SmallGroupManager?.getSmallGroupWords(group.id, DOM.practiceSmallGroupSelect.value)?.length || 0;
-        }
-        return group.wordIndexes.map(i => AppState.wordList[i]).filter(Boolean).length;
+        const smallGroupId = DOM.practiceSmallGroupSelect?.value;
+        const words = scope === 'small-group' && smallGroupId
+            ? (SmallGroupManager.getSmallGroupWords(group.id, smallGroupId) || [])
+            : group.wordIndexes.map(index => AppState.wordList[index]).filter(Boolean);
+        return DOM.excludeMastered?.checked ? words.filter(word => !word.learned).length : words.length;
+    }
+    if (scope === 'wrong') return PracticeManager.getWrongPracticeWords().length;
+    if (scope === 'sr-due' && typeof SpacedRepetition !== 'undefined') {
+        return PracticeManager.getSpacedReviewWords().length;
     }
     return AppState.wordList.filter(w => w.selected).length || AppState.wordList.length;
 }
@@ -353,8 +353,8 @@ function setPracticeAll() {
     const practiceCountInput = DOM.practiceCount;
     if (practiceCountInput) {
         if (selectedCount > 0) {
-            practiceCountInput.value = selectedCount;
-            Utils.showNotification(`已设置为练习全部 ${selectedCount} 个选中单词`, 'success');
+            setPracticeCount(selectedCount);
+            Utils.showNotification(`已设置为练习当前范围内的全部 ${selectedCount} 词`, 'success');
         } else {
             Utils.showNotification('请先选择要练习的单词', 'warning');
         }
@@ -480,6 +480,8 @@ function initializeApp() {
         });
     } catch (e) { /* 忽略损坏的旧设置 */ }
 
+    requestedPracticeCount = Math.max(1, parseInt(DOM.practiceCount?.value) || 10);
+
     // 预设卡片使用数据文件真实数量，避免硬编码数量与词表不一致。
     if (typeof PresetManager !== 'undefined') {
         Object.keys(window.__EMBEDDED_PRESETS__ || {}).forEach(key => {
@@ -546,30 +548,12 @@ function initializeApp() {
 
         if (DOM.clearBtn) DOM.clearBtn.addEventListener('click', () => WordManager.clearInput());
 
-        if (DOM.loadGaokaoBtn) {
-            DOM.loadGaokaoBtn.addEventListener('click', () => PresetManager.loadGaokaoWords());
-            DOM.loadGaokaoBtn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadGaokaoWords(); }, { passive: false });
-        }
-        if (DOM.loadCET4Btn) {
-            DOM.loadCET4Btn.addEventListener('click', () => PresetManager.loadCET4Words());
-            DOM.loadCET4Btn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadCET4Words(); }, { passive: false });
-        }
-        if (DOM.loadCET6Btn) {
-            DOM.loadCET6Btn.addEventListener('click', () => PresetManager.loadCET6Words());
-            DOM.loadCET6Btn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadCET6Words(); }, { passive: false });
-        }
-        if (DOM.loadKaoyanBtn) {
-            DOM.loadKaoyanBtn.addEventListener('click', () => PresetManager.loadKaoyanWords());
-            DOM.loadKaoyanBtn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadKaoyanWords(); }, { passive: false });
-        }
-        if (DOM.loadToeflBtn) {
-            DOM.loadToeflBtn.addEventListener('click', () => PresetManager.loadToeflWords());
-            DOM.loadToeflBtn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadToeflWords(); }, { passive: false });
-        }
-        if (DOM.loadSatBtn) {
-            DOM.loadSatBtn.addEventListener('click', () => PresetManager.loadSatWords());
-            DOM.loadSatBtn.addEventListener('touchstart', (e) => { e.preventDefault(); PresetManager.loadSatWords(); }, { passive: false });
-        }
+        DOM.loadGaokaoBtn?.addEventListener('click', () => PresetManager.loadGaokaoWords());
+        DOM.loadCET4Btn?.addEventListener('click', () => PresetManager.loadCET4Words());
+        DOM.loadCET6Btn?.addEventListener('click', () => PresetManager.loadCET6Words());
+        DOM.loadKaoyanBtn?.addEventListener('click', () => PresetManager.loadKaoyanWords());
+        DOM.loadToeflBtn?.addEventListener('click', () => PresetManager.loadToeflWords());
+        DOM.loadSatBtn?.addEventListener('click', () => PresetManager.loadSatWords());
 
         if (DOM.fileInput) DOM.fileInput.addEventListener('change', (e) => {
         if (typeof FileManager !== 'undefined') {
@@ -822,15 +806,12 @@ function initializeApp() {
         });
     }
     if (DOM.practiceSmallGroupSelect) DOM.practiceSmallGroupSelect.addEventListener('change', updatePracticeCountMax);
-    if (DOM.practiceCount) DOM.practiceCount.addEventListener('change', () => {
-        const max = getPracticePoolCount() || 1;
-        let value = Math.max(1, parseInt(DOM.practiceCount.value) || 1);
-        DOM.practiceCount.value = String(Math.min(value, max));
-    });
+    DOM.excludeMastered?.addEventListener('change', updatePracticeCountMax);
+    DOM.practiceCount?.addEventListener('change', () => setPracticeCount(DOM.practiceCount.value));
     const adjustPracticeCount = (delta) => {
         const max = getPracticePoolCount() || 1;
         const current = parseInt(DOM.practiceCount?.value) || 1;
-        if (DOM.practiceCount) DOM.practiceCount.value = String(Math.max(1, Math.min(max, current + delta)));
+        setPracticeCount(Math.min(max, current + delta));
     };
     if (DOM.practiceCountMinus) DOM.practiceCountMinus.addEventListener('click', () => adjustPracticeCount(-10));
     if (DOM.practiceCountPlus) DOM.practiceCountPlus.addEventListener('click', () => adjustPracticeCount(10));
@@ -884,7 +865,7 @@ function initializeApp() {
             return sum + (Number(session.correct) || 0) + (Number(session.incorrect) || 0);
         }, 0);
         const amount = Math.max(1, target - completed);
-        if (DOM.practiceCount) DOM.practiceCount.value = String(Math.min(amount, AppState.wordList.length || amount));
+        setPracticeCount(Math.min(amount, AppState.wordList.length || amount));
         switchTab('practice');
         Utils.showNotification(`已设置今日练习 ${Math.min(amount, AppState.wordList.length || amount)} 题`, 'info');
     });
@@ -1051,13 +1032,17 @@ function initializeApp() {
         const values = {};
         practiceSettingIds.forEach(id => {
             const el = document.getElementById(id);
-            if (el) values[id] = el.type === 'checkbox' ? el.checked : el.value;
+            if (el) values[id] = id === 'practiceCount' ? requestedPracticeCount : (el.type === 'checkbox' ? el.checked : el.value);
         });
         try { localStorage.setItem('practiceSettings', JSON.stringify(values)); } catch (e) {}
     };
     practiceSettingIds.forEach(id => {
         const el = document.getElementById(id);
-        if (el) { el.addEventListener('change', savePracticeSettings); el.addEventListener('input', savePracticeSettings); }
+        el?.addEventListener('change', savePracticeSettings);
+        if (id !== 'practiceCount') el?.addEventListener('input', savePracticeSettings);
+    });
+    [DOM.practiceCountMinus, DOM.practiceCountPlus, DOM.practiceAllBtn].forEach(button => {
+        button?.addEventListener('click', savePracticeSettings);
     });
 }
 

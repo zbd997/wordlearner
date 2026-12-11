@@ -294,7 +294,7 @@ const SmallGroupManager = {
         DOM.practiceGroupSelect.value = String(groupId);
         DOM.practiceGroupSelect.dispatchEvent(new Event('change'));
         DOM.practiceSmallGroupSelect.value = String(smallGroupId);
-        if (DOM.practiceCount) DOM.practiceCount.value = String(words.length);
+        setPracticeCount(words.length);
         if (DOM.groupManageModal) DOM.groupManageModal.classList.remove('active');
         if (typeof switchTab === 'function') switchTab('practice');
         if (typeof PracticeManager !== 'undefined') PracticeManager.startPractice();

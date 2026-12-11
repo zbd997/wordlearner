@@ -27,6 +27,9 @@ android/build/
 android/captures/
 *.apk
 *.aab
+*.jks
+*.keystore
+*.p12
 
 # Android mirror (synced by workflow during build, not tracked in git)
 android/app/src/main/assets/www/
@@ -64,3 +67,9 @@ tools/*-review.png
 
 # Local UI preview screenshots
 tools/ui-*.png
+
+# Abandoned UI mockups and historical local archive
+/design-previews/
+/wordlearner-v1.29.zip
+/js/word-notes.js
+/test-results/

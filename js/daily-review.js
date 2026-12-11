@@ -371,12 +371,8 @@ const DailyReview = {
             item.onclick = () => {
                 const idx = parseInt(item.dataset.index);
                 const word = AppState.wordList[idx];
-                if (typeof StudyNotes !== 'undefined') {
-                    StudyNotes.open();
-                    StudyNotes.openVocabularyWord(word);
-                } else {
-                    WordNotes.open(idx);
-                }
+                StudyNotes.open();
+                StudyNotes.openVocabularyWord(word);
                 // collapse search panel
                 const panel = document.getElementById('globalSearchPanel');
                 if (panel) panel.classList.remove('has-results');

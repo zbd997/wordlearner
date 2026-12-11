@@ -34,22 +34,13 @@ const PracticeManager = {
                 }
             }
         } else if (scope === 'wrong') {
-            selectedWords = AppState.wrongWordsBook.filter(w => !w.mastered).map(w => AppState.wordList.find(aw => aw.word === w.word && aw.translation === w.translation)).filter(w => w);
+            selectedWords = this.getWrongPracticeWords();
             if (selectedWords.length === 0) {
                 Utils.showNotification('错题本没有需要复习的单词', 'info');
                 return;
             }
         } else if (scope === 'sr-due') {
-            // 间隔重复 - SM-2算法
-            if (typeof SpacedRepetition !== 'undefined') {
-                selectedWords = SpacedRepetition.getDueWords(AppState.wordList);
-                if (selectedWords.length === 0) {
-                    // 濞屸剝婀侀崚鐗堟埂閻?鐠ч绱崗鍫㈤獓閹烘帒绨?
-                    selectedWords = SpacedRepetition.getPriorityWords(AppState.wordList, 30);
-                }
-            } else {
-                selectedWords = AppState.wordList.filter(w => w.selected);
-            }
+            selectedWords = this.getSpacedReviewWords();
             if (selectedWords.length === 0) {
                 Utils.showNotification('间隔复习没有待复习单词', 'info');
                 return;
@@ -98,8 +89,19 @@ const PracticeManager = {
         }
 
         const practiceCount = Math.max(1, Math.min(parseInt(DOM.practiceCount.value) || 10, selectedWords.length));
-        if (DOM.practiceCount) DOM.practiceCount.value = String(practiceCount);
         this.startWords(selectedWords, practiceCount);
+    },
+
+    getWrongPracticeWords() {
+        return AppState.wrongWordsBook.filter(word => !word.mastered)
+            .map(word => AppState.wordList.find(entry => entry.word === word.word && entry.translation === word.translation))
+            .filter(Boolean);
+    },
+
+    getSpacedReviewWords() {
+        if (typeof SpacedRepetition === 'undefined') return AppState.wordList.filter(word => word.selected);
+        const dueWords = SpacedRepetition.getDueWords(AppState.wordList);
+        return dueWords.length ? dueWords : SpacedRepetition.getPriorityWords(AppState.wordList, 30);
     },
 
     startWords(selectedWords, practiceCount) {
@@ -231,12 +233,10 @@ const PracticeManager = {
             KeyboardShortcuts.setContext('practice');
         }
 
-        this.startTimer();
+        this._cancelAutoAdvance();
+        AppState.practiceStats.skipped = 0;
         this.updatePracticeStats();
         this.showCurrentWord();
-        
-        // 取消自动下一词
-        this._cancelAutoAdvance();
         
         DOM.answerInput.focus();
         
@@ -259,13 +259,17 @@ const PracticeManager = {
     startTimer() {
         if (AppState.timerInterval) {
             clearInterval(AppState.timerInterval);
+            AppState.timerInterval = null;
         }
 
         const enableTimer = DOM.enableTimer.checked;
         if (enableTimer) {
             const timerDuration = parseInt(DOM.timerDuration.value) || 30;
             AppState.remainingTime = timerDuration;
-                                    if (DOM.timerDisplay) DOM.timerDisplay.textContent = AppState.remainingTime;
+            if (DOM.timerDisplay) {
+                DOM.timerDisplay.textContent = AppState.remainingTime;
+                DOM.timerDisplay.className = 'timer';
+            }
             if (DOM.timerContainer) DOM.timerContainer.style.display = 'block';
 
             AppState.timerInterval = setInterval(() => {
@@ -293,16 +297,16 @@ const PracticeManager = {
 
     // 计时器到期处理
     onTimerExpired() {
-        if (!DOM.answerInput) {
-            this.skipWord();
+        if (DOM.nextWordBtn?.style.display === 'block') {
+            this.nextWord();
             return;
         }
-        const userAnswer = DOM.answerInput.value.trim();
+        const userAnswer = DOM.answerInput?.style.display !== 'none' && DOM.answerInput?.value.trim();
         if (userAnswer) {
             this.checkAnswer();
         } else {
             this.skipWord();
-            Utils.showNotification('计时结束，请填写答案或跳过', 'warning');
+            Utils.showNotification('计时结束，已跳过此词', 'warning');
         }
     },
 
@@ -488,10 +492,11 @@ const PracticeManager = {
             this._setupPracticeUI(practiceMode, word);
 
             // 重置计时器
-            if (AppState.timerInterval) {
-                clearInterval(AppState.timerInterval);
-                this.startTimer();
-            }
+            this.startTimer();
+            const isLastWord = AppState.currentWordIndex === AppState.practiceWords.length - 1;
+            const skipLabel = isLastWord ? '跳过并结算' : '跳过此词';
+            if (DOM.skipBtn) DOM.skipBtn.textContent = skipLabel;
+            if (DOM.choiceSkipBtn) DOM.choiceSkipBtn.textContent = skipLabel;
 
             this.updatePracticeProgress();
 
@@ -819,32 +824,22 @@ const PracticeManager = {
 
     // 娑撳绔存稉顏勫礋鐠?
     nextWord() {
-        const currentWord = AppState.practiceWords[AppState.currentWordIndex];
-        const currentWordObj = AppState.wordList.find(w =>
-            w.word === currentWord.word && w.translation === currentWord.translation);
-
+        if (!DOM.practiceModal.classList.contains('active') || !this.getCurrentWord()) return;
+        this._cancelAutoAdvance();
         AppState.currentWordIndex++;
         this.showCurrentWord();
     },
 
-    // 鐠哄疇绻冮崡鏇＄槤
     skipWord() {
-        const practiceMode = DOM.practiceMode?.value || 'input';
-        if (practiceMode === 'choice') {
-            // 选择题模式 - 处理选项点击，恢复下一题按钮
-                                                const optionsContainer = DOM.choiceOptionsContainer;
-
-            if (DOM.choiceModeButtons) DOM.choiceModeButtons.style.display = 'flex';
-            if (DOM.inputModeButtons) DOM.inputModeButtons.style.display = 'none';
-            if (DOM.nextWordBtn) DOM.nextWordBtn.style.display = 'none';
-        }
-
-        AppState.currentWordIndex++;
-        this.showCurrentWord();
+        if (!DOM.practiceModal.classList.contains('active') || !this.getCurrentWord()) return;
+        AppState.practiceStats.skipped++;
+        AppState.practiceStats.consecutiveCorrect = 0;
+        this.nextWord();
     },
 
-    // // 结束练习
+    // 结束练习
     endPractice() {
+        if (!DOM.practiceModal.classList.contains('active')) return;
         if (AppState.timerInterval) {
             clearInterval(AppState.timerInterval);
             AppState.timerInterval = null;
@@ -892,6 +887,7 @@ const PracticeManager = {
             total: AppState.practiceStats.total,
             correct: AppState.practiceStats.correct,
             incorrect: AppState.practiceStats.incorrect,
+            skipped: AppState.practiceStats.skipped,
             accuracy: accuracy,
             direction: AppState.currentPracticeDirection
         };
@@ -928,6 +924,9 @@ const PracticeManager = {
         DOM.finalCorrect.textContent = session.correct;
         DOM.finalIncorrect.textContent = session.incorrect;
         DOM.finalAccuracy.textContent = `${session.accuracy}%`;
+        const skippedSummary = document.getElementById('finalSkippedSummary');
+        skippedSummary.hidden = !session.skipped;
+        skippedSummary.textContent = session.skipped ? `已跳过 ${session.skipped} 题` : '';
 
         // 结果图标根据正确率变化
         const resultIcon = document.querySelector('.result-icon');

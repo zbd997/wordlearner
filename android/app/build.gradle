@@ -9,16 +9,30 @@ android {
         applicationId "zn.zbd997.wordlearner"
         minSdkVersion 21
         targetSdkVersion 34
-        // CI 使用递增的 VERSION_CODE；本地首次安装保持兼容旧版本。
-        // 后续通过 Android Studio 运行时会使用 adb install -r 覆盖安装。
+        // CI uses an increasing version code. Android Studio uses its local debug signer.
         versionCode System.getenv('VERSION_CODE')?.toInteger() ?: 1
         versionName System.getenv('VERSION_NAME') ?: "1.0.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    def distributionStore = System.getenv('ANDROID_SIGNING_STORE_FILE')
+    def distributionPassword = System.getenv('ANDROID_SIGNING_STORE_PASSWORD')
+    if (distributionStore) {
+        signingConfigs {
+            distribution {
+                storeFile file(distributionStore)
+                storeType 'PKCS12'
+                storePassword distributionPassword
+                keyAlias 'wordlearner'
+                keyPassword distributionPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (distributionStore) signingConfig signingConfigs.distribution
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

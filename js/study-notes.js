@@ -202,9 +202,29 @@ const StudyNotes = {
         for (const [key, note] of Object.entries(this.state.notes)) {
             if (query && !JSON.stringify(note).toLowerCase().includes(query)) continue;
             host.append(this.row(note.translation ? note.word + ' — ' + note.translation : note.word,
-                [['打开', () => this.openNote(key)]]));
+                [['打开', () => this.openNote(key)], ['删除笔记', () => this.deleteNote(key)]]));
         }
         if (!host.children.length) host.textContent = query ? '没有匹配的笔记。' : '还没有笔记。';
+    },
+    async deleteNote(key) {
+        const note = this.state.notes[key];
+        if (!note || !await showConfirm(`删除“${note.word}”的笔记？单词和词组会保留，可在历史记录中撤销。`)) return;
+        if (this.state.notes[key] !== note) return;
+        if (!this.commit('删除笔记 ' + note.word, () => { delete this.state.notes[key]; })) return;
+
+        const wasEditing = this.editing?.kind === 'note' && this.editing.key === key;
+        if (wasEditing) {
+            document.getElementById('snDetail').hidden = true;
+            this.editing = null;
+        } else if (!document.getElementById('snDetail').hidden) {
+            this.renderLinks();
+        }
+        this.renderNotes();
+        this.articles();
+        this.examples();
+        this.history();
+        document.getElementById('snNewNote').focus({preventScroll: true});
+        Utils.showNotification('已删除笔记，可在历史记录中撤销', 'success');
     },
     detail(note) {
         document.getElementById('snDetail').hidden = false;
