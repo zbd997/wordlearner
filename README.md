@@ -79,7 +79,7 @@ python -m http.server 5500
 
 在 [Releases](https://github.com/zbd997/wordlearner/releases) 下载构建附带的 `app-release.apk`，或在 [Actions](https://github.com/zbd997/wordlearner/actions/workflows/build.yml) 中选择成功的 APK 构建，下载 `wordlearner-apk` 并解压安装。
 
-从首个 `app-release.apk` 起，GitHub 发布版使用固定签名和递增的版本号，可覆盖安装并保留学习数据。此前的 `app-debug.apk` 和 Android Studio 本地调试包使用不同签名。首次迁移时，先在旧版的「统计 → 数据管理」导出 JSON 备份，卸载旧版后安装 `app-release.apk`，再从同一处导入备份。
+从首个 `app-release.apk` 起，GitHub 发布版使用固定签名和递增的版本号，可覆盖安装并保留学习数据。此前的 `app-debug.apk` 和 Android Studio 本地调试包使用不同签名。旧版迁移前，请先验证备份已实际保存并包含所需数据。早期安卓包可能无法保存备份文件，或漏掉学习笔记。遇到这两种情况时请保留旧版与数据。新版「统计 → 数据管理」会打开系统保存窗口，导出的 JSON 包含学习笔记。
 
 ### GitHub Pages
 

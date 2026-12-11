@@ -38,6 +38,8 @@ import androidx.core.content.ContextCompat;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -47,12 +49,14 @@ public class MainActivity extends AppCompatActivity {
     private static final String TAG = "WordLearner";
     private static final String CHANNEL_ID = "word_learning_notifications";
     private static final int FILE_CHOOSER_REQUEST_CODE = 1;
+    private static final int BACKUP_REQUEST_CODE = 2;
     private static final int PERMISSION_REQUEST_CODE = 100;
     private static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 200;
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private String cameraPhotoPath;
+    private String pendingBackup;
     private NotificationManager notificationManager;
 
     @Override
@@ -192,6 +196,24 @@ public class MainActivity extends AppCompatActivity {
 
     // ==================== 原生界面桥 ====================
     private class UIBridge {
+        @JavascriptInterface
+        public void saveBackup(String filename, String json) {
+            runOnUiThread(() -> {
+                if (!"file:///android_asset/www/index.html".equals(webView.getUrl()) || pendingBackup != null) return;
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/json");
+                intent.putExtra(Intent.EXTRA_TITLE, filename);
+                pendingBackup = json;
+                try {
+                    startActivityForResult(intent, BACKUP_REQUEST_CODE);
+                } catch (android.content.ActivityNotFoundException error) {
+                    pendingBackup = null;
+                    Toast.makeText(MainActivity.this, "无法打开文件保存窗口", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
         @JavascriptInterface
         public void setSystemBars(String hexColor, boolean isDark) {
             runOnUiThread(() -> {
@@ -384,6 +406,26 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == BACKUP_REQUEST_CODE) {
+            String backup = pendingBackup;
+            pendingBackup = null;
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+            if (backup == null) {
+                Toast.makeText(this, "备份已中断，请重新导出", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try (OutputStream output = getContentResolver().openOutputStream(data.getData())) {
+                if (output == null) throw new IOException("Could not open backup document");
+                output.write(backup.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException | SecurityException error) {
+                Log.w(TAG, "Could not save backup", error);
+                Toast.makeText(this, "备份保存失败", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Toast.makeText(this, "备份已保存", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
             if (filePathCallback == null) {

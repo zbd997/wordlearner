@@ -102,6 +102,17 @@ const{chromium}=require('playwright');const{pathToFileURL}=require('url');const 
  await p.locator('#drStartAllBtn').click();
  assert.equal(await p.locator('#practiceModal').isVisible(),true);
  assert.deepEqual((await p.evaluate(()=>AppState.practiceWords.map(word=>word.word))).sort(),['affect','extra']);
+ const backup = await p.evaluate(() => {
+   let captured;
+   window.AndroidUI = {saveBackup: (filename, json) => { captured = {filename, json}; }};
+   document.getElementById('exportBackupBtn').click();
+   delete window.AndroidUI;
+   return captured;
+ });
+ assert.match(backup.filename, /\.json$/);
+ const backupData = JSON.parse(backup.json);
+ assert.ok(Object.values(backupData.data.studyNotes.notes).some(note => note.word === 'affect'));
+ assert.equal(backupData.data.wordLearnerData.groups[0].wordIndexes.length, 1);
  await p.locator('#endPracticeBtn').click();
  await p.locator('#confirmModalOk').click();
  await p.locator('#closeModalBtn').click();
@@ -125,5 +136,13 @@ const{chromium}=require('playwright');const{pathToFileURL}=require('url');const 
  await p.locator('#confirmModalOk').click();
  await p.waitForFunction(()=>Object.values(StudyNotes.state.notes).some(note=>note.word==='affect'));
  assert.ok(await p.evaluate(()=>StudyNotes.questions().some(question=>question.prompt==='Prices ______ demand.')));
+ const restored = await p.evaluate(json => new Promise(resolve => {
+   delete StudyNotes.state.notes[Object.keys(StudyNotes.state.notes).find(key => StudyNotes.state.notes[key].word === 'affect')];
+   localStorage.setItem(StudyNotes.key, JSON.stringify(StudyNotes.state));
+   Utils.importBackup(new File([json], 'backup.json', {type:'application/json'}), resolve);
+ }),backup.json);
+ assert.equal(restored,true);
+ await p.reload();
+ assert.ok(await p.evaluate(()=>Object.values(StudyNotes.state.notes).some(note=>note.word==='affect')));
  assert.deepEqual(errors,[]);console.log('PASS: notes, links and backlinks, cloze, history, backup, mobile navigation, global search, batch inbox, extra examples, word links, daily review queue, note deletion and undo');
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

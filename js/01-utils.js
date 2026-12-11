@@ -393,6 +393,7 @@ const Utils = {
                 appVersion: window.APP_VERSION || 'unknown',
                 data: {
                     wordLearnerData: mainData,
+                    studyNotes: JSON.parse(localStorage.getItem('wordLearnerStudyNotesV1') || 'null'),
                     voiceEngine: localStorage.getItem('voiceEngine'),
                     voiceSettings: localStorage.getItem('voiceSettings')
                 },
@@ -408,8 +409,13 @@ const Utils = {
             }
 
             const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-            this.downloadJson(backup, `单词备份_${timestamp}.json`);
-            this.showNotification('备份已下载 ✅ 请妥善保存文件', 'success');
+            const filename = `单词备份_${timestamp}.json`;
+            if (typeof window.AndroidUI?.saveBackup === 'function') {
+                window.AndroidUI.saveBackup(filename, JSON.stringify(backup));
+            } else {
+                this.downloadJson(backup, filename);
+                this.showNotification('备份已下载 ✅ 请妥善保存文件', 'success');
+            }
             return true;
         } catch (error) {
             console.error('备份失败:', error);
@@ -433,6 +439,9 @@ const Utils = {
 
                     if (backup.data.wordLearnerData) {
                         localStorage.setItem('wordLearnerData', JSON.stringify(backup.data.wordLearnerData));
+                    }
+                    if (backup.data.studyNotes) {
+                        localStorage.setItem('wordLearnerStudyNotesV1', JSON.stringify(backup.data.studyNotes));
                     }
                     if (backup.data.voiceEngine) {
                         localStorage.setItem('voiceEngine', backup.data.voiceEngine);
