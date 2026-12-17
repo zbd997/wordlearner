@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="css/16-new-features.css">
     <link rel="stylesheet" href="css/16-study-notes.css">
     <link rel="stylesheet" href="css/17-mobile-list-entry.css">
+    <link rel="stylesheet" href="css/18-sentence-practice.css">
 
     <!-- 尽早注册 Service Worker，确保通知通道就绪 -->
     <script>
@@ -705,6 +706,17 @@ at hand,在手边"></textarea>
                             <button id="practiceWrongOnlyBtn" class="btn btn-danger" style="display: none;">
                                 <span>📖</span>错题练习</button>
                         </div>
+
+                        <div class="context-practice-banner">
+                            <div class="context-practice-banner-head">
+                                <strong>🌱 语境进阶练习</strong>
+                                <small>离线可用 · 联动学习笔记</small>
+                            </div>
+                            <div class="context-practice-banner-btns">
+                                <button id="openSentencePracticeBtn" type="button" class="btn btn-secondary btn-small">🌐 句子翻译练习</button>
+                                <button id="openClozePracticeQuickBtn" type="button" class="btn btn-secondary btn-small">⚡ 笔记例句挖空</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
@@ -1195,6 +1207,7 @@ at hand,在手边"></textarea>
     <script src="js/word-workbench.js"></script>
     <script src="js/wrongbook-viewer.js"></script>
     <script src="js/study-notes.js"></script>
+    <script src="js/sentence-practice.js"></script>
     <script src="js/daily-review.js"></script>
     
     <!-- Service Worker 更新监听 -->

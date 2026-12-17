@@ -1,0 +1,534 @@
+/* ============================================================
+   18-sentence-practice.css
+   句子翻译练习工作台样式（兼容亮色 / 暗色 / 桌面 / 手机）
+   ============================================================ */
+
+.sp-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sp-header-card,
+.sp-stage-card,
+.sp-custom-list-card {
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 16px 18px;
+}
+
+.sp-header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.sp-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.sp-subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
+
+.sp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sp-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.sp-controls-grid label,
+.sp-composer label {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.sp-controls-grid select,
+.sp-composer input,
+.sp-composer textarea,
+.sp-input-area textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.sp-controls-grid select:focus,
+.sp-composer input:focus,
+.sp-composer textarea:focus,
+.sp-input-area textarea:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    outline: none;
+}
+
+/* 自定义句添加面板 */
+.sp-composer {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border-color);
+    display: grid;
+    gap: 10px;
+}
+
+.sp-composer-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.sp-composer-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.sp-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sp-center-row {
+    justify-content: center;
+}
+
+/* 总览空态与完成态 */
+.sp-idle-card,
+.sp-summary-card {
+    text-align: center;
+    padding: 28px 18px;
+}
+
+.sp-idle-icon {
+    font-size: 38px;
+    margin-bottom: 8px;
+}
+
+.sp-idle-card h4,
+.sp-summary-card h4 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    color: var(--text-color);
+}
+
+.sp-idle-card p {
+    margin: 0 auto 14px;
+    max-width: 560px;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+}
+
+.sp-tip-note {
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.11);
+    color: #92400e !important;
+    border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.dark-theme .sp-tip-note {
+    color: #fcd34d !important;
+}
+
+/* 练习卡片 */
+.sp-progress-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.sp-step-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(79, 70, 229, 0.12);
+    color: var(--primary-color);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sp-cat-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.sp-exit-btn {
+    margin-left: auto;
+}
+
+.sp-progress-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border-color);
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+
+.sp-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+    transition: width 0.25s ease;
+}
+
+.sp-prompt-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+}
+
+.sp-prompt-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.sp-prompt-text {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: var(--text-color);
+    margin-bottom: 12px;
+}
+
+.sp-prompt-tools {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sp-hint-box {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(79, 70, 229, 0.06);
+    border: 1px solid rgba(79, 70, 229, 0.2);
+    font-size: 13px;
+    display: grid;
+    gap: 6px;
+}
+
+.sp-hint-kws {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sp-kw-chip {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--card-bg);
+    border: 1px solid rgba(79, 70, 229, 0.35);
+    color: var(--primary-color);
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.sp-hint-text {
+    color: var(--text-secondary);
+}
+
+.sp-input-area {
+    display: grid;
+    gap: 10px;
+}
+
+/* 核对与自评结果卡 */
+.sp-result-box {
+    margin-top: 14px;
+    padding: 15px;
+    border-radius: 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    display: grid;
+    gap: 12px;
+}
+
+.sp-result-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sp-score-pill {
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.sp-score-pill.is-high { background: rgba(16, 185, 129, 0.14); color: #059669; }
+.sp-score-pill.is-mid { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.sp-score-pill.is-low { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+.dark-theme .sp-score-pill.is-high { color: #34d399; }
+.dark-theme .sp-score-pill.is-mid { color: #fbbf24; }
+.dark-theme .sp-score-pill.is-low { color: #f87171; }
+
+.sp-ref-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.sp-ref-sentence {
+    font-size: 16px;
+    line-height: 1.65;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--bg-color);
+    border-left: 3px solid var(--primary-color);
+    color: var(--text-color);
+}
+
+.sp-tok-hit {
+    color: #059669;
+    font-weight: 700;
+}
+
+.dark-theme .sp-tok-hit {
+    color: #34d399;
+}
+
+.sp-tok-miss {
+    color: #b45309;
+    text-decoration: underline dotted rgba(245, 158, 11, 0.65);
+}
+
+.dark-theme .sp-tok-miss {
+    color: #fbbf24;
+}
+
+.sp-kw-results {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
+
+.sp-kw-res {
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.sp-kw-res.is-hit {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.dark-theme .sp-kw-res.is-hit {
+    color: #34d399;
+}
+
+.sp-kw-res.is-miss {
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+}
+
+.dark-theme .sp-kw-res.is-miss {
+    color: #fbbf24;
+}
+
+.sp-ref-hint {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.sp-self-eval {
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-color);
+    display: grid;
+    gap: 8px;
+}
+
+.sp-eval-prompt {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
+
+.sp-eval-btns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+/* 总结卡片 */
+.sp-summary-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px auto 20px;
+    max-width: 560px;
+}
+
+.sp-stat-box {
+    padding: 12px 8px;
+    border-radius: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    display: grid;
+    gap: 2px;
+}
+
+.sp-stat-box strong {
+    font-size: 22px;
+    color: var(--text-color);
+}
+
+.sp-stat-box span {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.sp-stat-box.is-good strong { color: #10b981; }
+.sp-stat-box.is-ok strong { color: #f59e0b; }
+.sp-stat-box.is-again strong { color: #ef4444; }
+
+/* 自定义句库列表 */
+.sp-custom-list-head {
+    margin-bottom: 10px;
+    font-size: 13.5px;
+}
+
+.sp-custom-list {
+    display: grid;
+    gap: 8px;
+}
+
+.sp-custom-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+}
+
+.sp-custom-texts {
+    min-width: 0;
+    flex: 1;
+}
+
+.sp-custom-en {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.sp-custom-zh {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.sp-custom-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* 练习面板中的语境进阶入口卡 */
+.context-practice-banner {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(139, 92, 246, 0.06));
+    border: 1px solid rgba(79, 70, 229, 0.18);
+}
+
+.context-practice-banner-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.context-practice-banner-head strong {
+    font-size: 14px;
+    color: var(--text-color);
+}
+
+.context-practice-banner-head small {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.context-practice-banner-btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.context-practice-banner-btns .btn {
+    flex: 1 1 140px;
+}
+
+@media (max-width: 700px) {
+    .sp-controls-grid,
+    .sp-composer-row {
+        grid-template-columns: 1fr;
+    }
+
+    .sp-summary-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sp-eval-btns {
+        grid-template-columns: 1fr;
+    }
+
+    .sp-prompt-text {
+        font-size: 16px;
+    }
+
+    .sp-custom-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .sp-custom-actions {
+        justify-content: flex-end;
+    }
+}
