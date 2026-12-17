@@ -45,8 +45,12 @@ const {pathToFileURL}=require('url');const path=require('path');const assert=req
  assert.equal(await p.evaluate(()=>AppState.wordList.find(w=>w.word==='nuisance').phonetic),'/test/');
  await p.setViewportSize({width:390,height:844});await p.locator('#expandWordListBtn').click();
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- assert.ok(await p.locator('#wordWorkbench .wb-table-scroll').evaluate(el=>el.scrollWidth>el.clientWidth),'mobile table can scroll sideways');
+ assert.equal(await p.locator('#wordWorkbench').getAttribute('data-view'),'cards');
+ assert.ok(await p.locator('#wordWorkbench .wb-table-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'mobile card view has no sideways overflow');
  await p.screenshot({path:'tools/workbench-mobile-review.png'});
+ await p.locator('#wbViewTable').click();
+ assert.equal(await p.locator('#wordWorkbench').getAttribute('data-view'),'table');
+ assert.ok(await p.locator('#wordWorkbench .wb-table-scroll').evaluate(el=>el.scrollWidth>el.clientWidth),'mobile table view can scroll sideways');
  await p.locator('#wbClose').click();
  const backupHasGroups=await p.evaluate(async()=>{
     const original=URL.createObjectURL;let backup;
