@@ -329,25 +329,104 @@ const DailyReview = {
         feedback.style.color = correct ? 'var(--success-color)' : 'var(--error-color)';
     },
 
-    // ===== 全局搜索 =====
+    // ===== 全局搜索（跨词库 + 学习笔记 + 阅读原文） =====
     globalSearch(query) {
         if (!query.trim()) return [];
         const q = query.trim().toLowerCase();
         const results = [];
+        const matchedWords = new Set();
+
+        const notesMap = (typeof StudyNotes !== 'undefined' && StudyNotes.state && StudyNotes.state.notes)
+            ? StudyNotes.state.notes : {};
+        const noteByLower = new Map();
+        Object.values(notesMap).forEach(n => {
+            if (n && n.word) noteByLower.set(n.word.toLowerCase(), n);
+        });
+
+        // 1. 词库单词（连同关联 StudyNotes 内容一并检索）
         AppState.wordList.forEach((w, i) => {
             let score = 0;
-            const matchWord = w.word.toLowerCase().includes(q);
-            const matchTrans = w.translation.toLowerCase().includes(q);
+            const lower = (w.word || '').toLowerCase();
+            const linkedNote = noteByLower.get(lower);
+            const matchWord = lower.includes(q);
+            const matchTrans = (w.translation || '').toLowerCase().includes(q);
             const matchPhonetic = (w.phonetic || '').toLowerCase().includes(q);
-            const matchNotes = w.notes ? JSON.stringify(w.notes).toLowerCase().includes(q) : false;
-            if (!matchWord && !matchTrans && !matchPhonetic && !matchNotes) return;
+            const matchLegacyNotes = w.notes ? JSON.stringify(w.notes).toLowerCase().includes(q) : false;
+            const matchStudyNote = linkedNote ? [
+                linkedNote.memo, linkedNote.roots, linkedNote.errorNotes,
+                linkedNote.example, linkedNote.exampleTranslation, linkedNote.source,
+                ...(linkedNote.tags || [])
+            ].join(' ').toLowerCase().includes(q) : false;
+            if (!matchWord && !matchTrans && !matchPhonetic && !matchLegacyNotes && !matchStudyNote) return;
+            if (lower === q) score += 20;
             if (matchWord) score += 10;
             if (matchTrans) score += 5;
             if (matchPhonetic) score += 3;
-            if (matchNotes) score += 1;
+            if (matchStudyNote || matchLegacyNotes) score += 4;
             const groups = AppState.groups.filter(g => g.wordIndexes.includes(i)).map(g => g.name);
-            results.push({ word: w, index: i, score, groups });
+            matchedWords.add(lower);
+            results.push({
+                type: 'word',
+                word: w,
+                index: i,
+                hasNote: !!linkedNote,
+                noteSnippet: linkedNote ? (linkedNote.memo || linkedNote.example || '') : '',
+                score,
+                groups
+            });
         });
+
+        // 2. 独立学习笔记（未在词库或单独存在于 StudyNotes）
+        Object.values(notesMap).forEach(n => {
+            if (!n || !n.word) return;
+            const lower = n.word.toLowerCase();
+            if (matchedWords.has(lower)) return;
+            const haystack = [
+                n.word, n.translation, n.phonetic, n.memo, n.roots,
+                n.errorNotes, n.example, n.exampleTranslation, n.source,
+                ...(n.tags || []),
+                ...(n.extraExamples || []).map(x => `${x.text || ''} ${x.translation || ''}`)
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(q)) return;
+            let score = 4;
+            if (lower.includes(q)) score += 9;
+            if ((n.translation || '').toLowerCase().includes(q)) score += 5;
+            results.push({
+                type: 'note',
+                noteId: n.id,
+                word: { word: n.word, translation: n.translation || '', phonetic: n.phonetic || '' },
+                noteSnippet: n.memo || n.example || '',
+                tags: n.tags || [],
+                score,
+                groups: []
+            });
+        });
+
+        // 3. 阅读原文
+        const articles = (typeof StudyNotes !== 'undefined' && StudyNotes.state && Array.isArray(StudyNotes.state.articles))
+            ? StudyNotes.state.articles : [];
+        articles.forEach(a => {
+            const titleHit = (a.title || '').toLowerCase().includes(q);
+            const textHit = (a.text || '').toLowerCase().includes(q);
+            if (!titleHit && !textHit) return;
+            let snippet = '';
+            if (textHit) {
+                const idx = a.text.toLowerCase().indexOf(q);
+                const start = Math.max(0, idx - 24);
+                snippet = (start > 0 ? '…' : '') + a.text.slice(start, start + 88).replace(/\s+/g, ' ') + (start + 88 < a.text.length ? '…' : '');
+            } else {
+                snippet = (a.text || '').slice(0, 80).replace(/\s+/g, ' ');
+            }
+            results.push({
+                type: 'article',
+                articleId: a.id,
+                title: a.title || '未命名原文',
+                snippet,
+                score: titleHit ? 7 : 3,
+                groups: []
+            });
+        });
+
         return results.sort((a, b) => b.score - a.score);
     },
 
@@ -357,23 +436,49 @@ const DailyReview = {
         if (!query.trim()) { container.innerHTML = ''; return; }
         const results = this.globalSearch(query);
         if (results.length === 0) {
-            container.innerHTML = `<div class="gs-empty">未找到匹配的单词</div>`;
+            container.innerHTML = `<div class="gs-empty">未找到匹配的单词、笔记或原文</div>`;
             return;
         }
-        container.innerHTML = results.slice(0, 50).map(r => `
-            <button type="button" class="gs-item" data-index="${r.index}">
-                <div class="gs-word">${Utils.escapeHtml(r.word.word)} ${r.word.phonetic ? `<span class="gs-phonetic">/${Utils.escapeHtml(r.word.phonetic)}/</span>` : ''}</div>
+        container.innerHTML = results.slice(0, 50).map(r => {
+            if (r.type === 'article') {
+                return `
+                <button type="button" class="gs-item gs-item-article" data-type="article" data-article-id="${Utils.escapeHtml(r.articleId)}">
+                    <div class="gs-word"><span class="gs-type-badge gs-badge-article">原文</span> ${Utils.escapeHtml(r.title)}</div>
+                    <div class="gs-trans">${Utils.escapeHtml(r.snippet)}</div>
+                </button>`;
+            }
+            if (r.type === 'note') {
+                return `
+                <button type="button" class="gs-item gs-item-note" data-type="note" data-note-id="${Utils.escapeHtml(r.noteId)}">
+                    <div class="gs-word"><span class="gs-type-badge gs-badge-note">笔记</span> ${Utils.escapeHtml(r.word.word)} ${r.word.phonetic ? `<span class="gs-phonetic">/${Utils.escapeHtml(r.word.phonetic)}/</span>` : ''}</div>
+                    <div class="gs-trans">${Utils.escapeHtml(r.word.translation || r.noteSnippet || '查看学习笔记')}</div>
+                    ${r.tags && r.tags.length ? `<div class="gs-groups">${r.tags.slice(0, 3).map(t => `<span class="gs-group-tag">#${Utils.escapeHtml(t)}</span>`).join('')}</div>` : ''}
+                </button>`;
+            }
+            return `
+            <button type="button" class="gs-item" data-type="word" data-index="${r.index}">
+                <div class="gs-word">${Utils.escapeHtml(r.word.word)} ${r.word.phonetic ? `<span class="gs-phonetic">/${Utils.escapeHtml(r.word.phonetic)}/</span>` : ''} ${r.hasNote ? '<span class="gs-type-badge gs-badge-note">有笔记</span>' : ''}</div>
                 <div class="gs-trans">${Utils.escapeHtml(r.word.translation)}</div>
                 ${r.groups.length > 0 ? `<div class="gs-groups">${r.groups.map(g => `<span class="gs-group-tag">${Utils.escapeHtml(g)}</span>`).join('')}</div>` : ''}
-            </button>
-        `).join('');
+            </button>`;
+        }).join('');
         container.querySelectorAll('.gs-item').forEach(item => {
             item.onclick = () => {
-                const idx = parseInt(item.dataset.index);
-                const word = AppState.wordList[idx];
-                StudyNotes.open();
-                StudyNotes.openVocabularyWord(word);
-                // collapse search panel
+                const type = item.dataset.type || 'word';
+                if (typeof StudyNotes !== 'undefined') {
+                    StudyNotes.open();
+                    if (type === 'article') {
+                        StudyNotes.pane('article');
+                        StudyNotes.pickArticle(item.dataset.articleId);
+                    } else if (type === 'note') {
+                        StudyNotes.pane('notes');
+                        StudyNotes.select(item.dataset.noteId);
+                    } else {
+                        const idx = parseInt(item.dataset.index, 10);
+                        const word = AppState.wordList[idx];
+                        if (word) StudyNotes.openVocabularyWord(word);
+                    }
+                }
                 const panel = document.getElementById('globalSearchPanel');
                 if (panel) panel.classList.remove('has-results');
                 const input = document.getElementById('globalSearchInput');

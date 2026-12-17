@@ -1099,3 +1099,64 @@
     .sn-toolbar { gap: 6px; padding: 8px 10px 0; }
     .sn-tool-btn { font-size: 12px; padding: 7px 8px; }
 }
+
+/* ==================== 全局搜索分类徽章与移动端顶栏对齐 ==================== */
+
+.gs-type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: middle;
+    margin-right: 4px;
+}
+
+.gs-badge-note {
+    background: rgba(74, 124, 247, 0.14);
+    color: var(--primary-color, #4a7cf7);
+}
+
+.gs-badge-article {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.dark-theme .gs-badge-article {
+    color: #34d399;
+}
+
+@media (max-width: 768px) {
+    .header-controls {
+        flex-wrap: nowrap;
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .header-controls .global-search-wrap {
+        flex: 1 1 110px;
+        min-width: 0;
+    }
+
+    #globalSearchInput,
+    #globalSearchInput:focus {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .header-controls .layout-picker,
+    .header-controls .appearance-toggle,
+    .header-controls .theme-toggle,
+    .header-controls .study-notes-entry {
+        flex-shrink: 0;
+    }
+
+    .header-controls .appearance-toggle,
+    .header-controls .theme-toggle {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+    }
+}
