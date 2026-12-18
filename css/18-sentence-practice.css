@@ -532,3 +532,69 @@
         justify-content: flex-end;
     }
 }
+
+/* ==================== 练习弹窗内学习笔记速览 ==================== */
+.practice-note-peek {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(79, 70, 229, 0.22);
+    background: rgba(79, 70, 229, 0.05);
+    text-align: left;
+    font-size: 13px;
+}
+
+.practice-note-peek summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--primary-color);
+    user-select: none;
+}
+
+.pnp-body {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border-color);
+    display: grid;
+    gap: 6px;
+}
+
+.pnp-row {
+    line-height: 1.5;
+    color: var(--text-color);
+}
+
+.pnp-row strong {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.pnp-row small {
+    color: var(--text-secondary);
+}
+
+.pnp-row.pnp-warn strong {
+    color: #d97706;
+}
+
+.dark-theme .practice-note-peek {
+    background: rgba(99, 102, 241, 0.12);
+    border-color: rgba(129, 140, 248, 0.28);
+}
+
+/* 单词列表中的笔记标记高亮 */
+.word-has-note-dot {
+    font-size: 12px;
+    vertical-align: middle;
+    opacity: 0.9;
+}
+
+.word-action-btn.note-btn.has-note {
+    border-color: rgba(79, 70, 229, 0.45);
+    background: rgba(79, 70, 229, 0.10);
+}
+
+.dark-theme .word-action-btn.note-btn.has-note {
+    border-color: rgba(129, 140, 248, 0.55);
+    background: rgba(99, 102, 241, 0.22);
+}

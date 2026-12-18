@@ -514,15 +514,17 @@ const WordManager = {
         const phoneticDisplay = word.phonetic ?
             `<div class="word-phonetic">${Utils.escapeHtml(word.phonetic)}</div>` : '';
 
+        const hasNote = typeof StudyNotes !== 'undefined' && typeof StudyNotes.findNoteForWord === 'function' && !!StudyNotes.findNoteForWord(word);
         item.innerHTML = `
             <input type="checkbox" class="word-checkbox" ${word.selected ? 'checked' : ''}>
             <div class="word-content">
-                <div class="word-text">${Utils.escapeHtml(word.word)}</div>
+                <div class="word-text">${Utils.escapeHtml(word.word)}${hasNote ? ' <span class="word-has-note-dot" title="已有学习笔记">📝</span>' : ''}</div>
                 ${phoneticDisplay}
                 <div class="word-translation">${Utils.escapeHtml(word.translation)}</div>
             </div>
             <div class="word-actions">
                 <button class="word-action-btn speak-btn" title="朗读">🔊</button>
+                <button class="word-action-btn note-btn${hasNote ? ' has-note' : ''}" title="${hasNote ? '查看/编辑学习笔记' : '记学习笔记'}">📝</button>
                 <button class="word-action-btn dict-btn" title="查词典">📖</button>
                 <button class="word-action-btn edit-btn" title="编辑">✏️</button>
                 <button class="word-action-btn delete-btn" title="删除">🗑️</button>
@@ -541,16 +543,18 @@ const WordManager = {
         const phoneticDisplay = word.phonetic ?
             `<div class="word-phonetic">${Utils.escapeHtml(word.phonetic)}</div>` : '';
 
+        const hasNote = typeof StudyNotes !== 'undefined' && typeof StudyNotes.findNoteForWord === 'function' && !!StudyNotes.findNoteForWord(word);
         return `
             <div class="word-item ${selectedClass}" data-index="${itemIndex}">
                 <input type="checkbox" class="word-checkbox" ${checkedAttr}>
                 <div class="word-content">
-                    <div class="word-text">${Utils.escapeHtml(word.word)}</div>
+                    <div class="word-text">${Utils.escapeHtml(word.word)}${hasNote ? ' <span class="word-has-note-dot" title="已有学习笔记">📝</span>' : ''}</div>
                     ${phoneticDisplay}
                     <div class="word-translation">${Utils.escapeHtml(word.translation)}</div>
                 </div>
                 <div class="word-actions">
                     <button class="word-action-btn speak-btn" title="朗读">🔊</button>
+                    <button class="word-action-btn note-btn${hasNote ? ' has-note' : ''}" title="${hasNote ? '查看/编辑学习笔记' : '记学习笔记'}">📝</button>
                     <button class="word-action-btn dict-btn" title="查词典">📖</button>
                     <button class="word-action-btn edit-btn" title="编辑">✏️</button>
                     <button class="word-action-btn delete-btn" title="删除">🗑️</button>
@@ -570,6 +574,11 @@ const WordManager = {
                 if (actionBtn.classList.contains('speak-btn')) {
                     if (typeof VoiceManager !== 'undefined') {
                         VoiceManager.speak(word.word);
+                    }
+                } else if (actionBtn.classList.contains('note-btn')) {
+                    if (typeof StudyNotes !== 'undefined') {
+                        StudyNotes.open();
+                        StudyNotes.openVocabularyWord(word);
                     }
                 } else if (actionBtn.classList.contains('dict-btn')) {
                     this.switchToDictionaryAndSearch(word.word);
@@ -692,6 +701,12 @@ const WordManager = {
                 e.stopPropagation();
                 if (actionBtn.classList.contains('speak-btn') && typeof VoiceManager !== 'undefined') {
                     VoiceManager.speak(AppState.wordList[wordIndex].word);
+                } else if (actionBtn.classList.contains('note-btn')) {
+                    e.stopPropagation();
+                    if (typeof StudyNotes !== 'undefined') {
+                        StudyNotes.open();
+                        StudyNotes.openVocabularyWord(AppState.wordList[wordIndex]);
+                    }
                 } else if (actionBtn.classList.contains('dict-btn')) {
                     e.stopPropagation();
                     this.switchToDictionaryAndSearch(AppState.wordList[wordIndex].word);

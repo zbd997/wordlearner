@@ -491,6 +491,9 @@ const PracticeManager = {
             // 刷新练习UI
             this._setupPracticeUI(practiceMode, word);
 
+            // 若该单词已有学习笔记，提供折叠式快速回顾入口
+            this._renderNotePeek(word);
+
             // 重置计时器
             this.startTimer();
             const isLastWord = AppState.currentWordIndex === AppState.practiceWords.length - 1;
@@ -537,7 +540,33 @@ const PracticeManager = {
     // // 拼写模式 - 已揭示字母数
     _spellingRevealedCount: 1,
 
-    // 閼惧嘲褰囬幏鐓庡晸閹绘劗銇氶敍鍫ヮ浕鐎涙鐦?+ 娑撳鍨濈痪鍖＄礆
+    // 练习时快速查看该单词的学习笔记（默认折叠，不剧透答案）
+    _renderNotePeek(word) {
+        const el = document.getElementById('practiceNotePeek');
+        if (!el) return;
+        el.open = false;
+        const found = (typeof StudyNotes !== 'undefined' && typeof StudyNotes.findNoteForWord === 'function')
+            ? StudyNotes.findNoteForWord(word) : null;
+        const note = found?.note;
+        if (!note || (!note.memo && !note.roots && !note.errorNotes && !note.example && !note.tags)) {
+            el.hidden = true;
+            el.innerHTML = '';
+            return;
+        }
+        const esc = text => Utils.escapeHtml(String(text ?? ''));
+        const rows = [];
+        if (note.memo) rows.push(`<div class="pnp-row"><strong>💡 记忆方法：</strong><span>${esc(note.memo)}</span></div>`);
+        if (note.roots) rows.push(`<div class="pnp-row"><strong>🌱 词根词缀：</strong><span>${esc(note.roots)}</span></div>`);
+        if (note.errorNotes) rows.push(`<div class="pnp-row pnp-warn"><strong>⚠️ 易错点：</strong><span>${esc(note.errorNotes)}</span></div>`);
+        if (note.example) {
+            rows.push(`<div class="pnp-row"><strong>💬 例句：</strong><span>${esc(note.example)}${note.exampleTranslation ? `<br><small>${esc(note.exampleTranslation)}</small>` : ''}</span></div>`);
+        }
+        if (note.tags) rows.push(`<div class="pnp-row"><strong>🏷️ 标签：</strong><span>${esc(note.tags)}</span></div>`);
+        el.innerHTML = `<summary>📝 查看我的学习笔记（点击展开回顾）</summary><div class="pnp-body">${rows.join('')}</div>`;
+        el.hidden = false;
+    },
+
+    // 获取拼写提示（已揭示字母 + 下划线占位）
     getSpellingHint(word) {
         if (!word || word.length === 0) return '';
         const revealed = Math.min(this._spellingRevealedCount, word.length);
