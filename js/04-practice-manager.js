@@ -1506,8 +1506,9 @@ const PracticeManager = {
         document.addEventListener('keydown', e => {
             if (!DOM.practiceModal?.classList.contains('active')) return;
             if (DOM.flashcardContainer?.style.display === 'none') return;
-            const tag = document.activeElement?.tagName;
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            const activeEl = document.activeElement;
+            const tag = activeEl?.tagName;
+            if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && activeEl.offsetParent !== null) return;
             if (!DOM.flashcard?.classList.contains('flipped')) return;
             if (e.key === '1') { e.preventDefault(); this.flashcardResult('know'); }
             else if (e.key === '2') { e.preventDefault(); this.flashcardResult('half'); }

@@ -41,6 +41,11 @@
     gap: 12px;
 }
 
+#arClose {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 .ar-head h2 {
     margin: 0;
     font-size: 19px;

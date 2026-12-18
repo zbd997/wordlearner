@@ -16,6 +16,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
 import android.util.Log;
 import android.view.View;
 import android.view.Window;
@@ -43,6 +44,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -58,6 +60,10 @@ public class MainActivity extends AppCompatActivity {
     private String cameraPhotoPath;
     private String pendingBackup;
     private NotificationManager notificationManager;
+    private TextToSpeech nativeTts;
+    private volatile boolean ttsReady = false;
+    private String pendingSharedText;
+    private boolean pageReady = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,11 +73,57 @@ public class MainActivity extends AppCompatActivity {
         webView = findViewById(R.id.webView);
         notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 
+        initNativeTts();
+        handleShareIntent(getIntent());
         setupWebView();
         requestPermissions();
         createNotificationChannel();
 
         webView.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShareIntent(intent);
+        dispatchPendingShare();
+    }
+
+    private void initNativeTts() {
+        try {
+            nativeTts = new TextToSpeech(this, status -> {
+                if (status == TextToSpeech.SUCCESS && nativeTts != null) {
+                    int res = nativeTts.setLanguage(Locale.US);
+                    ttsReady = (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED);
+                } else {
+                    ttsReady = false;
+                }
+            });
+        } catch (Exception e) {
+            Log.w(TAG, "Native TTS init failed", e);
+            ttsReady = false;
+        }
+    }
+
+    private void handleShareIntent(Intent intent) {
+        if (intent == null) return;
+        if (Intent.ACTION_SEND.equals(intent.getAction()) && "text/plain".equals(intent.getType())) {
+            String shared = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (shared != null && !shared.trim().isEmpty()) {
+                pendingSharedText = shared.trim();
+            }
+        }
+    }
+
+    private void dispatchPendingShare() {
+        if (!pageReady || pendingSharedText == null || webView == null) return;
+        final String text = pendingSharedText;
+        pendingSharedText = null;
+        final String js = "if(window.StudyNotes && typeof StudyNotes.receiveSharedText==='function'){StudyNotes.receiveSharedText(" + JSONObject.quote(text) + ");}";
+        webView.postDelayed(() -> {
+            if (webView != null) webView.evaluateJavascript(js, null);
+        }, 350);
     }
 
     private void setupWebView() {
@@ -100,18 +152,32 @@ public class MainActivity extends AppCompatActivity {
             CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
         }
 
-        // 注入原生通知桥与界面桥
+        // 注入原生通知桥、界面桥与离线 TTS 桥
         webView.addJavascriptInterface(new NotificationBridge(), "AndroidNotification");
         webView.addJavascriptInterface(new UIBridge(), "AndroidUI");
+        webView.addJavascriptInterface(new TTSBridge(), "AndroidTTS");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                if (url.startsWith("http://") || url.startsWith("https://")) {
-                    view.loadUrl(url);
-                    return true;
+                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    try {
+                        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                        startActivity(browserIntent);
+                        return true;
+                    } catch (Exception e) {
+                        view.loadUrl(url);
+                        return true;
+                    }
                 }
                 return false;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pageReady = true;
+                dispatchPendingShare();
             }
 
             @Override
@@ -485,8 +551,46 @@ public class MainActivity extends AppCompatActivity {
         super.onBackPressed();
     }
 
+    // 原生离线 TTS 桥（解决部分安卓 WebView 无声与断网朗读问题）
+    private class TTSBridge {
+        @JavascriptInterface
+        public boolean isReady() {
+            return ttsReady && nativeTts != null;
+        }
+
+        @JavascriptInterface
+        public boolean speak(String text, float rate, String lang) {
+            if (!ttsReady || nativeTts == null || text == null || text.trim().isEmpty()) return false;
+            try {
+                Locale target = "en-GB".equalsIgnoreCase(lang) ? Locale.UK : Locale.US;
+                nativeTts.setLanguage(target);
+                float clampedRate = Math.max(0.5f, Math.min(2.0f, rate > 0 ? rate : 1.0f));
+                nativeTts.setSpeechRate(clampedRate);
+                nativeTts.speak(text.trim(), TextToSpeech.QUEUE_FLUSH, null, "wl_" + System.currentTimeMillis());
+                return true;
+            } catch (Exception e) {
+                Log.w(TAG, "Native TTS speak failed", e);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            if (nativeTts != null) {
+                try { nativeTts.stop(); } catch (Exception ignored) {}
+            }
+        }
+    }
+
     @Override
     protected void onDestroy() {
+        if (nativeTts != null) {
+            try {
+                nativeTts.stop();
+                nativeTts.shutdown();
+            } catch (Exception ignored) {}
+            nativeTts = null;
+        }
         if (webView != null) {
             webView.stopLoading();
             webView.removeAllViews();

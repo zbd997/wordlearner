@@ -281,6 +281,11 @@ const VoiceManager = {
     
     stopAllAudio() {
         try {
+            if (window.AndroidTTS && typeof window.AndroidTTS.stop === 'function') {
+                window.AndroidTTS.stop();
+            }
+        } catch (e) {}
+        try {
             if (typeof speechSynthesis !== 'undefined' && speechSynthesis.cancel) {
                 speechSynthesis.cancel();
             }
@@ -303,7 +308,19 @@ const VoiceManager = {
         }
     },
     
+    speakWithAndroidTTS(text) {
+        try {
+            if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
+                const rate = Number(AppState.voiceSettings?.browser?.rate) || 1.0;
+                const lang = AppState.voiceSettings?.youdao?.accent === '1' ? 'en-GB' : 'en-US';
+                if (window.AndroidTTS.speak(String(text || ''), rate, lang)) return true;
+            }
+        } catch (e) {}
+        return false;
+    },
+
     speakWithBrowserTTS(text, isTest = false) {
+        if (this.speakWithAndroidTTS(text)) return true;
         if (!AppState.voiceSupported) {
             if (!isTest) Utils.showNotification('您的浏览器不支持语音朗读功能', 'warning');
             return false;
@@ -334,8 +351,6 @@ const VoiceManager = {
             }
             
             speechSynthesis.speak(utterance);
-            
-            if (!isTest) Utils.showNotification('正在朗读单词...', 'info');
             return true;
         } catch (error) {
             console.error('浏览器TTS错误:', error);
@@ -423,6 +438,7 @@ const VoiceManager = {
 
     speakWithYoudao(text, isTest = false) {
         if (!AppState.networkStatus.online) {
+            if (this.speakWithAndroidTTS(text)) return true;
             if (!isTest) Utils.showNotification('网络不可用，无法使用在线发音', 'warning');
             return false;
         }

@@ -431,8 +431,12 @@ const KeyboardShortcuts = {
         }
     },
 
-    // 练习模式：朗读
+    // 练习模式：朗读（闪卡模式下空格翻转卡片）
     practiceSpeak() {
+        if (DOM.flashcardContainer && DOM.flashcardContainer.style.display !== 'none' && DOM.flashcard) {
+            DOM.flashcard.click();
+            return;
+        }
         if (DOM.voiceBtn) {
             DOM.voiceBtn.click();
         }
@@ -459,9 +463,16 @@ const KeyboardShortcuts = {
         }
     },
 
-    // 选择题模式：选择选项
+    // 选择题模式选择选项 / 闪卡模式 1记得 2模糊 3忘了
     choiceSelect(index) {
-        const options = document.querySelectorAll('#choiceOptions .choice-option');
+        if (DOM.flashcardContainer && DOM.flashcardContainer.style.display !== 'none') {
+            if (DOM.flashcard?.classList.contains('flipped') && typeof PracticeManager !== 'undefined') {
+                const map = { 1: 'know', 2: 'half', 3: 'dontknow' };
+                if (map[index]) PracticeManager.flashcardResult(map[index]);
+            }
+            return;
+        }
+        const options = document.querySelectorAll('#choiceOptions .choice-option, #choiceOptions .choice-option-btn');
         if (options[index - 1]) {
             options[index - 1].click();
         }
