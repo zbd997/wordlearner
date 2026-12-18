@@ -59,7 +59,7 @@ const DictionaryManager = {
                         const pos = meaning.partOfSpeech;
                         if (meaning.definitions && meaning.definitions.length > 0) {
                             meaning.definitions.slice(0, 3).forEach(def => {
-                                definitions.push({ pos: pos, meaning: def.definition });
+                                definitions.push({ pos: pos, meaning: def.definition, example: def.example || '' });
                             });
                         }
                     });
@@ -87,15 +87,20 @@ const DictionaryManager = {
         resultDiv.innerHTML = `<div class="dictionary-result"><div class="dictionary-word">${Utils.escapeHtml(word.word)}</div>
             ${word.phonetic ? `<div class="dictionary-phonetic">${Utils.escapeHtml(word.phonetic)}</div>` : ''}
             <div class="dictionary-definitions"><div class="dictionary-definition"><span class="dictionary-pos">词库</span><span class="dictionary-meaning">${Utils.escapeHtml(word.translation || '暂无释义')}</span></div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <button type="button" class="btn btn-small btn-secondary dict-speak-btn" data-word="${Utils.escapeHtml(word.word)}">🔊 朗读</button>
+                <button type="button" class="btn btn-small btn-primary dict-note-btn" data-word="${Utils.escapeHtml(word.word)}" data-phonetic="${Utils.escapeHtml(word.phonetic || '')}" data-meaning="${Utils.escapeHtml(word.translation || '')}" data-example="">📝 记学习笔记</button>
+            </div>
             <p class="dictionary-source-hint">正在尝试获取在线词典的例句和音标…</p></div>`;
     },
 
     showYoudaoWeb(word) {
         const resultDiv = DOM.dictionaryResult;
+        const safeWord = Utils.escapeHtml(word);
         resultDiv.innerHTML = `
             <div style="text-align: center; padding: 20px;">
                 <div style="font-size: 48px; margin-bottom: 15px;">📖</div>
-                <h3 style="margin-bottom: 10px;">${word}</h3>
+                <h3 style="margin-bottom: 10px;">${safeWord}</h3>
                 <p style="color: var(--text-secondary); margin-bottom: 20px;">点击下方按钮在词典中查看详细释义</p>
                 <div style="display: flex; flex-direction: column; gap: 10px;">
                     <a href="https://dict.youdao.com/result?word=${encodeURIComponent(word)}&lang=en" 
@@ -110,6 +115,9 @@ const DictionaryManager = {
                        style="text-decoration: none;">
                         🔍 Google搜索
                     </a>
+                    <button type="button" class="btn btn-secondary dict-note-btn" data-word="${safeWord}" data-phonetic="" data-meaning="" data-example="">
+                        📝 先记入学习笔记
+                    </button>
                 </div>
             </div>
         `;
@@ -132,27 +140,44 @@ const DictionaryManager = {
                     html += `<span class="dictionary-pos">${Utils.escapeHtml(def.pos)}</span>`;
                 }
                 html += `<span class="dictionary-meaning">${Utils.escapeHtml(def.meaning)}</span>`;
+                if (def.example) {
+                    html += `<div class="dictionary-example" style="font-size:12px;color:var(--text-secondary);margin-top:3px;font-style:italic;">“${Utils.escapeHtml(def.example)}”</div>`;
+                }
                 html += '</div>';
             });
             html += '</div>';
         }
 
+        const firstExample = (result.definitions || []).find(d => d.example)?.example || '';
         html += `
             <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border-color);">
-                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 10px;">更多资源：</p>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 10px;">快捷操作：</p>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <a href="https://dict.youdao.com/result?word=${encodeURIComponent(result.word)}&lang=en" 
-                       target="_blank" 
-                       class="btn btn-small" 
-                       style="text-decoration: none; font-size: 12px; padding: 6px 12px;">
-                        有道词典
-                    </a>
-                    <button class="btn btn-small btn-success dict-add-btn" 
+                    <button type="button" class="btn btn-small btn-secondary dict-speak-btn"
+                            data-word="${Utils.escapeHtml(result.word)}"
+                            style="font-size: 12px; padding: 6px 12px;">
+                        🔊 朗读
+                    </button>
+                    <button type="button" class="btn btn-small btn-primary dict-note-btn"
+                            data-word="${Utils.escapeHtml(result.word)}"
+                            data-phonetic="${Utils.escapeHtml(result.phonetic || '')}"
+                            data-meaning="${Utils.escapeHtml((result.definitions?.[0]?.meaning || ''))}"
+                            data-example="${Utils.escapeHtml(firstExample)}"
+                            style="font-size: 12px; padding: 6px 12px;">
+                        📝 记学习笔记
+                    </button>
+                    <button type="button" class="btn btn-small btn-success dict-add-btn" 
                             data-word="${Utils.escapeHtml(result.word)}" 
                             data-meaning="${Utils.escapeHtml((result.definitions?.[0]?.meaning || ''))}" 
                             style="font-size: 12px; padding: 6px 12px;">
                         ➕ 加入单词列表
                     </button>
+                    <a href="https://dict.youdao.com/result?word=${encodeURIComponent(result.word)}&lang=en" 
+                       target="_blank" 
+                       class="btn btn-small btn-secondary" 
+                       style="text-decoration: none; font-size: 12px; padding: 6px 12px;">
+                        有道词典
+                    </a>
                 </div>
             </div>
         `;
@@ -161,18 +186,53 @@ const DictionaryManager = {
     },
 
     init() {
+        if (this._initialized) return;
+        this._initialized = true;
         // 词典功能已经在main.js中绑定
         this.loadSearchHistory();
 
-        // 搜索结果的"加入单词列表"按钮事件委托
-        const resultDiv = DOM.dictionaryResult;
+        // 搜索历史点击委托（避免含引号短语导致 inline onclick 语法错误）
+        const historyEl = DOM.dictSearchHistory || document.getElementById('dictSearchHistory');
+        if (historyEl) {
+            historyEl.addEventListener('click', (e) => {
+                const clearBtn = e.target.closest('[data-dict-clear]');
+                if (clearBtn) { this.clearSearchHistory(); return; }
+                const chip = e.target.closest('[data-history-word]');
+                if (chip) {
+                    const input = DOM.dictInput || document.getElementById('dictInput');
+                    if (input) input.value = chip.getAttribute('data-history-word') || '';
+                    this.searchWord(chip.getAttribute('data-history-word') || '');
+                }
+            });
+        }
+
+        // 搜索结果的快捷按钮事件委托（加入词库 / 朗读 / 记学习笔记）
+        const resultDiv = DOM.dictionaryResult || document.getElementById('dictionaryResult');
         if (resultDiv) {
             resultDiv.addEventListener('click', (e) => {
-                const btn = e.target.closest('.dict-add-btn');
-                if (btn) {
-                    const word = btn.getAttribute('data-word');
-                    const meaning = btn.getAttribute('data-meaning') || '';
-                    this.addToWordList(word, meaning);
+                const addBtn = e.target.closest('.dict-add-btn');
+                if (addBtn) {
+                    this.addToWordList(addBtn.getAttribute('data-word'), addBtn.getAttribute('data-meaning') || '');
+                    return;
+                }
+                const speakBtn = e.target.closest('.dict-speak-btn');
+                if (speakBtn && typeof VoiceManager !== 'undefined') {
+                    VoiceManager.speak(speakBtn.getAttribute('data-word'));
+                    return;
+                }
+                const noteBtn = e.target.closest('.dict-note-btn');
+                if (noteBtn && typeof StudyNotes !== 'undefined') {
+                    const word = noteBtn.getAttribute('data-word') || '';
+                    const phonetic = noteBtn.getAttribute('data-phonetic') || '';
+                    const meaning = noteBtn.getAttribute('data-meaning') || '';
+                    const example = noteBtn.getAttribute('data-example') || '';
+                    const matched = AppState.wordList.find(w => (w.word || '').toLowerCase() === word.toLowerCase());
+                    StudyNotes.open();
+                    StudyNotes.openVocabularyWord(matched || { word, phonetic, translation: meaning, example });
+                    if (example) {
+                        const exInput = document.getElementById('snExample');
+                        if (exInput && !exInput.value.trim()) exInput.value = example;
+                    }
                 }
             });
         }
@@ -243,9 +303,9 @@ const DictionaryManager = {
         historyEl.style.display = 'block';
         historyEl.innerHTML = '<div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">📋 搜索历史</div>' +
             this.searchHistory.map(w =>
-                `<span style="display: inline-block; padding: 3px 10px; margin: 2px; background: var(--border-color); border-radius: 12px; font-size: 12px; cursor: pointer; color: var(--text-color);" onclick="DOM.dictInput.value='${Utils.escapeHtml(w)}';DOM.dictSearchBtn.click();">${Utils.escapeHtml(w)}</span>`
+                `<button type="button" data-history-word="${Utils.escapeHtml(w).replace(/"/g, '&quot;')}" style="display: inline-block; padding: 4px 10px; margin: 2px; background: var(--border-color); border: 0; border-radius: 12px; font-size: 12px; cursor: pointer; color: var(--text-color);">${Utils.escapeHtml(w)}</button>`
             ).join('') +
-            '<span style="display: inline-block; padding: 3px 10px; margin: 2px; font-size: 11px; cursor: pointer; color: var(--text-secondary);" onclick="DictionaryManager.clearSearchHistory()">✕ 清除</span>';
+            '<button type="button" data-dict-clear="1" style="display: inline-block; padding: 4px 10px; margin: 2px; background: transparent; border: 0; font-size: 11px; cursor: pointer; color: var(--text-secondary);">✕ 清除</button>';
     },
 
     clearSearchHistory() {
@@ -266,7 +326,13 @@ function highlightText(text, query) {
 
 // ==================== 初始化增强功能 ====================
 function initEnhancedFeatures() {
-    // 单词列表由 WordManager 的虚拟列表统一渲染。旧版这里覆盖 renderWordList，
-    // 会对 3500/托福词表一次性生成全部 DOM，是标签切换和滚动卡顿的主要原因。
-    // 搜索高亮保留为独立工具，不再覆盖核心渲染器。
+    if (typeof DictionaryManager !== 'undefined') {
+        DictionaryManager.init();
+    }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (typeof DictionaryManager !== 'undefined') {
+        DictionaryManager.init();
+    }
+});

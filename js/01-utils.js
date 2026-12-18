@@ -11,13 +11,18 @@ const Utils = {
         return `${year}-${month}-${day}`;
     },
 
-    // 显示通知
+    // 显示通知（自动去重，移动端单条不堆叠、不遮挡底部按钮）
     showNotification(message, type = 'info') {
         const container = DOM.notificationContainer;
         if (!container) return;
 
-        // 限制同时显示的通知条数，避免遮挡右上角操作按钮
-        while (container.children.length >= 2) {
+        // 移除同文案旧通知，避免重复刷屏
+        [...container.children].forEach(el => {
+            if (el.textContent === message) container.removeChild(el);
+        });
+
+        const maxCount = window.innerWidth <= 768 ? 1 : 2;
+        while (container.children.length >= maxCount) {
             container.removeChild(container.firstChild);
         }
 
@@ -29,6 +34,7 @@ const Utils = {
         
         setTimeout(() => notification.classList.add('show'), 10);
         
+        const duration = (type === 'error' || type === 'warning') ? 3200 : 2100;
         setTimeout(() => {
             notification.classList.remove('show');
             setTimeout(() => {
@@ -36,7 +42,7 @@ const Utils = {
                     container.removeChild(notification);
                 }
             }, 300);
-        }, 3000);
+        }, duration);
         
         return notification;
     },

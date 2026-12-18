@@ -256,6 +256,21 @@ const DailyReview = {
             </div>`;
         }
 
+        // 语境与笔记巩固入口
+        const clozeCount = typeof StudyNotes !== 'undefined' && typeof StudyNotes.questions === 'function' ? StudyNotes.questions().length : 0;
+        const spCount = typeof SentencePractice !== 'undefined' && typeof SentencePractice.getPool === 'function' ? SentencePractice.getPool().length : 0;
+        html += `<div class="dr-section dr-context-card">
+            <div class="dr-section-header">
+                <span class="dr-section-icon">🌐</span>
+                <span class="dr-section-title">语境与笔记巩固（${clozeCount} 挖空题 · ${spCount} 翻译句）</span>
+            </div>
+            <div class="dr-context-actions">
+                <button type="button" class="btn btn-small btn-secondary" id="drOpenSentenceBtn">🌐 句子翻译练习</button>
+                <button type="button" class="btn btn-small btn-secondary" id="drOpenClozeBtn">⚡ 笔记例句挖空</button>
+                <button type="button" class="btn btn-small btn-secondary" id="drOpenNotesBtn">📝 学习笔记</button>
+            </div>
+        </div>`;
+
         container.innerHTML = html;
 
         // 绑定按钮
@@ -264,6 +279,13 @@ const DailyReview = {
         });
         const allBtn = document.getElementById('drStartAllBtn');
         if (allBtn) allBtn.onclick = () => this.startReview('all-today');
+        document.getElementById('drOpenSentenceBtn')?.addEventListener('click', () => {
+            if (typeof SentencePractice !== 'undefined') SentencePractice.openStudio();
+        });
+        document.getElementById('drOpenClozeBtn')?.addEventListener('click', () => this.generateNotePractice());
+        document.getElementById('drOpenNotesBtn')?.addEventListener('click', () => {
+            if (typeof StudyNotes !== 'undefined') StudyNotes.open();
+        });
     },
 
     startReview(mode) {

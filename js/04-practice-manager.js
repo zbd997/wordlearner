@@ -540,30 +540,80 @@ const PracticeManager = {
     // // 拼写模式 - 已揭示字母数
     _spellingRevealedCount: 1,
 
-    // 练习时快速查看该单词的学习笔记（默认折叠，不剧透答案）
+    // 练习时快速查看或速记该单词的学习笔记（默认折叠，不剧透答案、不中断练习）
     _renderNotePeek(word) {
         const el = document.getElementById('practiceNotePeek');
         if (!el) return;
         el.open = false;
-        const found = (typeof StudyNotes !== 'undefined' && typeof StudyNotes.findNoteForWord === 'function')
-            ? StudyNotes.findNoteForWord(word) : null;
-        const note = found?.note;
-        if (!note || (!note.memo && !note.roots && !note.errorNotes && !note.example && !note.tags)) {
+        if (!word || !word.word || typeof StudyNotes === 'undefined') {
             el.hidden = true;
             el.innerHTML = '';
             return;
         }
+        const found = typeof StudyNotes.findNoteForWord === 'function' ? StudyNotes.findNoteForWord(word) : null;
+        const note = found?.note;
         const esc = text => Utils.escapeHtml(String(text ?? ''));
         const rows = [];
-        if (note.memo) rows.push(`<div class="pnp-row"><strong>💡 记忆方法：</strong><span>${esc(note.memo)}</span></div>`);
-        if (note.roots) rows.push(`<div class="pnp-row"><strong>🌱 词根词缀：</strong><span>${esc(note.roots)}</span></div>`);
-        if (note.errorNotes) rows.push(`<div class="pnp-row pnp-warn"><strong>⚠️ 易错点：</strong><span>${esc(note.errorNotes)}</span></div>`);
-        if (note.example) {
-            rows.push(`<div class="pnp-row"><strong>💬 例句：</strong><span>${esc(note.example)}${note.exampleTranslation ? `<br><small>${esc(note.exampleTranslation)}</small>` : ''}</span></div>`);
+        if (note) {
+            if (note.memo) rows.push(`<div class="pnp-row"><strong>💡 记忆方法：</strong><span>${esc(note.memo)}</span></div>`);
+            if (note.roots) rows.push(`<div class="pnp-row"><strong>🌱 词根词缀：</strong><span>${esc(note.roots)}</span></div>`);
+            if (note.errorNotes) rows.push(`<div class="pnp-row pnp-warn"><strong>⚠️ 易错点：</strong><span>${esc(note.errorNotes)}</span></div>`);
+            if (note.example) {
+                rows.push(`<div class="pnp-row"><strong>💬 例句：</strong><span>${esc(note.example)}${note.exampleTranslation ? `<br><small>${esc(note.exampleTranslation)}</small>` : ''}</span></div>`);
+            }
+            if (note.tags) rows.push(`<div class="pnp-row"><strong>🏷️ 标签：</strong><span>${esc(note.tags)}</span></div>`);
         }
-        if (note.tags) rows.push(`<div class="pnp-row"><strong>🏷️ 标签：</strong><span>${esc(note.tags)}</span></div>`);
-        el.innerHTML = `<summary>📝 查看我的学习笔记（点击展开回顾）</summary><div class="pnp-body">${rows.join('')}</div>`;
+        const summaryText = rows.length
+            ? '📝 查看 / 补充我的学习笔记（点击展开）'
+            : '📝 为此词速记一条笔记（不中断练习）';
+        el.innerHTML = `
+            <summary>${summaryText}</summary>
+            <div class="pnp-body">
+                ${rows.join('')}
+                <div class="pnp-quick-form">
+                    <input type="text" id="pnpQuickMemo" class="pnp-quick-input" maxlength="400" placeholder="${note?.memo ? '更新记忆方法或联想…' : '写下联想、词根或易错点…'}" value="${esc(note?.memo || '')}" autocomplete="off">
+                    <button type="button" id="pnpQuickSave" class="btn btn-primary btn-small">💾 保存</button>
+                </div>
+            </div>
+        `;
         el.hidden = false;
+
+        const saveQuickNote = () => {
+            const input = document.getElementById('pnpQuickMemo');
+            const memo = (input?.value || '').trim();
+            if (!memo) {
+                Utils.showNotification('请先输入记忆笔记内容', 'info');
+                return;
+            }
+            const key = found?.key || (word.id != null ? 'word:' + word.id : 'note:' + StudyNotes.uid());
+            const ok = StudyNotes.commit('练习中速记 ' + word.word, () => {
+                const prev = StudyNotes.state.notes[key] || {};
+                StudyNotes.state.notes[key] = {
+                    ...prev,
+                    id: prev.id || StudyNotes.uid(),
+                    word: prev.word || word.word,
+                    phonetic: prev.phonetic || word.phonetic || '',
+                    translation: prev.translation || word.translation || '',
+                    memo,
+                    updatedAt: new Date().toISOString()
+                };
+            });
+            if (ok) {
+                Utils.showNotification('学习笔记已保存 📝', 'success');
+                this._renderNotePeek(word);
+                const reopened = document.getElementById('practiceNotePeek');
+                if (reopened) reopened.open = true;
+            }
+        };
+
+        document.getElementById('pnpQuickSave')?.addEventListener('click', saveQuickNote);
+        document.getElementById('pnpQuickMemo')?.addEventListener('keydown', e => {
+            e.stopPropagation();
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveQuickNote();
+            }
+        });
     },
 
     // 获取拼写提示（已揭示字母 + 下划线占位）
@@ -1038,12 +1088,31 @@ const PracticeManager = {
                 const autoText = item.autoJudgedWrong ? '(自动判定)' : '(手动判定)';
                 html += `
                     <div class="result-wrong-item" data-index="${index}">
-                        <div class="result-wrong-item-word"><strong>${Utils.escapeHtml(item.word)}</strong> — ${Utils.escapeHtml(item.translation)}</div>
+                        <div class="result-wrong-item-top">
+                            <div class="result-wrong-item-word"><strong>${Utils.escapeHtml(item.word)}</strong> — ${Utils.escapeHtml(item.translation)}</div>
+                            <button type="button" class="btn btn-secondary btn-small result-wrong-note-btn" data-note-index="${index}" title="为该错词记学习笔记">📝 记笔记</button>
+                        </div>
                         <div class="result-wrong-item-answer">你的答案：${Utils.escapeHtml(item.userAnswer)} <span class="result-wrong-item-meta">${directionText} ${autoText}</span></div>
                     </div>
                 `;
             });
             DOM.resultWrongWordsList.innerHTML = html;
+
+            // 错词一键跳转记笔记
+            DOM.resultWrongWordsList.querySelectorAll('.result-wrong-note-btn').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const idx = parseInt(btn.dataset.noteIndex, 10);
+                    const wrongItem = wrongWords[idx];
+                    if (wrongItem && typeof StudyNotes !== 'undefined') {
+                        DOM.resultModal.classList.remove('active');
+                        document.body.style.overflow = '';
+                        const matched = AppState.wordList.find(w => w.word.toLowerCase() === wrongItem.word.toLowerCase());
+                        StudyNotes.open();
+                        StudyNotes.openVocabularyWord(matched || { word: wrongItem.word, translation: wrongItem.translation });
+                    }
+                });
+            });
 
             // 点击错词复习 - 将错词加入练习队列
             DOM.resultWrongWordsList.querySelectorAll('.result-wrong-item').forEach(el => {

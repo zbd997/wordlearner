@@ -447,9 +447,7 @@ const VoiceManager = {
                 const playPromise = audio.play();
                 
                 if (playPromise !== undefined) {
-                    playPromise.then(() => {
-                        if (!isTest) Utils.showNotification('正在播放单词发音...', 'info');
-                    }).catch(() => {
+                    playPromise.catch(() => {
                         audio.muted = true;
                         return audio.play();
                     }).then(() => {
@@ -504,8 +502,6 @@ const VoiceManager = {
             const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&q=${encodedText}&client=tw-ob`;
             
             DOM.googleTTSFrame.src = ttsUrl;
-            
-            if (!isTest) Utils.showNotification('正在播放单词发音...', 'info');
             return true;
         } catch (error) {
             console.error('Google TTS错误:', error);
@@ -532,8 +528,6 @@ const VoiceManager = {
             
             tempIframe.src = `https://translate.google.com/?sl=en&tl=${lang}&text=${encodedText}&op=translate`;
             document.body.appendChild(tempIframe);
-            
-            if (!isTest) Utils.showNotification('正在播放单词发音...', 'info');
             return true;
         } catch (error) {
             console.error('Google TTS备选方法错误:', error);

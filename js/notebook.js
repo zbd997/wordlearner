@@ -56,6 +56,11 @@ const Notebook = {
     },
     render() {
         const group = this.current(); if (!group) return;
+        const quickDetails = document.querySelector('.notebook details');
+        if (quickDetails) {
+            // 手机端打开大型词组时默认折叠快速添加表单，优先展示词汇列表与小分组；空组/小组保持展开方便速记
+            quickDetails.open = !(window.innerWidth <= 700 && group.wordIndexes.length >= 10);
+        }
         const select = document.getElementById('noteLinkTarget'); select.replaceChildren();
         const empty = new Option('选择要关联的词组', ''); select.append(empty);
         AppState.groups.filter(g => g !== group).forEach(g => select.add(new Option(g.name, String(g.id))));

@@ -598,3 +598,189 @@
     border-color: rgba(129, 140, 248, 0.55);
     background: rgba(99, 102, 241, 0.22);
 }
+
+/* ==================== 练习设置紧凑双列 & 练习弹窗布局精修 ==================== */
+.practice-settings-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+}
+
+.practice-settings-grid .practice-card-option {
+    padding: 10px 12px !important;
+    margin: 0 !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+}
+
+.practice-settings-grid .practice-group-section {
+    grid-column: 1 / -1;
+}
+
+.practice-settings-grid .practice-card-option select {
+    width: 100%;
+    min-width: 0;
+}
+
+.practice-settings-grid .flex-inline {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.practice-settings-grid .flex-inline select {
+    flex: 1 1 100%;
+    width: 100%;
+}
+
+.practice-settings-grid #practiceCount {
+    width: 56px;
+    min-width: 46px;
+    flex: 1 1 48px;
+    text-align: center;
+}
+
+.practice-settings-grid .practice-all-btn,
+.practice-settings-grid #practiceCountMinus,
+.practice-settings-grid #practiceCountPlus {
+    padding: 6px 8px !important;
+    min-width: 38px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+    .practice-settings-grid {
+        grid-template-columns: 1fr !important;
+        gap: 8px !important;
+    }
+
+    .practice-settings-grid .practice-card-option {
+        padding: 9px 11px !important;
+    }
+}
+
+/* 选择题选项文字左对齐，多行释义扫描更清晰 */
+.choice-option,
+.choice-option-btn {
+    text-align: left !important;
+    justify-content: flex-start !important;
+}
+
+/* 选择题控制栏与结束按钮单行均衡排列 */
+.practice-controls {
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#choiceModeButtons {
+    flex: 1 1 220px !important;
+    display: flex;
+    gap: 8px;
+}
+
+#choiceModeButtons .btn {
+    flex: 1 1 0;
+}
+
+/* 闪卡容器置于控制栏上方并居中 */
+#flashcardContainer {
+    margin: 4px 0 12px;
+}
+
+/* 词组卡片排版：双列且打开按钮不折行 */
+@media (min-width: 640px) {
+    .groups-list {
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
+    }
+}
+
+.group-card .open-notebook {
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 9px 12px;
+}
+
+/* ==================== 练习速记、错词转笔记、今日语境卡 ==================== */
+.pnp-quick-form {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 6px;
+}
+
+.pnp-quick-input {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-size: 13px;
+}
+
+.pnp-quick-input:focus {
+    border-color: var(--primary-color);
+    outline: none;
+}
+
+.result-wrong-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.result-wrong-note-btn {
+    flex-shrink: 0;
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+    min-height: 28px !important;
+}
+
+.dr-context-card {
+    margin-top: 12px;
+}
+
+.dr-context-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.dr-context-actions .btn {
+    flex: 1 1 100px;
+}
+
+/* ==================== 通知不挡按钮 & 浮动收集按钮不遮弹窗 ==================== */
+.notification-container,
+.notification {
+    pointer-events: none !important;
+}
+
+@media (max-width: 768px) {
+    .notification-container {
+        top: max(12px, env(safe-area-inset-top)) !important;
+        bottom: auto !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        width: min(92vw, 360px) !important;
+        align-items: center !important;
+    }
+}
+
+#inboxFab {
+    z-index: 90 !important;
+}
+
+body:has(.modal.active, .practice-modal.active, #wordWorkbench:not([hidden]), #wrongBookViewer:not([hidden])) #inboxFab,
+body:has(.modal.active, .practice-modal.active, #wordWorkbench:not([hidden]), #wrongBookViewer:not([hidden])) #inboxPanel {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: scale(0.85);
+}
