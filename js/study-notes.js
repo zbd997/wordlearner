@@ -1,7 +1,7 @@
 // 学习笔记工作室：双栏单词笔记、标签筛选、原文采词、例句库、挖空练习、Markdown 导出与历史恢复。
 const StudyNotes = {
     key: 'wordLearnerStudyNotesV1',
-    state: { notes: {}, inbox: [], articles: [], sentences: [], history: [] },
+    state: { notes: {}, inbox: [], articles: [], sentences: [], sentenceProgress: {}, history: [] },
     editing: null,
     activeTag: '',
     sortBy: 'updated',
@@ -14,6 +14,7 @@ const StudyNotes = {
                 inbox: Array.isArray(parsed.inbox) ? parsed.inbox : [],
                 articles: Array.isArray(parsed.articles) ? parsed.articles : [],
                 sentences: Array.isArray(parsed.sentences) ? parsed.sentences : [],
+                sentenceProgress: parsed.sentenceProgress && typeof parsed.sentenceProgress === 'object' ? parsed.sentenceProgress : {},
                 history: Array.isArray(parsed.history) ? parsed.history : []
             };
         } catch (e) {}
@@ -442,7 +443,8 @@ const StudyNotes = {
             notes: this.state.notes,
             inbox: this.state.inbox,
             articles: this.state.articles,
-            sentences: this.state.sentences || []
+            sentences: this.state.sentences || [],
+            sentenceProgress: this.state.sentenceProgress || {}
         }));
     },
 

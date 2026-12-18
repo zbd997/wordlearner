@@ -118,6 +118,27 @@ const SentencePractice = {
             }));
     },
 
+    getProgressMap() {
+        if (typeof StudyNotes === 'undefined' || !StudyNotes.state) return {};
+        if (!StudyNotes.state.sentenceProgress || typeof StudyNotes.state.sentenceProgress !== 'object') {
+            StudyNotes.state.sentenceProgress = {};
+        }
+        return StudyNotes.state.sentenceProgress;
+    },
+
+    getAllSentences() {
+        return [
+            ...this.getNoteSentences(),
+            ...this.getCustomSentences(),
+            ...this.BUILTIN_BANK.map(b => ({ ...b, sourceType: 'builtin' }))
+        ];
+    },
+
+    getMissedSentences() {
+        const map = this.getProgressMap();
+        return this.getAllSentences().filter(item => map[item.id]?.needsReview);
+    },
+
     getPool() {
         const notes = this.getNoteSentences();
         const custom = this.getCustomSentences();
@@ -127,6 +148,7 @@ const SentencePractice = {
         if (this.source === 'notes') pool = notes;
         else if (this.source === 'custom') pool = custom;
         else if (this.source === 'builtin') pool = builtin;
+        else if (this.source === 'missed') pool = this.getMissedSentences();
         else pool = [...notes, ...custom, ...builtin];
 
         if (this.category !== 'all') {
@@ -136,12 +158,8 @@ const SentencePractice = {
     },
 
     getCategories() {
-        const all = [
-            ...this.getNoteSentences(),
-            ...this.getCustomSentences(),
-            ...this.BUILTIN_BANK.map(b => ({ ...b, sourceType: 'builtin' }))
-        ];
-        const filtered = this.source === 'all' ? all : all.filter(x => x.sourceType === this.source);
+        const all = this.source === 'missed' ? this.getMissedSentences() : this.getAllSentences();
+        const filtered = (this.source === 'all' || this.source === 'missed') ? all : all.filter(x => x.sourceType === this.source);
         return [...new Set(filtered.map(x => x.category))];
     },
 
@@ -198,7 +216,7 @@ const SentencePractice = {
 
     evaluate(userInput, item, direction) {
         const input = String(userInput || '').trim();
-        if (direction === 'zh2en') {
+        if (direction === 'zh2en' || direction === 'listen2en') {
             const normUser = this.normalizeEn(input);
             const normRef = this.normalizeEn(item.en);
             const userWords = normUser ? normUser.split(' ') : [];
@@ -285,6 +303,10 @@ const SentencePractice = {
             userAnswer: ''
         };
         this.render();
+        const cur = this.session.queue[0];
+        if (cur && (this.direction === 'listen2en' || this.direction === 'listen2zh') && typeof VoiceManager !== 'undefined') {
+            setTimeout(() => VoiceManager.speak(cur.en), 150);
+        }
         setTimeout(() => document.getElementById('spAnswerInput')?.focus(), 40);
     },
 
@@ -336,12 +358,29 @@ const SentencePractice = {
         if (rating === 'again') {
             this.session.retryItems.push(item);
         }
+        // 持久化句子练习进度与待巩固错句标记
+        if (typeof StudyNotes !== 'undefined' && StudyNotes.state) {
+            const map = this.getProgressMap();
+            const prev = map[item.id] || { attempts: 0, bestScore: 0 };
+            map[item.id] = {
+                attempts: (prev.attempts || 0) + 1,
+                bestScore: Math.max(prev.bestScore || 0, score),
+                lastRating: rating,
+                needsReview: rating === 'again',
+                updatedAt: new Date().toISOString()
+            };
+            try { localStorage.setItem(StudyNotes.key, JSON.stringify(StudyNotes.state)); } catch (e) {}
+        }
         this.session.idx++;
         this.session.revealedHint = false;
         this.session.evaluated = null;
         this.session.userAnswer = '';
         this.render();
         if (this.session.idx < this.session.queue.length) {
+            const nextItem = this.session.queue[this.session.idx];
+            if (nextItem && (this.direction === 'listen2en' || this.direction === 'listen2zh') && typeof VoiceManager !== 'undefined') {
+                setTimeout(() => VoiceManager.speak(nextItem.en), 150);
+            }
             setTimeout(() => document.getElementById('spAnswerInput')?.focus(), 40);
         }
     },
@@ -352,6 +391,7 @@ const SentencePractice = {
         const esc = text => Utils.escapeHtml(String(text ?? ''));
         const noteSentences = this.getNoteSentences();
         const customSentences = this.getCustomSentences();
+        const missedSentences = this.getMissedSentences();
         const categories = this.getCategories();
         if (this.category !== 'all' && !categories.includes(this.category)) {
             this.category = 'all';
@@ -377,11 +417,14 @@ const SentencePractice = {
                         <select id="spDirection">
                             <option value="zh2en" ${this.direction === 'zh2en' ? 'selected' : ''}>汉译英 (Zh → En)</option>
                             <option value="en2zh" ${this.direction === 'en2zh' ? 'selected' : ''}>英译汉 (En → Zh)</option>
+                            <option value="listen2en" ${this.direction === 'listen2en' ? 'selected' : ''}>🎧 听写英文原句 (Audio → En)</option>
+                            <option value="listen2zh" ${this.direction === 'listen2zh' ? 'selected' : ''}>🎧 听英文译中文 (Audio → Zh)</option>
                         </select>
                     </label>
                     <label>句库来源
                         <select id="spSource">
                             <option value="all" ${this.source === 'all' ? 'selected' : ''}>全部句库 (${noteSentences.length + customSentences.length + this.BUILTIN_BANK.length})</option>
+                            <option value="missed" ${this.source === 'missed' ? 'selected' : ''}>🔥 待巩固错句 (${missedSentences.length})</option>
                             <option value="builtin" ${this.source === 'builtin' ? 'selected' : ''}>内置精选 (${this.BUILTIN_BANK.length})</option>
                             <option value="notes" ${this.source === 'notes' ? 'selected' : ''}>我的笔记例句 (${noteSentences.length})</option>
                             <option value="custom" ${this.source === 'custom' ? 'selected' : ''}>自定义句库 (${customSentences.length})</option>
@@ -473,7 +516,18 @@ const SentencePractice = {
         } else {
             const item = this.session.queue[this.session.idx];
             const progress = Math.round(((this.session.idx) / this.session.queue.length) * 100);
-            const promptText = this.direction === 'zh2en' ? item.zh : item.en;
+            const isListen = this.direction === 'listen2en' || this.direction === 'listen2zh';
+            const isTargetEn = this.direction === 'zh2en' || this.direction === 'listen2en';
+            const promptText = isListen
+                ? '🎧 点击「朗读英文原句」仔细听句，凭听力完成作答'
+                : (this.direction === 'zh2en' ? item.zh : item.en);
+            const promptLabel = this.direction === 'zh2en'
+                ? '请将下列中文翻译成英文：'
+                : this.direction === 'en2zh'
+                    ? '请将下列英文翻译成中文：'
+                    : this.direction === 'listen2en'
+                        ? '🎧 听写模式：请听英文原句并写出完整英文：'
+                        : '🎧 听译模式：请听英文原句并写出中文译文：';
             const ev = this.session.evaluated;
             stageHtml = `
                 <div class="sp-stage-card sp-active-card">
@@ -485,21 +539,22 @@ const SentencePractice = {
                     <div class="sp-progress-track"><div class="sp-progress-fill" style="width:${progress}%"></div></div>
 
                     <div class="sp-prompt-box">
-                        <div class="sp-prompt-label">${this.direction === 'zh2en' ? '请将下列中文翻译成英文：' : '请将下列英文翻译成中文：'}</div>
+                        <div class="sp-prompt-label">${promptLabel}</div>
                         <div class="sp-prompt-text" id="spPromptText">${esc(promptText)}</div>
                         <div class="sp-prompt-tools">
+                            ${(this.direction === 'en2zh' || isListen) ? `<button id="spSpeakPrompt" type="button" class="btn btn-primary btn-small">🔊 朗读英文原句</button>` : ''}
                             <button id="spHintBtn" type="button" class="btn btn-secondary btn-small">💡 ${this.session.revealedHint ? '已显示提示' : '关键词与句型提示'}</button>
-                            ${this.direction === 'en2zh' ? `<button id="spSpeakPrompt" type="button" class="btn btn-secondary btn-small">🔊 朗读英文原句</button>` : ''}
                         </div>
                         ${this.session.revealedHint ? `
                         <div class="sp-hint-box" id="spHintBox">
+                            ${isListen ? `<div class="sp-hint-text">中文参考：${esc(item.zh)}</div>` : ''}
                             ${item.keywords?.length ? `<div class="sp-hint-kws">核心词：${item.keywords.map(k => `<span class="sp-kw-chip">${esc(k)}</span>`).join('')}</div>` : ''}
                             ${item.hint ? `<div class="sp-hint-text">提示：${esc(item.hint)}</div>` : ''}
                         </div>` : ''}
                     </div>
 
                     <div class="sp-input-area">
-                        <textarea id="spAnswerInput" rows="3" placeholder="${this.direction === 'zh2en' ? '输入你的英文翻译（Ctrl + Enter 快速核对）…' : '输入你的中文翻译（Ctrl + Enter 快速核对）…'}" ${ev ? 'readonly' : ''} autocomplete="off" spellcheck="false">${esc(this.session.userAnswer)}</textarea>
+                        <textarea id="spAnswerInput" rows="3" placeholder="${isTargetEn ? '输入你的英文句子（Ctrl + Enter 快速核对）…' : '输入你的中文翻译（Ctrl + Enter 快速核对）…'}" ${ev ? 'readonly' : ''} autocomplete="off" spellcheck="false">${esc(this.session.userAnswer)}</textarea>
                         ${!ev ? `
                         <div class="sp-btn-row">
                             <button id="spCheckBtn" type="button" class="btn btn-primary">✓ 核对参考译文</button>
@@ -515,8 +570,9 @@ const SentencePractice = {
                             ${item.noteKey ? `<button id="spOpenSourceNote" type="button" class="btn btn-secondary btn-small">📝 打开原词笔记</button>` : ''}
                         </div>
                         <div class="sp-ref-block">
-                            <div class="sp-ref-label">参考译文（绿色表示已命中词汇，琥珀色为可补充参考词）：</div>
+                            <div class="sp-ref-label">参考答案（绿色表示已命中词汇，琥珀色为可补充参考词）：</div>
                             <div class="sp-ref-sentence" id="spRefSentence">${ev.refHtml}</div>
+                            ${isListen ? `<div class="sp-ref-hint" style="margin-top:6px;">${this.direction === 'listen2en' ? '中文参考：' + esc(item.zh) : '英文原句：' + esc(item.en)}</div>` : ''}
                         </div>
                         ${ev.keywordResults.length ? `
                         <div class="sp-kw-results">

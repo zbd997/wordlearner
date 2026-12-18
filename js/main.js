@@ -24,6 +24,9 @@ function updateStatistics() {
         if (DOM.srLearnedCount) DOM.srLearnedCount.textContent = srStats.mastered || 0;
     }
     updateDailyGoalDisplay();
+    if (typeof HistoryManager !== 'undefined' && typeof HistoryManager.renderInsights === 'function') {
+        HistoryManager.renderInsights();
+    }
 }
 
 function updateDailyGoalDisplay() {
@@ -920,6 +923,19 @@ function initializeApp() {
             });
         }
     });
+
+        const mergeBackupBtn = document.getElementById('mergeBackupBtn');
+        const mergeBackupFileInput = document.getElementById('mergeBackupFileInput');
+        if (mergeBackupBtn && mergeBackupFileInput) {
+            mergeBackupBtn.addEventListener('click', () => mergeBackupFileInput.click());
+            mergeBackupFileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                if (typeof Utils !== 'undefined' && Utils.mergeBackup) {
+                    Utils.mergeBackup(file, () => { mergeBackupFileInput.value = ''; });
+                }
+            });
+        }
 
         if (DOM.clearAllDataBtn) DOM.clearAllDataBtn.addEventListener('click', () => {
         if (confirm('⚠️ 确定要清除所有数据吗?\n\n此操作会删除所有单词、分组和练习记录!\n建议先导出备份。')) {

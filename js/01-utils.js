@@ -481,6 +481,151 @@ const Utils = {
         }
     },
 
+    // 增量合并导入备份（保留当前词库、笔记与进度，仅合入新增内容）
+    mergeBackup(file, callback) {
+        try {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const core = parsed?.data?.wordLearnerData || (Array.isArray(parsed?.wordList) ? parsed : null);
+                    const incomingNotes = parsed?.data?.studyNotes || parsed?.studyNotes || null;
+                    if (!core && !incomingNotes) {
+                        this.showNotification('无效的备份文件格式', 'error');
+                        if (callback) callback(false);
+                        return;
+                    }
+
+                    let addedWords = 0, addedNotes = 0, addedArticles = 0, addedSentences = 0;
+
+                    // 1. 合并词库（按 word+translation 大小写不敏感去重）
+                    const wordKey = w => `${String(w?.word || '').trim().toLowerCase()}\u0000${String(w?.translation || '').trim().toLowerCase()}`;
+                    const existingMap = new Map();
+                    AppState.wordList.forEach((w, idx) => existingMap.set(wordKey(w), idx));
+                    const incomingWords = Array.isArray(core?.wordList) ? core.wordList : [];
+                    const indexRemap = new Map();
+                    let nextId = Math.max(Number(AppState.currentWordId) || 1, ...AppState.wordList.map(w => (Number(w.id) || 0) + 1));
+
+                    incomingWords.forEach((w, oldIdx) => {
+                        if (!w || !w.word) return;
+                        const k = wordKey(w);
+                        if (existingMap.has(k)) {
+                            const existIdx = existingMap.get(k);
+                            if (!AppState.wordList[existIdx].phonetic && w.phonetic) {
+                                AppState.wordList[existIdx].phonetic = w.phonetic;
+                            }
+                            indexRemap.set(oldIdx, existIdx);
+                        } else {
+                            const newIdx = AppState.wordList.length;
+                            AppState.wordList.push({ ...w, id: nextId++ });
+                            existingMap.set(k, newIdx);
+                            indexRemap.set(oldIdx, newIdx);
+                            addedWords++;
+                        }
+                    });
+                    AppState.currentWordId = nextId;
+
+                    // 2. 合并词组
+                    const incomingGroups = Array.isArray(core?.groups) ? core.groups : [];
+                    let nextGid = Math.max(Number(AppState.currentGroupId) || 1, ...AppState.groups.map(g => (Number(g.id) || 0) + 1));
+                    incomingGroups.forEach(g => {
+                        if (!g || !g.name) return;
+                        const mapped = (g.wordIndexes || []).map(i => indexRemap.get(i)).filter(i => Number.isInteger(i));
+                        const existingGroup = AppState.groups.find(eg => eg.name === g.name);
+                        if (existingGroup) {
+                            existingGroup.wordIndexes = [...new Set([...(existingGroup.wordIndexes || []), ...mapped])];
+                        } else {
+                            AppState.groups.push({
+                                ...g,
+                                id: nextGid++,
+                                wordIndexes: [...new Set(mapped)],
+                                linkedGroupIds: []
+                            });
+                        }
+                    });
+                    AppState.currentGroupId = nextGid;
+
+                    // 3. 合并错题本
+                    const incomingWrong = Array.isArray(core?.wrongWordsBook) ? core.wrongWordsBook : [];
+                    const existingWrongSet = new Set((AppState.wrongWordsBook || []).map(w => String(w.word || '').toLowerCase()));
+                    incomingWrong.forEach(w => {
+                        const low = String(w?.word || '').toLowerCase();
+                        if (low && !existingWrongSet.has(low)) {
+                            AppState.wrongWordsBook.push(w);
+                            existingWrongSet.add(low);
+                        }
+                    });
+
+                    // 4. 合并学习笔记、原文与自定义句库
+                    if (incomingNotes && typeof StudyNotes !== 'undefined' && StudyNotes.state) {
+                        StudyNotes.commit('合并导入备份笔记', () => {
+                            const existingNoteWords = new Set(Object.values(StudyNotes.state.notes).map(n => String(n?.word || '').trim().toLowerCase()));
+                            Object.entries(incomingNotes.notes || {}).forEach(([k, n]) => {
+                                const low = String(n?.word || '').trim().toLowerCase();
+                                if (!low || existingNoteWords.has(low)) return;
+                                const targetKey = StudyNotes.state.notes[k] ? 'note:' + StudyNotes.uid() : k;
+                                StudyNotes.state.notes[targetKey] = { ...n, id: n.id || StudyNotes.uid() };
+                                existingNoteWords.add(low);
+                                addedNotes++;
+                            });
+
+                            const existingArticleSigs = new Set((StudyNotes.state.articles || []).map(a => `${a.title}\u0000${a.text}`));
+                            (incomingNotes.articles || []).forEach(a => {
+                                const sig = `${a?.title}\u0000${a?.text}`;
+                                if (a?.text && !existingArticleSigs.has(sig)) {
+                                    StudyNotes.state.articles.push({ ...a, id: StudyNotes.uid() });
+                                    existingArticleSigs.add(sig);
+                                    addedArticles++;
+                                }
+                            });
+
+                            const existingEn = new Set((StudyNotes.state.sentences || []).map(s => String(s?.en || '').trim().toLowerCase()));
+                            (incomingNotes.sentences || []).forEach(s => {
+                                const low = String(s?.en || '').trim().toLowerCase();
+                                if (low && s?.zh && !existingEn.has(low)) {
+                                    StudyNotes.state.sentences.push({ ...s, id: 'cs_' + StudyNotes.uid() });
+                                    existingEn.add(low);
+                                    addedSentences++;
+                                }
+                            });
+
+                            if (incomingNotes.sentenceProgress && typeof incomingNotes.sentenceProgress === 'object') {
+                                StudyNotes.state.sentenceProgress = {
+                                    ...incomingNotes.sentenceProgress,
+                                    ...(StudyNotes.state.sentenceProgress || {})
+                                };
+                            }
+                        });
+                    }
+
+                    if (typeof WordManager !== 'undefined' && WordManager._markIndexMapDirty) WordManager._markIndexMapDirty();
+                    this.saveToLocalStorage();
+                    if (typeof WordManager !== 'undefined') WordManager.renderWordList();
+                    if (typeof GroupManager !== 'undefined') { GroupManager.updateGroupSelections(); GroupManager.renderGroupsList(); }
+                    if (typeof WrongBookManager !== 'undefined') { WrongBookManager.updateWrongBookStats(); WrongBookManager.renderWrongWordsList(); }
+                    if (typeof HistoryManager !== 'undefined') HistoryManager.renderHistory();
+                    if (typeof updateStatistics !== 'undefined') updateStatistics();
+                    if (typeof updatePracticeCountMax !== 'undefined') updatePracticeCountMax();
+
+                    this.showNotification(`合并完成：新增 ${addedWords} 词 · ${addedNotes} 条笔记 · ${addedArticles} 篇原文 · ${addedSentences} 条句库`, 'success');
+                    if (callback) callback({ ok: true, addedWords, addedNotes, addedArticles, addedSentences });
+                } catch (err) {
+                    console.error('合并备份失败:', err);
+                    this.showNotification('合并失败：备份文件格式无效', 'error');
+                    if (callback) callback(false);
+                }
+            };
+            reader.onerror = () => {
+                this.showNotification('读取文件失败', 'error');
+                if (callback) callback(false);
+            };
+            reader.readAsText(file);
+        } catch (error) {
+            this.showNotification('合并失败', 'error');
+            if (callback) callback(false);
+        }
+    },
+
     // 下载JSON文件
     downloadJson(data, filename) {
         const json = JSON.stringify(data, null, 2);
