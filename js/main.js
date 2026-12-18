@@ -1125,6 +1125,11 @@ window.__handleAndroidBack = function() {
         document.getElementById('confirmModalCancel')?.click();
         return true;
     }
+    const audioModal = document.getElementById('audioReviewModal');
+    if (audioModal && !audioModal.hidden && typeof AudioReview !== 'undefined') {
+        AudioReview.close();
+        return true;
+    }
     const workbench = document.getElementById('wordWorkbench');
     if (workbench && !workbench.hidden && typeof WordWorkbench !== 'undefined') {
         WordWorkbench.close();

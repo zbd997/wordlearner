@@ -1366,24 +1366,73 @@ const PracticeManager = {
             progressEl.textContent = `📇 第 ${current}/${total} 张 — 已答: ${AppState.practiceStats.totalAnswered || 0}`;
         }
 
-        // 确保卡片不在翻转状态
+        // 确保卡片不在翻转状态与无残余拖拽位移
         card.classList.remove('flipped');
+        card.style.transform = '';
+        card.style.transition = '';
+
+        let swipeBadge = card.querySelector('.flashcard-swipe-badge');
+        if (!swipeBadge) {
+            swipeBadge = document.createElement('div');
+            swipeBadge.className = 'flashcard-swipe-badge';
+            card.prepend(swipeBadge);
+        }
+        swipeBadge.className = 'flashcard-swipe-badge';
+        swipeBadge.textContent = '';
+
+        let frontPhonetic = card.querySelector('#flashcardPhonetic');
+        if (!frontPhonetic) {
+            frontPhonetic = document.createElement('div');
+            frontPhonetic.id = 'flashcardPhonetic';
+            frontPhonetic.className = 'flashcard-phonetic';
+            wordEl.after(frontPhonetic);
+        }
+
+        let backNote = card.querySelector('#flashcardBackNote');
+        if (!backNote) {
+            backNote = document.createElement('div');
+            backNote.id = 'flashcardBackNote';
+            backNote.className = 'flashcard-back-note';
+            translationEl.after(backNote);
+        }
 
         const direction = AppState.currentPracticeDirection === 'zh2en' ? 'zh2en' : 'en2zh';
+        const foundNote = typeof StudyNotes !== 'undefined' && typeof StudyNotes.findNoteForWord === 'function'
+            ? StudyNotes.findNoteForWord(word) : null;
+        const noteObj = foundNote?.note;
 
         if (direction === 'en2zh') {
             wordEl.textContent = word.word;
+            frontPhonetic.textContent = word.phonetic || noteObj?.phonetic || '';
+            frontPhonetic.style.display = frontPhonetic.textContent ? 'block' : 'none';
             translationEl.textContent = word.translation;
-            if (DOM.practiceHint) DOM.practiceHint.textContent = '🃏 闪卡模式 — 看英文回忆中文';
+            if (DOM.practiceHint) DOM.practiceHint.textContent = '🃏 闪卡模式 — 翻卡看释义与笔记，或右滑记得 / 左滑忘了';
         } else {
             wordEl.textContent = word.translation;
-            translationEl.textContent = word.word;
-            if (DOM.practiceHint) DOM.practiceHint.textContent = '🃏 闪卡模式 — 看中文回忆英文';
+            frontPhonetic.textContent = '';
+            frontPhonetic.style.display = 'none';
+            translationEl.textContent = word.phonetic ? `${word.word}  ${word.phonetic}` : word.word;
+            if (DOM.practiceHint) DOM.practiceHint.textContent = '🃏 闪卡模式 — 翻卡看英文与笔记，或右滑记得 / 左滑忘了';
         }
+
+        if (noteObj && (noteObj.memo || noteObj.example)) {
+            const parts = [];
+            if (noteObj.memo) parts.push(`💡 ${noteObj.memo}`);
+            if (noteObj.example) parts.push(`💬 ${noteObj.example}`);
+            backNote.textContent = parts.join('\n');
+            backNote.style.display = 'block';
+        } else {
+            backNote.textContent = '';
+            backNote.style.display = 'none';
+        }
+
+        this._bindFlashcardGestures(card, swipeBadge);
+        this._bindFlashcardKeys();
 
         // 卡片点击翻转（CSS 3D 动画）
         card.onclick = (e) => {
             if (e.target.closest('button')) return; // 按钮点击不翻卡
+            if (this._flashcardJustSwiped) { this._flashcardJustSwiped = false; return; }
             const isFlipped = card.classList.contains('flipped');
             if (!isFlipped) {
                 card.classList.add('flipped');
@@ -1397,6 +1446,73 @@ const PracticeManager = {
         // 闪卡朗读按钮显示
         const voiceRow = DOM.flashcardVoiceRow;
         if (voiceRow) voiceRow.style.display = 'block';
+    },
+
+    _bindFlashcardGestures(card, swipeBadge) {
+        if (card.dataset.swipeBound === '1') return;
+        card.dataset.swipeBound = '1';
+        let startX = 0, startY = 0, dx = 0, dy = 0, active = false;
+
+        const onStart = (x, y) => {
+            startX = x; startY = y; dx = 0; dy = 0; active = true;
+            card.style.transition = 'none';
+        };
+        const onMove = (x, y) => {
+            if (!active) return;
+            dx = x - startX;
+            dy = y - startY;
+            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+            const rot = Math.max(-12, Math.min(12, dx * 0.05));
+            card.style.transform = `translate3d(${dx * 0.45}px, ${Math.min(20, dy * 0.25)}px, 0) rotate(${rot}deg)`;
+            const badge = card.querySelector('.flashcard-swipe-badge');
+            if (!badge) return;
+            if (dx > 50) { badge.textContent = '✓ 记得'; badge.className = 'flashcard-swipe-badge is-know'; }
+            else if (dx < -50) { badge.textContent = '✗ 忘了'; badge.className = 'flashcard-swipe-badge is-dont'; }
+            else if (dy < -50 && Math.abs(dy) > Math.abs(dx)) { badge.textContent = '? 模糊'; badge.className = 'flashcard-swipe-badge is-half'; }
+            else { badge.textContent = ''; badge.className = 'flashcard-swipe-badge'; }
+        };
+        const onEnd = () => {
+            if (!active) return;
+            active = false;
+            card.style.transition = 'transform 0.2s ease';
+            card.style.transform = '';
+            const badge = card.querySelector('.flashcard-swipe-badge');
+            if (badge) { badge.textContent = ''; badge.className = 'flashcard-swipe-badge'; }
+            if (dx > 75) {
+                this._flashcardJustSwiped = true;
+                this.flashcardResult('know');
+            } else if (dx < -75) {
+                this._flashcardJustSwiped = true;
+                this.flashcardResult('dontknow');
+            } else if (dy < -65 && Math.abs(dy) > Math.abs(dx)) {
+                this._flashcardJustSwiped = true;
+                this.flashcardResult('half');
+            }
+        };
+
+        card.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        card.addEventListener('touchmove', e => {
+            if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        card.addEventListener('touchend', onEnd, { passive: true });
+        card.addEventListener('touchcancel', onEnd, { passive: true });
+    },
+
+    _bindFlashcardKeys() {
+        if (this._flashcardKeysBound) return;
+        this._flashcardKeysBound = true;
+        document.addEventListener('keydown', e => {
+            if (!DOM.practiceModal?.classList.contains('active')) return;
+            if (DOM.flashcardContainer?.style.display === 'none') return;
+            const tag = document.activeElement?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (!DOM.flashcard?.classList.contains('flipped')) return;
+            if (e.key === '1') { e.preventDefault(); this.flashcardResult('know'); }
+            else if (e.key === '2') { e.preventDefault(); this.flashcardResult('half'); }
+            else if (e.key === '3') { e.preventDefault(); this.flashcardResult('dontknow'); }
+        });
     },
 
     flashcardResult(knowledgeLevel) {

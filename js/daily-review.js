@@ -267,6 +267,7 @@ const DailyReview = {
             <div class="dr-context-actions">
                 <button type="button" class="btn btn-small btn-secondary" id="drOpenSentenceBtn">🌐 句子翻译练习</button>
                 <button type="button" class="btn btn-small btn-secondary" id="drOpenClozeBtn">⚡ 笔记例句挖空</button>
+                <button type="button" class="btn btn-small btn-secondary" id="drOpenAudioBtn">🎧 随身听词</button>
                 <button type="button" class="btn btn-small btn-secondary" id="drOpenNotesBtn">📝 学习笔记</button>
             </div>
         </div>`;
@@ -283,6 +284,9 @@ const DailyReview = {
             if (typeof SentencePractice !== 'undefined') SentencePractice.openStudio();
         });
         document.getElementById('drOpenClozeBtn')?.addEventListener('click', () => this.generateNotePractice());
+        document.getElementById('drOpenAudioBtn')?.addEventListener('click', () => {
+            if (typeof AudioReview !== 'undefined') AudioReview.open(totalReview > 0 ? 'today' : null);
+        });
         document.getElementById('drOpenNotesBtn')?.addEventListener('click', () => {
             if (typeof StudyNotes !== 'undefined') StudyNotes.open();
         });

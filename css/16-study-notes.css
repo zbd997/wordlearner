@@ -1010,3 +1010,168 @@ body[data-layout="mobile"] .mobile-dock button {
     min-width: 0;
     padding-inline: 2px;
 }
+
+
+/* ==================== 原文点词高亮与词卡 ==================== */
+::highlight(sn-noted) {
+    background-color: rgba(139, 92, 246, 0.20);
+    text-decoration: underline wavy #7c3aed;
+}
+
+::highlight(sn-known) {
+    background-color: rgba(16, 185, 129, 0.16);
+}
+
+#snToggleHighlight.is-highlight-on {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    background: rgba(79, 70, 229, 0.10);
+}
+
+#snReading {
+    cursor: pointer;
+}
+
+.sn-word-card {
+    margin: 8px 0 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--card-bg);
+    border: 1.5px solid var(--primary-color);
+    box-shadow: 0 8px 24px rgba(79, 70, 229, 0.12);
+    display: grid;
+    gap: 7px;
+}
+
+.sn-wc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sn-wc-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sn-wc-title strong {
+    font-size: 17px;
+    color: var(--text-color);
+}
+
+.sn-wc-phonetic {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+}
+
+.sn-wc-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sn-wc-badge.is-noted { background: rgba(139, 92, 246, 0.16); color: #7c3aed; }
+.sn-wc-badge.is-known { background: rgba(16, 185, 129, 0.15); color: #059669; }
+.sn-wc-badge.is-new { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.dark-theme .sn-wc-badge.is-noted { color: #c4b5fd; }
+.dark-theme .sn-wc-badge.is-known { color: #34d399; }
+.dark-theme .sn-wc-badge.is-new { color: #fbbf24; }
+
+.sn-wc-meaning {
+    font-size: 13.5px;
+    color: var(--text-color);
+}
+
+.sn-wc-muted {
+    color: var(--text-secondary);
+    font-size: 12.5px;
+}
+
+.sn-wc-memo {
+    font-size: 12.5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(79, 70, 229, 0.08);
+    color: var(--text-color);
+}
+
+.sn-wc-sentence {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    border-left: 3px solid var(--border-color);
+    padding-left: 8px;
+}
+
+.sn-wc-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.sn-article-word-strip {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+}
+
+.sn-strip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-color);
+    margin-bottom: 8px;
+}
+
+.sn-strip-head small {
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.sn-strip-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sn-article-chip {
+    border: 1px solid var(--border-color);
+    background: var(--bg-color);
+    color: var(--text-color);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.sn-article-chip:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-1px);
+}
+
+.sn-article-chip.is-noted {
+    border-color: rgba(139, 92, 246, 0.45);
+    background: rgba(139, 92, 246, 0.10);
+    color: #6d28d9;
+}
+
+.sn-article-chip.is-known {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.10);
+    color: #047857;
+}
+
+.dark-theme .sn-article-chip.is-noted { color: #c4b5fd; }
+.dark-theme .sn-article-chip.is-known { color: #34d399; }

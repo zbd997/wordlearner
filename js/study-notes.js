@@ -202,6 +202,7 @@ const StudyNotes = {
                 <div class="sn-article-header-bar">
                     <div class="sn-article-select-wrap">
                         <select id="snArticleSelect" aria-label="已保存原文"></select>
+                        <button id="snToggleHighlight" type="button" class="btn btn-secondary btn-small is-highlight-on" aria-pressed="true" title="高亮显示已有笔记与词库中的词">✨ 高亮已知词</button>
                         <button id="snToggleArticleComposer" type="button" class="btn btn-primary btn-small">＋ 添加新原文</button>
                         <button id="snDeleteArticle" type="button" class="btn btn-secondary btn-small" hidden>🗑️ 删除原文</button>
                     </div>
@@ -210,7 +211,7 @@ const StudyNotes = {
                 <div id="snArticleComposer" class="sn-form-card sn-article-composer">
                     <div class="sn-form-card-title">保存阅读原文</div>
                     <label>标题 / 来源<input id="snArticleTitle" maxlength="300" placeholder="文章标题、书名或网址"></label>
-                    <label>原文<textarea id="snArticleText" rows="6" maxlength="100000" placeholder="粘贴英文文章或段落，保存后选中单词或短语即可连同原句采集"></textarea></label>
+                    <label>原文<textarea id="snArticleText" rows="6" maxlength="100000" placeholder="粘贴英文文章或段落，保存后单击任意单词或拖选短语即可连同原句采集"></textarea></label>
                     <div class="sn-btn-row">
                         <button id="snArticleSave" type="button" class="btn btn-primary">保存原文</button>
                     </div>
@@ -218,14 +219,16 @@ const StudyNotes = {
 
                 <div class="sn-reading-stage">
                     <div class="sn-reading-toolbar">
-                        <span id="snSelectionPreview" class="sn-selection-preview">在下方原文中选中词或短语（手机可长按选词），然后点击采集</span>
+                        <span id="snSelectionPreview" class="sn-selection-preview">单击原文任意单词即查即采，也可拖选短语后点击采集</span>
                         <div class="sn-pick-controls">
                             <input id="snPickMeaning" type="text" maxlength="2000" placeholder="顺手补译义（选填）">
                             <button id="snPick" type="button" class="btn btn-primary btn-small">✨ 采集选中词与原句</button>
                         </div>
                     </div>
+                    <div id="snWordCard" class="sn-word-card" hidden></div>
                     <p id="snPickResult" class="sn-pick-result" aria-live="polite"></p>
                     <article id="snReading" tabindex="0"></article>
+                    <div id="snArticleWordStrip" class="sn-article-word-strip" hidden></div>
                 </div>
                 <div id="snArticleBacklinks"></div>
             </section>
@@ -376,6 +379,14 @@ const StudyNotes = {
         document.getElementById('snAllDates').onclick = () => { document.getElementById('snDate').value = ''; this.renderInbox(); };
 
         // 原文操作
+        this.highlightKnown = true;
+        document.getElementById('snToggleHighlight').onclick = () => {
+            this.highlightKnown = !this.highlightKnown;
+            const btn = document.getElementById('snToggleHighlight');
+            btn.classList.toggle('is-highlight-on', this.highlightKnown);
+            btn.setAttribute('aria-pressed', String(this.highlightKnown));
+            this.highlightArticleWords();
+        };
         document.getElementById('snToggleArticleComposer').onclick = () => {
             const box = document.getElementById('snArticleComposer');
             box.hidden = !box.hidden;
@@ -384,6 +395,7 @@ const StudyNotes = {
         document.getElementById('snDeleteArticle').onclick = () => this.deleteCurrentArticle();
         document.getElementById('snArticleSave').onclick = () => this.saveArticle();
         document.getElementById('snArticleSelect').onchange = () => this.readArticle();
+        document.getElementById('snReading').addEventListener('click', e => this.handleArticleWordClick(e));
         document.getElementById('snPick').onpointerdown = () => this.rememberSelection();
         document.getElementById('snPick').onclick = () => this.pick();
         document.addEventListener('selectionchange', () => {
@@ -1254,10 +1266,220 @@ const StudyNotes = {
         document.getElementById('snReading').textContent = a?.text || '';
         const delBtn = document.getElementById('snDeleteArticle');
         if (delBtn) delBtn.hidden = !a;
+        const card = document.getElementById('snWordCard');
+        if (card) { card.hidden = true; card.replaceChildren(); }
         this.selection = null;
         const preview = document.getElementById('snSelectionPreview');
-        if (preview) preview.textContent = a ? '在下方原文中选中词或短语（手机可长按选词），然后点击采集' : '还没有选中原文，点击上方「添加新原文」粘贴英文文章。';
+        if (preview) preview.textContent = a ? '单击原文任意单词即查即采，也可拖选短语后点击采集' : '还没有选中原文，点击上方「添加新原文」粘贴英文文章。';
         this.renderBacklinks('snArticleBacklinks', 'article', a?.id);
+        this.highlightArticleWords(a);
+        this.renderArticleWordStrip(a);
+    },
+
+    extractSentenceAt(text, start, end) {
+        const before = text.slice(0, start), after = text.slice(end);
+        const s = Math.max(before.lastIndexOf('.'), before.lastIndexOf('!'), before.lastIndexOf('?'), before.lastIndexOf('\n')) + 1;
+        const boundary = after.search(/[.!?\n]/);
+        const e = boundary < 0 ? text.length : end + boundary + 1;
+        return text.slice(s, e).trim();
+    },
+
+    highlightArticleWords(article) {
+        if (typeof CSS === 'undefined' || !CSS.highlights || typeof Highlight === 'undefined') return;
+        CSS.highlights.delete('sn-noted');
+        CSS.highlights.delete('sn-known');
+        if (!this.highlightKnown) return;
+        const host = document.getElementById('snReading');
+        const textNode = host?.firstChild;
+        if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
+        const text = textNode.nodeValue || '';
+        if (!text) return;
+
+        const notedSet = new Set(Object.values(this.state.notes).map(n => (n.word || '').trim().toLowerCase()).filter(Boolean));
+        const vocabSet = new Set((AppState.wordList || []).map(w => (w.word || '').trim().toLowerCase()).filter(Boolean));
+        const notedRanges = [];
+        const knownRanges = [];
+        const regex = /\b[A-Za-z][A-Za-z'-]{1,32}\b/g;
+        let match;
+        while ((match = regex.exec(text)) !== null) {
+            const low = match[0].toLowerCase();
+            if (notedSet.has(low)) {
+                const r = new Range();
+                r.setStart(textNode, match.index);
+                r.setEnd(textNode, match.index + match[0].length);
+                notedRanges.push(r);
+            } else if (vocabSet.has(low)) {
+                const r = new Range();
+                r.setStart(textNode, match.index);
+                r.setEnd(textNode, match.index + match[0].length);
+                knownRanges.push(r);
+            }
+            if (notedRanges.length + knownRanges.length > 600) break;
+        }
+        if (notedRanges.length) CSS.highlights.set('sn-noted', new Highlight(...notedRanges));
+        if (knownRanges.length) CSS.highlights.set('sn-known', new Highlight(...knownRanges));
+    },
+
+    renderArticleWordStrip(article) {
+        const strip = document.getElementById('snArticleWordStrip');
+        if (!strip) return;
+        if (!article || !article.text) {
+            strip.hidden = true;
+            strip.replaceChildren();
+            return;
+        }
+        const stop = new Set(['the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'her', 'was', 'one', 'our', 'out', 'has', 'his', 'how', 'man', 'new', 'now', 'old', 'see', 'two', 'way', 'who', 'did', 'its', 'let', 'put', 'say', 'she', 'too', 'use', 'that', 'with', 'have', 'this', 'will', 'your', 'from', 'they', 'know', 'want', 'been', 'good', 'much', 'some', 'time', 'very', 'when', 'come', 'here', 'just', 'like', 'long', 'make', 'many', 'more', 'only', 'over', 'such', 'take', 'than', 'them', 'well', 'were', 'what', 'into', 'also', 'there', 'their', 'about', 'which', 'would', 'could', 'should']);
+        const notedMap = new Map();
+        Object.entries(this.state.notes).forEach(([k, n]) => { if (n?.word) notedMap.set(n.word.trim().toLowerCase(), k); });
+        const vocabSet = new Set((AppState.wordList || []).map(w => (w.word || '').trim().toLowerCase()).filter(Boolean));
+
+        const seen = new Map();
+        const regex = /\b[A-Za-z][A-Za-z'-]{2,30}\b/g;
+        let m;
+        while ((m = regex.exec(article.text)) !== null) {
+            const word = m[0];
+            const low = word.toLowerCase();
+            if (stop.has(low) || seen.has(low)) continue;
+            const kind = notedMap.has(low) ? 'noted' : vocabSet.has(low) ? 'known' : 'new';
+            seen.set(low, { word, low, kind, start: m.index, end: m.index + word.length });
+        }
+
+        const list = [...seen.values()].sort((a, b) => {
+            const rank = { noted: 0, known: 1, new: 2 };
+            return rank[a.kind] - rank[b.kind];
+        });
+        if (!list.length) {
+            strip.hidden = true;
+            strip.replaceChildren();
+            return;
+        }
+        const notedCount = list.filter(x => x.kind === 'noted').length;
+        const knownCount = list.filter(x => x.kind === 'known').length;
+        strip.hidden = false;
+        strip.innerHTML = `<div class="sn-strip-head"><span>🔍 文中词汇速览（点击即查即采）</span><small>📝 ${notedCount} 已有笔记 · 📚 ${knownCount} 词库在学 · ✨ ${list.length - notedCount - knownCount} 待采新词</small></div><div class="sn-strip-chips"></div>`;
+        const chips = strip.querySelector('.sn-strip-chips');
+        list.slice(0, 32).forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `sn-article-chip is-${item.kind}`;
+            btn.textContent = (item.kind === 'noted' ? '📝 ' : item.kind === 'known' ? '📚 ' : '') + item.word;
+            btn.onclick = () => this.openArticleWordCard(item.word, item.start, item.end);
+            chips.append(btn);
+        });
+    },
+
+    handleArticleWordClick(e) {
+        const sel = window.getSelection();
+        if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return;
+        const host = document.getElementById('snReading');
+        const textNode = host?.firstChild;
+        if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return;
+
+        let offset = -1;
+        if (document.caretRangeFromPoint) {
+            const range = document.caretRangeFromPoint(e.clientX, e.clientY);
+            if (range && range.startContainer === textNode) offset = range.startOffset;
+        } else if (document.caretPositionFromPoint) {
+            const pos = document.caretPositionFromPoint(e.clientX, e.clientY);
+            if (pos && pos.offsetNode === textNode) offset = pos.offset;
+        }
+        if (offset < 0) return;
+        const text = textNode.nodeValue || '';
+        const isWordChar = ch => /[A-Za-z'-]/.test(ch || '');
+        if (!isWordChar(text[offset]) && offset > 0 && isWordChar(text[offset - 1])) offset--;
+        if (!isWordChar(text[offset])) return;
+        let start = offset, end = offset;
+        while (start > 0 && isWordChar(text[start - 1])) start--;
+        while (end < text.length && isWordChar(text[end])) end++;
+        const word = text.slice(start, end).replace(/^['-]+|['-]+$/g, '');
+        if (!word || word.length < 2) return;
+        this.openArticleWordCard(word, start, end);
+    },
+
+    openArticleWordCard(word, start, end) {
+        const a = this.state.articles.find(item => item.id === document.getElementById('snArticleSelect').value);
+        const card = document.getElementById('snWordCard');
+        if (!a || !card) return;
+        this.selection = { word, start, end };
+        const preview = document.getElementById('snSelectionPreview');
+        if (preview) preview.textContent = `已点选：“${word}”`;
+        const sentence = this.extractSentenceAt(a.text, start, end);
+        const low = word.toLowerCase();
+        const foundNote = this.findNoteForWord({ word });
+        const vocabWord = (AppState.wordList || []).find(w => (w.word || '').trim().toLowerCase() === low);
+        const esc = t => Utils.escapeHtml(String(t ?? ''));
+        const badge = foundNote
+            ? '<span class="sn-wc-badge is-noted">📝 已有笔记</span>'
+            : vocabWord
+                ? '<span class="sn-wc-badge is-known">📚 词库在学</span>'
+                : '<span class="sn-wc-badge is-new">✨ 新词</span>';
+        const meaning = foundNote?.note?.translation || vocabWord?.translation || '';
+        const phonetic = foundNote?.note?.phonetic || vocabWord?.phonetic || '';
+        const memo = foundNote?.note?.memo || '';
+
+        card.hidden = false;
+        card.innerHTML = `
+            <div class="sn-wc-head">
+                <div class="sn-wc-title">
+                    <strong>${esc(word)}</strong>
+                    ${phonetic ? `<span class="sn-wc-phonetic">${esc(phonetic)}</span>` : ''}
+                    ${badge}
+                </div>
+                <button type="button" class="btn btn-secondary btn-small" id="snWcClose" aria-label="关闭词卡">✕</button>
+            </div>
+            ${meaning ? `<div class="sn-wc-meaning">${esc(meaning)}</div>` : '<div class="sn-wc-meaning sn-wc-muted">本地词库暂无释义，可直接采集或写笔记</div>'}
+            ${memo ? `<div class="sn-wc-memo">💡 ${esc(memo)}</div>` : ''}
+            ${sentence ? `<div class="sn-wc-sentence">原句：${esc(sentence)}</div>` : ''}
+            <div class="sn-wc-actions">
+                <button type="button" class="btn btn-secondary btn-small" id="snWcSpeak">🔊 朗读</button>
+                <button type="button" class="btn btn-primary btn-small" id="snWcCapture">📥 连句采集</button>
+                <button type="button" class="btn btn-secondary btn-small" id="snWcNote">📝 ${foundNote ? '打开笔记' : '直接写笔记'}</button>
+            </div>
+        `;
+        document.getElementById('snWcClose').onclick = () => { card.hidden = true; };
+        document.getElementById('snWcSpeak').onclick = () => { if (typeof VoiceManager !== 'undefined') VoiceManager.speak(word); };
+        document.getElementById('snWcCapture').onclick = () => {
+            const quickMeaning = (document.getElementById('snPickMeaning')?.value || '').trim() || meaning;
+            if (this.capture(word, quickMeaning, sentence, a.title, a.id)) {
+                document.getElementById('snPickResult').textContent = `已采集 ${word}，原句和来源一并保存。`;
+                if (document.getElementById('snPickMeaning')) document.getElementById('snPickMeaning').value = '';
+                this.highlightArticleWords(a);
+                this.renderArticleWordStrip(a);
+            }
+        };
+        document.getElementById('snWcNote').onclick = () => {
+            if (foundNote) {
+                this.openNote(foundNote.key);
+            } else {
+                this.openVocabularyWord(vocabWord || { word, translation: meaning, phonetic });
+                const exInput = document.getElementById('snExample');
+                const srcInput = document.getElementById('snSource');
+                if (exInput && !exInput.value.trim()) exInput.value = sentence;
+                if (srcInput && !srcInput.value.trim()) srcInput.value = a.title;
+            }
+        };
+    },
+
+    // 接收来自 Android 系统「分享」的英文生词或阅读段落
+    receiveSharedText(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return false;
+        this.open();
+        const words = text.split(/\s+/).filter(Boolean);
+        if (!text.includes('\n') && words.length <= 4 && text.length <= 60) {
+            this.capture(text, '', '', '系统分享', '');
+            this.pane('notes');
+            return true;
+        }
+        this.pane('article');
+        const composer = document.getElementById('snArticleComposer');
+        if (composer) composer.hidden = false;
+        const titleInput = document.getElementById('snArticleTitle');
+        const textInput = document.getElementById('snArticleText');
+        if (titleInput && !titleInput.value.trim()) titleInput.value = `分享原文 · ${Utils.formatDateKey()}`;
+        if (textInput) textInput.value = text;
+        Utils.showNotification('已载入分享文本，点击「保存原文」即可点词采句', 'success');
+        return true;
     },
 
     rememberSelection() {

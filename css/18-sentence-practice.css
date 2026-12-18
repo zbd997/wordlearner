@@ -778,8 +778,8 @@
     z-index: 90 !important;
 }
 
-body:has(.modal.active, .practice-modal.active, #wordWorkbench:not([hidden]), #wrongBookViewer:not([hidden])) #inboxFab,
-body:has(.modal.active, .practice-modal.active, #wordWorkbench:not([hidden]), #wrongBookViewer:not([hidden])) #inboxPanel {
+body:has(.modal.active, .practice-modal.active, #wordWorkbench:not([hidden]), #wrongBookViewer:not([hidden]), #audioReviewModal:not([hidden])) #inboxFab,
+body:has(.modal.active, .practice-modal.active, #wordWorkbench:not([hidden]), #wrongBookViewer:not([hidden]), #audioReviewModal:not([hidden])) #inboxPanel {
     opacity: 0 !important;
     pointer-events: none !important;
     transform: scale(0.85);
